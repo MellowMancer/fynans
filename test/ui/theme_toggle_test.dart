@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fynans/adapters/blocs/developer_mode/developer_mode_cubit.dart';
 import 'package:fynans/adapters/blocs/theme/theme_cubit.dart';
 import 'package:fynans/entities/theme_preference.dart';
 import 'package:fynans/ports/settings_repository.dart';
@@ -8,19 +9,7 @@ import 'package:fynans/ui/theme/app_theme.dart';
 import 'package:fynans/ui/widgets/app_drawer.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
 
-class _FakeSettingsRepository implements SettingsRepository {
-  ThemePreference stored = ThemePreference.system;
-  int writes = 0;
-
-  @override
-  Future<ThemePreference> readThemePreference() async => stored;
-
-  @override
-  Future<void> writeThemePreference(ThemePreference preference) async {
-    stored = preference;
-    writes++;
-  }
-}
+import '../fakes/fake_settings_repository.dart';
 
 void main() {
   group('ThemePreference storage round-trip', () {
@@ -42,7 +31,7 @@ void main() {
 
   group('ThemeCubit', () {
     test('re-selecting the current value writes nothing', () async {
-      final settings = _FakeSettingsRepository();
+      final settings = FakeSettingsRepository();
       final cubit = ThemeCubit(settings, initial: ThemePreference.light);
 
       await cubit.select(ThemePreference.light);
@@ -57,13 +46,14 @@ void main() {
       ThemePreference initial = ThemePreference.system,
       SettingsRepository? settings,
     }) async {
-      final cubit = ThemeCubit(
-        settings ?? _FakeSettingsRepository(),
-        initial: initial,
-      );
+      final store = settings ?? FakeSettingsRepository();
+      final cubit = ThemeCubit(store, initial: initial);
       await tester.pumpWidget(
-        BlocProvider<ThemeCubit>.value(
-          value: cubit,
+        MultiBlocProvider(
+          providers: [
+            BlocProvider<ThemeCubit>.value(value: cubit),
+            BlocProvider(create: (_) => DeveloperModeCubit(store)),
+          ],
           // themeMode is wired exactly as main.dart wires it, so selecting a
           // mode rebuilds the app the same way it does on device.
           child: BlocBuilder<ThemeCubit, ThemePreference>(
@@ -85,8 +75,19 @@ void main() {
       return cubit;
     }
 
+    testWidgets('the developer mode switch turns it on and persists it',
+        (tester) async {
+      final settings = FakeSettingsRepository();
+      await pumpDrawer(tester, settings: settings);
+
+      await tester.tap(find.text('Developer Mode'));
+      await tester.pumpAndSettle();
+
+      expect(settings.developerMode, isTrue);
+    });
+
     testWidgets('tapping a mode selects and persists it', (tester) async {
-      final settings = _FakeSettingsRepository();
+      final settings = FakeSettingsRepository();
       final cubit = await pumpDrawer(tester, settings: settings);
 
       await tester.tap(find.text('Dark'));

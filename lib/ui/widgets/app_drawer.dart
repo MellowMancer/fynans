@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:fynans/adapters/blocs/developer_mode/developer_mode_cubit.dart';
 import 'package:fynans/adapters/blocs/theme/theme_cubit.dart';
 import 'package:fynans/entities/theme_preference.dart';
 import 'package:fynans/ui/theme/app_colors.dart';
@@ -37,6 +38,8 @@ class AppDrawer extends StatelessWidget {
             const Divider(),
             const _AppearanceToggle(),
             const Divider(),
+            const _DeveloperModeToggle(),
+            const Divider(),
             _DrawerItem(
               icon: Icons.tune,
               label: 'Settings',
@@ -55,6 +58,25 @@ class AppDrawer extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Developer mode on or off, persisted through [DeveloperModeCubit].
+class _DeveloperModeToggle extends StatelessWidget {
+  const _DeveloperModeToggle();
+
+  @override
+  Widget build(BuildContext context) {
+    return SwitchListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+      title: Text('Developer Mode', style: context.type.bodyStrong),
+      // subtitle: Text(
+      //   'Shows the original SMS in transaction details',
+      //   style: context.type.small,
+      // ),
+      value: context.watch<DeveloperModeCubit>().state,
+      onChanged: (on) => context.read<DeveloperModeCubit>().set(on),
     );
   }
 }

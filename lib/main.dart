@@ -7,6 +7,7 @@ import 'package:fynans/ports/card_repository.dart';
 import 'package:fynans/ports/card_statement_repository.dart';
 import 'package:fynans/ports/detected_card_repository.dart';
 import 'package:fynans/ports/settings_repository.dart';
+import 'package:fynans/adapters/blocs/developer_mode/developer_mode_cubit.dart';
 import 'package:fynans/ports/transaction_repository.dart';
 import 'package:fynans/adapters/blocs/theme/theme_cubit.dart';
 import 'package:fynans/adapters/data/drift_card_repository.dart';
@@ -35,6 +36,7 @@ Future<void> main() async {
   final settings = SharedPrefsSettingsRepository();
   // Read before the first frame, or the app paints once in the wrong theme.
   final themePreference = await settings.readThemePreference();
+  final developerMode = await settings.readDeveloperMode();
 
   runApp(MyApp(
     repository: repository,
@@ -43,6 +45,7 @@ Future<void> main() async {
     statementRepository: statementRepository,
     settings: settings,
     themePreference: themePreference,
+    developerMode: developerMode,
   ));
   // After the UI is up, sweep the inbox for new SMS.
   SmsIntakeService.catchUp(
@@ -62,6 +65,7 @@ class MyApp extends StatelessWidget {
     required this.statementRepository,
     required this.settings,
     this.themePreference = ThemePreference.system,
+    this.developerMode = false,
   });
 
   final TransactionRepository repository;
@@ -70,6 +74,9 @@ class MyApp extends StatelessWidget {
   final CardStatementRepository statementRepository;
   final SettingsRepository settings;
   final ThemePreference themePreference;
+
+  /// Whether developer mode starts on.
+  final bool developerMode;
 
   @override
   Widget build(BuildContext context) {
@@ -86,8 +93,16 @@ class MyApp extends StatelessWidget {
         RepositoryProvider<SettingsRepository>.value(value: settings),
       ],
       // Above MaterialApp, so selecting a theme rebuilds the app itself.
-      child: BlocProvider<ThemeCubit>(
-        create: (_) => ThemeCubit(settings, initial: themePreference),
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider<ThemeCubit>(
+            create: (_) => ThemeCubit(settings, initial: themePreference),
+          ),
+          BlocProvider<DeveloperModeCubit>(
+            create: (_) =>
+                DeveloperModeCubit(settings, initial: developerMode),
+          ),
+        ],
         child: BlocBuilder<ThemeCubit, ThemePreference>(
           builder: (context, preference) => MaterialApp(
             title: 'Fynans',

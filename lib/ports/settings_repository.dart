@@ -6,4 +6,8 @@ abstract class SettingsRepository {
   Future<ThemePreference> readThemePreference();
 
   Future<void> writeThemePreference(ThemePreference preference);
+
+  Future<bool> readDeveloperMode();
+
+  Future<void> writeDeveloperMode(bool enabled);
 }
