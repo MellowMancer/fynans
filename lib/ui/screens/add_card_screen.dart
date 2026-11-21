@@ -321,15 +321,7 @@ class _SweepingSmsView extends StatelessWidget {
             AppSpacing.gapXl,
             SizedBox(
               width: 220,
-              child: ClipRRect(
-                borderRadius: AppRadius.pillAll,
-                child: LinearProgressIndicator(
-                  value: progress,
-                  minHeight: 6,
-                  backgroundColor: colors.surfaceMuted,
-                  color: colors.accent,
-                ),
-              ),
+              child: AppProgressBar(value: progress),
             ),
             AppSpacing.gapSm,
             MonoText.small(

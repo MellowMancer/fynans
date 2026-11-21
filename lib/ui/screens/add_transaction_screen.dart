@@ -341,12 +341,12 @@ class _AddTransactionFormState extends State<_AddTransactionForm> {
                 label: 'Date',
                 child: AppCard(
                   onTap: _fromSms ? null : _presentDatePicker,
-                  borderRadius: AppRadius.mdAll,
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.md,
                     vertical: AppSpacing.md,
                   ),
-                  child: Row(
+                  // A Builder, so that the icons take the card's colours.
+                  child: Builder(builder: (context) => Row(
                     children: [
                       Icon(
                         Icons.calendar_today_outlined,
@@ -363,7 +363,7 @@ class _AddTransactionFormState extends State<_AddTransactionForm> {
                         color: context.colors.inkFaint,
                       ),
                     ],
-                  ),
+                  )),
                 ),
               ),
               _Section(

@@ -103,6 +103,21 @@ void main() {
         }
       });
 
+      test('text on the card colour clears AA, and so does the inverse', () {
+        // A yellow card has near-black text; an inverted card is the reverse.
+        expect(contrast(colors.onFill, colors.highlight),
+            greaterThanOrEqualTo(7.0));
+        expect(contrast(colors.onFillMuted, colors.highlight),
+            greaterThanOrEqualTo(_kAaText));
+      });
+
+      test('text on the quiet card clears AA', () {
+        expect(contrast(colors.ink, colors.quietFill),
+            greaterThanOrEqualTo(7.0));
+        expect(contrast(colors.inkSecondary, colors.quietFill),
+            greaterThanOrEqualTo(_kAaText));
+      });
+
       test('no pure white or pure black', () {
         const white = Color(0xFFFFFFFF);
         const black = Color(0xFF000000);
@@ -111,6 +126,8 @@ void main() {
           colors.surface,
           colors.surfaceMuted,
           colors.ink,
+          colors.highlight,
+          colors.onFill,
         ]) {
           expect(c, isNot(white));
           expect(c, isNot(black));

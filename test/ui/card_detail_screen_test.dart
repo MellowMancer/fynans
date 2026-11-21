@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fynans/ui/widgets/transaction_list_item.dart';
 import 'package:fynans/adapters/blocs/cards/cards_cubit.dart';
 import 'package:fynans/entities/payment_card.dart';
 import 'package:fynans/entities/transaction.dart';
@@ -83,8 +84,11 @@ void main() {
     expect(find.textContaining('45,000.00', findRichText: true), findsWidgets);
 
     // Only the current-month transaction's row renders in the list.
-    expect(find.text('-${Fmt.money(1000)}'), findsOneWidget);
-    expect(find.text('-${Fmt.money(4000)}'), findsNothing);
+    Finder inRow(String text) => find.descendant(
+        of: find.byType(TransactionListItem), matching: find.text(text));
+    // A card spend is money out, so the card shows a minus sign.
+    expect(inRow('−${Fmt.money(1000)}'), findsOneWidget);
+    expect(inRow('−${Fmt.money(4000)}'), findsNothing);
   });
 
   testWidgets('"Spent this month" reflects only the selected month',

@@ -15,7 +15,6 @@ class AppCard extends StatelessWidget {
     this.padding,
     this.margin,
     this.background,
-    this.borderRadius,
     this.onTap,
     this.crossAxisAlignment = CrossAxisAlignment.start,
   });
@@ -36,17 +35,75 @@ class AppCard extends StatelessWidget {
   final EdgeInsetsGeometry? margin;
   final Color? background;
 
-  final BorderRadius? borderRadius;
   final VoidCallback? onTap;
   final CrossAxisAlignment crossAxisAlignment;
+
+  /// The gap between the card's edge and the inset border.
+  static const _frameGap = 3.0;
 
   bool get _hasHeader =>
       label != null || title != null || trailing != null;
 
+  /// The opacity of the lines on a mango card.
+  static const _lineAlpha = 0.25;
+
+  /// The opacity of the soft panels on a mango card, such as metric tiles.
+  static const _tintAlpha = 0.08;
+
+  /// The colours inside a mango card: the mango's near-black ink for all text
+  /// and lines. Green and red do not reach AA on mango, so they become ink.
+  static AppColors _onHighlight(AppColors c) {
+    final ink = c.onFill;
+    final muted = c.onFillMuted;
+    final tint =
+        Color.alphaBlend(ink.withValues(alpha: _tintAlpha), c.highlight);
+    final line = ink.withValues(alpha: _lineAlpha);
+    return c.copyWith(
+      surface: c.highlight,
+      // Soft panels are a faint ink tint over the mango, never a theme tint
+      // that can be dark under the near-black text.
+      surfaceMuted: tint,
+      surfaceAccent: tint,
+      accentSoft: tint,
+      primarySoft: tint,
+      successSoft: tint,
+      dangerSoft: tint,
+      successBorder: line,
+      dangerBorder: line,
+      border: line,
+      borderStrong: ink,
+      ink: ink,
+      inkSecondary: ink,
+      inkMuted: muted,
+      inkFaint: muted,
+      accent: ink,
+      accentStrong: ink,
+      onAccent: c.highlight,
+      primary: ink,
+      success: ink,
+      danger: ink,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final radius = borderRadius ?? AppRadius.lgAll;
+    // A card with its own background keeps the page's colours. A default
+    // card is mango, and everything inside it takes the mango's ink.
+    if (background != null) return _card(context, background!);
+    final theme = Theme.of(context);
+    final onCard = _onHighlight(context.colors);
+    return Theme(
+      data: theme.copyWith(
+        extensions: [onCard],
+        dividerTheme: theme.dividerTheme.copyWith(color: onCard.border),
+      ),
+      child: Builder(
+        builder: (context) => _card(context, context.colors.highlight),
+      ),
+    );
+  }
 
+  Widget _card(BuildContext context, Color fill) {
     Widget content = Padding(
       padding: padding ?? AppSpacing.cardInsets,
       child: Column(
@@ -61,18 +118,21 @@ class AppCard extends StatelessWidget {
       ),
     );
 
+    // A framed card: square corners and a thin border inset from the edge.
+    final border = Border.all(color: context.colors.border);
+    final framed = Padding(
+      padding: const EdgeInsets.all(_frameGap),
+      child: DecoratedBox(
+        decoration: BoxDecoration(border: border),
+        child: content,
+      ),
+    );
 
     return Container(
       margin: margin,
-      decoration: BoxDecoration(
-        color: background ?? context.colors.surface,
-        borderRadius: radius,
-        border: Border.all(color: context.colors.border),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: onTap == null
-          ? content
-          : InkWell(onTap: onTap, child: content),
+      decoration: BoxDecoration(color: fill),
+      clipBehavior: Clip.hardEdge,
+      child: onTap == null ? framed : InkWell(onTap: onTap, child: framed),
     );
   }
 }
