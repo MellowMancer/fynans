@@ -92,7 +92,13 @@ class SaveTransaction {
       ..smsBody = existing?.smsBody
       // An edit keeps the row's own card and the limit that its SMS reported.
       ..cardId = existing == null ? card?.id : existing.cardId
-      ..cardAvailableLimit = existing?.cardAvailableLimit;
+      ..cardAvailableLimit = existing?.cardAvailableLimit
+      // The values parsed from the SMS belong to the SMS, so an edit keeps them.
+      ..bank = existing?.bank
+      ..accountLast4 = existing?.accountLast4
+      ..cardLast4 = existing?.cardLast4
+      ..balanceAfter = existing?.balanceAfter
+      ..sender = existing?.sender;
 
     if (existing == null) {
       await _repository.saveTransaction(transaction);

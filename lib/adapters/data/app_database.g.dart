@@ -570,6 +570,34 @@ class $TransactionsTable extends Transactions
   late final GeneratedColumn<double> cardAvailableLimit =
       GeneratedColumn<double>('card_available_limit', aliasedName, true,
           type: DriftSqlType.double, requiredDuringInsert: false);
+  static const VerificationMeta _bankMeta = const VerificationMeta('bank');
+  @override
+  late final GeneratedColumn<String> bank = GeneratedColumn<String>(
+      'bank', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _accountLast4Meta =
+      const VerificationMeta('accountLast4');
+  @override
+  late final GeneratedColumn<String> accountLast4 = GeneratedColumn<String>(
+      'account_last4', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _cardLast4Meta =
+      const VerificationMeta('cardLast4');
+  @override
+  late final GeneratedColumn<String> cardLast4 = GeneratedColumn<String>(
+      'card_last4', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _balanceAfterMeta =
+      const VerificationMeta('balanceAfter');
+  @override
+  late final GeneratedColumn<double> balanceAfter = GeneratedColumn<double>(
+      'balance_after', aliasedName, true,
+      type: DriftSqlType.double, requiredDuringInsert: false);
+  static const VerificationMeta _senderMeta = const VerificationMeta('sender');
+  @override
+  late final GeneratedColumn<String> sender = GeneratedColumn<String>(
+      'sender', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   @override
   List<GeneratedColumn> get $columns => [
         id,
@@ -584,7 +612,12 @@ class $TransactionsTable extends Transactions
         tags,
         groups,
         cardId,
-        cardAvailableLimit
+        cardAvailableLimit,
+        bank,
+        accountLast4,
+        cardLast4,
+        balanceAfter,
+        sender
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -643,6 +676,30 @@ class $TransactionsTable extends Transactions
           cardAvailableLimit.isAcceptableOrUnknown(
               data['card_available_limit']!, _cardAvailableLimitMeta));
     }
+    if (data.containsKey('bank')) {
+      context.handle(
+          _bankMeta, bank.isAcceptableOrUnknown(data['bank']!, _bankMeta));
+    }
+    if (data.containsKey('account_last4')) {
+      context.handle(
+          _accountLast4Meta,
+          accountLast4.isAcceptableOrUnknown(
+              data['account_last4']!, _accountLast4Meta));
+    }
+    if (data.containsKey('card_last4')) {
+      context.handle(_cardLast4Meta,
+          cardLast4.isAcceptableOrUnknown(data['card_last4']!, _cardLast4Meta));
+    }
+    if (data.containsKey('balance_after')) {
+      context.handle(
+          _balanceAfterMeta,
+          balanceAfter.isAcceptableOrUnknown(
+              data['balance_after']!, _balanceAfterMeta));
+    }
+    if (data.containsKey('sender')) {
+      context.handle(_senderMeta,
+          sender.isAcceptableOrUnknown(data['sender']!, _senderMeta));
+    }
     return context;
   }
 
@@ -681,6 +738,16 @@ class $TransactionsTable extends Transactions
           .read(DriftSqlType.int, data['${effectivePrefix}card_id']),
       cardAvailableLimit: attachedDatabase.typeMapping.read(
           DriftSqlType.double, data['${effectivePrefix}card_available_limit']),
+      bank: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}bank']),
+      accountLast4: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}account_last4']),
+      cardLast4: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}card_last4']),
+      balanceAfter: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}balance_after']),
+      sender: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}sender']),
     );
   }
 
@@ -728,6 +795,11 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
   /// The available limit reported by this transaction's card SMS, if any.
   /// See `Transaction.cardAvailableLimit`.
   final double? cardAvailableLimit;
+  final String? bank;
+  final String? accountLast4;
+  final String? cardLast4;
+  final double? balanceAfter;
+  final String? sender;
   const TransactionRow(
       {required this.id,
       required this.amount,
@@ -741,7 +813,12 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       required this.tags,
       required this.groups,
       this.cardId,
-      this.cardAvailableLimit});
+      this.cardAvailableLimit,
+      this.bank,
+      this.accountLast4,
+      this.cardLast4,
+      this.balanceAfter,
+      this.sender});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -777,6 +854,21 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     if (!nullToAbsent || cardAvailableLimit != null) {
       map['card_available_limit'] = Variable<double>(cardAvailableLimit);
     }
+    if (!nullToAbsent || bank != null) {
+      map['bank'] = Variable<String>(bank);
+    }
+    if (!nullToAbsent || accountLast4 != null) {
+      map['account_last4'] = Variable<String>(accountLast4);
+    }
+    if (!nullToAbsent || cardLast4 != null) {
+      map['card_last4'] = Variable<String>(cardLast4);
+    }
+    if (!nullToAbsent || balanceAfter != null) {
+      map['balance_after'] = Variable<double>(balanceAfter);
+    }
+    if (!nullToAbsent || sender != null) {
+      map['sender'] = Variable<String>(sender);
+    }
     return map;
   }
 
@@ -801,6 +893,18 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       cardAvailableLimit: cardAvailableLimit == null && nullToAbsent
           ? const Value.absent()
           : Value(cardAvailableLimit),
+      bank: bank == null && nullToAbsent ? const Value.absent() : Value(bank),
+      accountLast4: accountLast4 == null && nullToAbsent
+          ? const Value.absent()
+          : Value(accountLast4),
+      cardLast4: cardLast4 == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cardLast4),
+      balanceAfter: balanceAfter == null && nullToAbsent
+          ? const Value.absent()
+          : Value(balanceAfter),
+      sender:
+          sender == null && nullToAbsent ? const Value.absent() : Value(sender),
     );
   }
 
@@ -825,6 +929,11 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       cardId: serializer.fromJson<int?>(json['cardId']),
       cardAvailableLimit:
           serializer.fromJson<double?>(json['cardAvailableLimit']),
+      bank: serializer.fromJson<String?>(json['bank']),
+      accountLast4: serializer.fromJson<String?>(json['accountLast4']),
+      cardLast4: serializer.fromJson<String?>(json['cardLast4']),
+      balanceAfter: serializer.fromJson<double?>(json['balanceAfter']),
+      sender: serializer.fromJson<String?>(json['sender']),
     );
   }
   @override
@@ -847,6 +956,11 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           $TransactionsTable.$convertergroups.toJson(groups)),
       'cardId': serializer.toJson<int?>(cardId),
       'cardAvailableLimit': serializer.toJson<double?>(cardAvailableLimit),
+      'bank': serializer.toJson<String?>(bank),
+      'accountLast4': serializer.toJson<String?>(accountLast4),
+      'cardLast4': serializer.toJson<String?>(cardLast4),
+      'balanceAfter': serializer.toJson<double?>(balanceAfter),
+      'sender': serializer.toJson<String?>(sender),
     };
   }
 
@@ -863,7 +977,12 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           List<String>? tags,
           List<String>? groups,
           Value<int?> cardId = const Value.absent(),
-          Value<double?> cardAvailableLimit = const Value.absent()}) =>
+          Value<double?> cardAvailableLimit = const Value.absent(),
+          Value<String?> bank = const Value.absent(),
+          Value<String?> accountLast4 = const Value.absent(),
+          Value<String?> cardLast4 = const Value.absent(),
+          Value<double?> balanceAfter = const Value.absent(),
+          Value<String?> sender = const Value.absent()}) =>
       TransactionRow(
         id: id ?? this.id,
         amount: amount ?? this.amount,
@@ -880,6 +999,13 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
         cardAvailableLimit: cardAvailableLimit.present
             ? cardAvailableLimit.value
             : this.cardAvailableLimit,
+        bank: bank.present ? bank.value : this.bank,
+        accountLast4:
+            accountLast4.present ? accountLast4.value : this.accountLast4,
+        cardLast4: cardLast4.present ? cardLast4.value : this.cardLast4,
+        balanceAfter:
+            balanceAfter.present ? balanceAfter.value : this.balanceAfter,
+        sender: sender.present ? sender.value : this.sender,
       );
   TransactionRow copyWithCompanion(TransactionsCompanion data) {
     return TransactionRow(
@@ -898,6 +1024,15 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       cardAvailableLimit: data.cardAvailableLimit.present
           ? data.cardAvailableLimit.value
           : this.cardAvailableLimit,
+      bank: data.bank.present ? data.bank.value : this.bank,
+      accountLast4: data.accountLast4.present
+          ? data.accountLast4.value
+          : this.accountLast4,
+      cardLast4: data.cardLast4.present ? data.cardLast4.value : this.cardLast4,
+      balanceAfter: data.balanceAfter.present
+          ? data.balanceAfter.value
+          : this.balanceAfter,
+      sender: data.sender.present ? data.sender.value : this.sender,
     );
   }
 
@@ -916,14 +1051,36 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           ..write('tags: $tags, ')
           ..write('groups: $groups, ')
           ..write('cardId: $cardId, ')
-          ..write('cardAvailableLimit: $cardAvailableLimit')
+          ..write('cardAvailableLimit: $cardAvailableLimit, ')
+          ..write('bank: $bank, ')
+          ..write('accountLast4: $accountLast4, ')
+          ..write('cardLast4: $cardLast4, ')
+          ..write('balanceAfter: $balanceAfter, ')
+          ..write('sender: $sender')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, amount, date, party, isInflow, kind, note,
-      smsId, smsBody, tags, groups, cardId, cardAvailableLimit);
+  int get hashCode => Object.hash(
+      id,
+      amount,
+      date,
+      party,
+      isInflow,
+      kind,
+      note,
+      smsId,
+      smsBody,
+      tags,
+      groups,
+      cardId,
+      cardAvailableLimit,
+      bank,
+      accountLast4,
+      cardLast4,
+      balanceAfter,
+      sender);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -940,7 +1097,12 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           other.tags == this.tags &&
           other.groups == this.groups &&
           other.cardId == this.cardId &&
-          other.cardAvailableLimit == this.cardAvailableLimit);
+          other.cardAvailableLimit == this.cardAvailableLimit &&
+          other.bank == this.bank &&
+          other.accountLast4 == this.accountLast4 &&
+          other.cardLast4 == this.cardLast4 &&
+          other.balanceAfter == this.balanceAfter &&
+          other.sender == this.sender);
 }
 
 class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
@@ -957,6 +1119,11 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
   final Value<List<String>> groups;
   final Value<int?> cardId;
   final Value<double?> cardAvailableLimit;
+  final Value<String?> bank;
+  final Value<String?> accountLast4;
+  final Value<String?> cardLast4;
+  final Value<double?> balanceAfter;
+  final Value<String?> sender;
   const TransactionsCompanion({
     this.id = const Value.absent(),
     this.amount = const Value.absent(),
@@ -971,6 +1138,11 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     this.groups = const Value.absent(),
     this.cardId = const Value.absent(),
     this.cardAvailableLimit = const Value.absent(),
+    this.bank = const Value.absent(),
+    this.accountLast4 = const Value.absent(),
+    this.cardLast4 = const Value.absent(),
+    this.balanceAfter = const Value.absent(),
+    this.sender = const Value.absent(),
   });
   TransactionsCompanion.insert({
     this.id = const Value.absent(),
@@ -986,6 +1158,11 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     required List<String> groups,
     this.cardId = const Value.absent(),
     this.cardAvailableLimit = const Value.absent(),
+    this.bank = const Value.absent(),
+    this.accountLast4 = const Value.absent(),
+    this.cardLast4 = const Value.absent(),
+    this.balanceAfter = const Value.absent(),
+    this.sender = const Value.absent(),
   })  : amount = Value(amount),
         date = Value(date),
         party = Value(party),
@@ -1005,6 +1182,11 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     Expression<String>? groups,
     Expression<int>? cardId,
     Expression<double>? cardAvailableLimit,
+    Expression<String>? bank,
+    Expression<String>? accountLast4,
+    Expression<String>? cardLast4,
+    Expression<double>? balanceAfter,
+    Expression<String>? sender,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1021,6 +1203,11 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
       if (cardId != null) 'card_id': cardId,
       if (cardAvailableLimit != null)
         'card_available_limit': cardAvailableLimit,
+      if (bank != null) 'bank': bank,
+      if (accountLast4 != null) 'account_last4': accountLast4,
+      if (cardLast4 != null) 'card_last4': cardLast4,
+      if (balanceAfter != null) 'balance_after': balanceAfter,
+      if (sender != null) 'sender': sender,
     });
   }
 
@@ -1037,7 +1224,12 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
       Value<List<String>>? tags,
       Value<List<String>>? groups,
       Value<int?>? cardId,
-      Value<double?>? cardAvailableLimit}) {
+      Value<double?>? cardAvailableLimit,
+      Value<String?>? bank,
+      Value<String?>? accountLast4,
+      Value<String?>? cardLast4,
+      Value<double?>? balanceAfter,
+      Value<String?>? sender}) {
     return TransactionsCompanion(
       id: id ?? this.id,
       amount: amount ?? this.amount,
@@ -1052,6 +1244,11 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
       groups: groups ?? this.groups,
       cardId: cardId ?? this.cardId,
       cardAvailableLimit: cardAvailableLimit ?? this.cardAvailableLimit,
+      bank: bank ?? this.bank,
+      accountLast4: accountLast4 ?? this.accountLast4,
+      cardLast4: cardLast4 ?? this.cardLast4,
+      balanceAfter: balanceAfter ?? this.balanceAfter,
+      sender: sender ?? this.sender,
     );
   }
 
@@ -1100,6 +1297,21 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     if (cardAvailableLimit.present) {
       map['card_available_limit'] = Variable<double>(cardAvailableLimit.value);
     }
+    if (bank.present) {
+      map['bank'] = Variable<String>(bank.value);
+    }
+    if (accountLast4.present) {
+      map['account_last4'] = Variable<String>(accountLast4.value);
+    }
+    if (cardLast4.present) {
+      map['card_last4'] = Variable<String>(cardLast4.value);
+    }
+    if (balanceAfter.present) {
+      map['balance_after'] = Variable<double>(balanceAfter.value);
+    }
+    if (sender.present) {
+      map['sender'] = Variable<String>(sender.value);
+    }
     return map;
   }
 
@@ -1118,7 +1330,12 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
           ..write('tags: $tags, ')
           ..write('groups: $groups, ')
           ..write('cardId: $cardId, ')
-          ..write('cardAvailableLimit: $cardAvailableLimit')
+          ..write('cardAvailableLimit: $cardAvailableLimit, ')
+          ..write('bank: $bank, ')
+          ..write('accountLast4: $accountLast4, ')
+          ..write('cardLast4: $cardLast4, ')
+          ..write('balanceAfter: $balanceAfter, ')
+          ..write('sender: $sender')
           ..write(')'))
         .toString();
   }
@@ -2408,6 +2625,11 @@ typedef $$TransactionsTableCreateCompanionBuilder = TransactionsCompanion
   required List<String> groups,
   Value<int?> cardId,
   Value<double?> cardAvailableLimit,
+  Value<String?> bank,
+  Value<String?> accountLast4,
+  Value<String?> cardLast4,
+  Value<double?> balanceAfter,
+  Value<String?> sender,
 });
 typedef $$TransactionsTableUpdateCompanionBuilder = TransactionsCompanion
     Function({
@@ -2424,6 +2646,11 @@ typedef $$TransactionsTableUpdateCompanionBuilder = TransactionsCompanion
   Value<List<String>> groups,
   Value<int?> cardId,
   Value<double?> cardAvailableLimit,
+  Value<String?> bank,
+  Value<String?> accountLast4,
+  Value<String?> cardLast4,
+  Value<double?> balanceAfter,
+  Value<String?> sender,
 });
 
 final class $$TransactionsTableReferences
@@ -2497,6 +2724,21 @@ class $$TransactionsTableFilterComposer
       column: $table.cardAvailableLimit,
       builder: (column) => ColumnFilters(column));
 
+  ColumnFilters<String> get bank => $composableBuilder(
+      column: $table.bank, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get accountLast4 => $composableBuilder(
+      column: $table.accountLast4, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get cardLast4 => $composableBuilder(
+      column: $table.cardLast4, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get balanceAfter => $composableBuilder(
+      column: $table.balanceAfter, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get sender => $composableBuilder(
+      column: $table.sender, builder: (column) => ColumnFilters(column));
+
   $$CardsTableFilterComposer get cardId {
     final $$CardsTableFilterComposer composer = $composerBuilder(
         composer: this,
@@ -2564,6 +2806,23 @@ class $$TransactionsTableOrderingComposer
       column: $table.cardAvailableLimit,
       builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get bank => $composableBuilder(
+      column: $table.bank, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get accountLast4 => $composableBuilder(
+      column: $table.accountLast4,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get cardLast4 => $composableBuilder(
+      column: $table.cardLast4, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get balanceAfter => $composableBuilder(
+      column: $table.balanceAfter,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get sender => $composableBuilder(
+      column: $table.sender, builder: (column) => ColumnOrderings(column));
+
   $$CardsTableOrderingComposer get cardId {
     final $$CardsTableOrderingComposer composer = $composerBuilder(
         composer: this,
@@ -2630,6 +2889,21 @@ class $$TransactionsTableAnnotationComposer
   GeneratedColumn<double> get cardAvailableLimit => $composableBuilder(
       column: $table.cardAvailableLimit, builder: (column) => column);
 
+  GeneratedColumn<String> get bank =>
+      $composableBuilder(column: $table.bank, builder: (column) => column);
+
+  GeneratedColumn<String> get accountLast4 => $composableBuilder(
+      column: $table.accountLast4, builder: (column) => column);
+
+  GeneratedColumn<String> get cardLast4 =>
+      $composableBuilder(column: $table.cardLast4, builder: (column) => column);
+
+  GeneratedColumn<double> get balanceAfter => $composableBuilder(
+      column: $table.balanceAfter, builder: (column) => column);
+
+  GeneratedColumn<String> get sender =>
+      $composableBuilder(column: $table.sender, builder: (column) => column);
+
   $$CardsTableAnnotationComposer get cardId {
     final $$CardsTableAnnotationComposer composer = $composerBuilder(
         composer: this,
@@ -2687,6 +2961,11 @@ class $$TransactionsTableTableManager extends RootTableManager<
             Value<List<String>> groups = const Value.absent(),
             Value<int?> cardId = const Value.absent(),
             Value<double?> cardAvailableLimit = const Value.absent(),
+            Value<String?> bank = const Value.absent(),
+            Value<String?> accountLast4 = const Value.absent(),
+            Value<String?> cardLast4 = const Value.absent(),
+            Value<double?> balanceAfter = const Value.absent(),
+            Value<String?> sender = const Value.absent(),
           }) =>
               TransactionsCompanion(
             id: id,
@@ -2702,6 +2981,11 @@ class $$TransactionsTableTableManager extends RootTableManager<
             groups: groups,
             cardId: cardId,
             cardAvailableLimit: cardAvailableLimit,
+            bank: bank,
+            accountLast4: accountLast4,
+            cardLast4: cardLast4,
+            balanceAfter: balanceAfter,
+            sender: sender,
           ),
           createCompanionCallback: ({
             Value<int> id = const Value.absent(),
@@ -2717,6 +3001,11 @@ class $$TransactionsTableTableManager extends RootTableManager<
             required List<String> groups,
             Value<int?> cardId = const Value.absent(),
             Value<double?> cardAvailableLimit = const Value.absent(),
+            Value<String?> bank = const Value.absent(),
+            Value<String?> accountLast4 = const Value.absent(),
+            Value<String?> cardLast4 = const Value.absent(),
+            Value<double?> balanceAfter = const Value.absent(),
+            Value<String?> sender = const Value.absent(),
           }) =>
               TransactionsCompanion.insert(
             id: id,
@@ -2732,6 +3021,11 @@ class $$TransactionsTableTableManager extends RootTableManager<
             groups: groups,
             cardId: cardId,
             cardAvailableLimit: cardAvailableLimit,
+            bank: bank,
+            accountLast4: accountLast4,
+            cardLast4: cardLast4,
+            balanceAfter: balanceAfter,
+            sender: sender,
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (

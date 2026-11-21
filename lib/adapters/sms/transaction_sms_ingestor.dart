@@ -7,6 +7,7 @@ import 'package:fynans/ports/card_statement_repository.dart';
 import 'package:fynans/ports/detected_card_repository.dart';
 import 'package:fynans/ports/missing_card_exception.dart';
 import 'package:fynans/ports/transaction_repository.dart';
+import 'package:fynans/adapters/sms/parsed_sms_fields.dart';
 import 'package:fynans/adapters/sms/parsed_transaction.dart';
 import 'package:fynans/use_cases/new_transaction_kind.dart';
 import 'package:fynans/adapters/sms/sms_parser_service.dart';
@@ -140,12 +141,12 @@ class TransactionSmsIngestor {
       ..party = party
       ..tags = <String>[]
       ..group = <String>[]
-      ..note = _buildNote(sender, details)
       ..smsId = smsId
       // Keep the original text so the UI can show what was parsed.
       ..smsBody = body
       ..cardId = cardId
       ..cardAvailableLimit = cardAvailableLimit;
+    applyParsedSmsFields(t, details, sender: sender, cardIssuer: card?.issuer);
 
     final imported = await _repository.importTransaction(t);
     if (imported) return true;
@@ -201,13 +202,6 @@ class TransactionSmsIngestor {
       last4: last4,
       seenAt: date,
     );
-  }
-
-  String _buildNote(String sender, ParsedTransactionDetails d) {
-    final parts = <String>['Auto-imported from SMS · $sender'];
-    if (d.accountNumber != null) parts.add('A/c x${d.accountNumber}');
-    if (d.balance != null) parts.add('Bal ₹${d.balance!.toStringAsFixed(2)}');
-    return parts.join(' · ');
   }
 }
 

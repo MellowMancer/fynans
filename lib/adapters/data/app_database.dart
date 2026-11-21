@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
+import 'package:fynans/adapters/data/parsed_sms_backfill.dart';
 import 'package:fynans/entities/payment_card.dart';
 import 'package:fynans/entities/transaction.dart';
 
@@ -66,6 +67,14 @@ class Transactions extends Table {
   /// The available limit reported by this transaction's card SMS, if any.
   /// See `Transaction.cardAvailableLimit`.
   RealColumn get cardAvailableLimit => real().nullable()();
+
+  // The values parsed from the SMS. See the fields of the same names on
+  // `Transaction`. Added in version 3.
+  TextColumn get bank => text().nullable()();
+  TextColumn get accountLast4 => text().nullable()();
+  TextColumn get cardLast4 => text().nullable()();
+  RealColumn get balanceAfter => real().nullable()();
+  TextColumn get sender => text().nullable()();
 }
 
 @DataClassName('CardRow')
@@ -148,7 +157,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   /// Stores DateTime as ISO-8601 text rather than Drift's default unix
   /// *seconds*, which truncates. SMS timestamps carry sub-second precision and
@@ -184,6 +193,16 @@ class AppDatabase extends _$AppDatabase {
               kind: Value(TransactionKind.income),
             ));
             await _createIndexes();
+          }
+          if (from < 3) {
+            // The values parsed from the SMS, so that the SMS text itself
+            // is not needed. Rows already imported get them from their SMS.
+            await m.addColumn(transactions, transactions.bank);
+            await m.addColumn(transactions, transactions.accountLast4);
+            await m.addColumn(transactions, transactions.cardLast4);
+            await m.addColumn(transactions, transactions.balanceAfter);
+            await m.addColumn(transactions, transactions.sender);
+            await backfillParsedSmsFields(this);
           }
         },
         beforeOpen: (details) async {

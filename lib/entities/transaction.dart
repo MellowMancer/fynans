@@ -43,6 +43,24 @@ class Transaction {
   /// derived by folding transactions.
   double? cardAvailableLimit;
 
+  // The values parsed from the SMS, stored so that the SMS text itself is
+  // not needed. All are null for manually added transactions.
+
+  /// The bank or card issuer, for example "HDFC".
+  String? bank;
+
+  /// The last digits of the bank account that the SMS names.
+  String? accountLast4;
+
+  /// The last digits of the card that the SMS names.
+  String? cardLast4;
+
+  /// The account balance that the SMS reports after this transaction.
+  double? balanceAfter;
+
+  /// The raw SMS sender ID, for example "HDFCBK".
+  String? sender;
+
   /// True when this record came from the SMS importer rather than the form.
   bool get isAutoImported => smsId != null;
 

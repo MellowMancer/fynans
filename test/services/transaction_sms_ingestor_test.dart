@@ -42,6 +42,42 @@ void main() {
     );
   });
 
+  group('the values parsed from the SMS', () {
+    Future<Transaction> imported() async => (await repository
+            .fetchTransactionsInRange(range: DateRange.month(date)))
+        .single;
+
+    test('a bank SMS stores its bank, account digits, balance and sender',
+        () async {
+      await ingestor.ingest(sender: sender, body: bodyA, date: date);
+
+      final t = await imported();
+      expect(t.bank, 'HDFC');
+      expect(t.accountLast4, '1234');
+      expect(t.cardLast4, isNull);
+      expect(t.balanceAfter, 9000);
+      expect(t.sender, sender);
+    });
+
+    test('a credit card SMS stores its card digits and its card issuer',
+        () async {
+      cardRepository.seed([aCard(issuer: 'SBI Card', last4: '1234')]);
+      await ingestor.ingest(
+        sender: 'SBICRD',
+        body: 'Rs.259.00 spent on your SBI Credit Card ending with 1234 on '
+            '8Jul26. Your available limit is Rs.1,235.00.',
+        date: date,
+      );
+
+      final t = await imported();
+      expect(t.bank, 'SBI Card');
+      expect(t.cardLast4, '1234');
+      expect(t.accountLast4, isNull,
+          reason: 'a card SMS names no bank account');
+      expect(t.sender, 'SBICRD');
+    });
+  });
+
   test('two distinct SMS sharing minute+amount+party persist as two records',
       () async {
     final savedA =

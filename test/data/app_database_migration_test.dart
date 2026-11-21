@@ -12,6 +12,23 @@ const _allIndexes = [
   'idx_card_statements_card_id',
 ];
 
+/// The transactions table exactly as a real version 1 install has it.
+/// Version 1 is the only released schema.
+const _v1TransactionsTable = '''
+  CREATE TABLE "transactions" (
+    "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    "amount" REAL NOT NULL,
+    "date" TEXT NOT NULL,
+    "party" TEXT NOT NULL,
+    "is_credit" INTEGER NOT NULL DEFAULT 0 CHECK ("is_credit" IN (0, 1)),
+    "note" TEXT NULL,
+    "sms_id" TEXT NULL UNIQUE,
+    "sms_body" TEXT NULL,
+    "tags" TEXT NOT NULL,
+    "groups" TEXT NOT NULL
+  );
+''';
+
 Future<Set<String>> _indexNames(AppDatabase db) async => (await db
         .customSelect(
             "SELECT name FROM sqlite_master WHERE type = 'index' "
@@ -28,20 +45,7 @@ void main() {
     // idx_transactions_date, so a real v1 database already has that index,
     // and the upgrade must not fail on it.
     final raw = sqlite3.openInMemory();
-    raw.execute('''
-      CREATE TABLE "transactions" (
-        "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
-        "amount" REAL NOT NULL,
-        "date" TEXT NOT NULL,
-        "party" TEXT NOT NULL,
-        "is_credit" INTEGER NOT NULL DEFAULT 0 CHECK ("is_credit" IN (0, 1)),
-        "note" TEXT NULL,
-        "sms_id" TEXT NULL UNIQUE,
-        "sms_body" TEXT NULL,
-        "tags" TEXT NOT NULL,
-        "groups" TEXT NOT NULL
-      );
-    ''');
+    raw.execute(_v1TransactionsTable);
     raw.execute('CREATE INDEX idx_transactions_date ON transactions (date);');
     raw.execute('''
       INSERT INTO "transactions"
@@ -98,12 +102,58 @@ void main() {
     expect(await _indexNames(db), containsAll(_allIndexes));
   });
 
-  test('a fresh install lands directly on schema 2, with every index',
+  test('the upgrade to v3 fills the parsed SMS fields from each stored SMS',
+      () async {
+    final raw = sqlite3.openInMemory();
+    raw.execute(_v1TransactionsTable);
+    raw.execute('''
+      INSERT INTO "transactions"
+        (amount, date, party, is_credit, note, sms_id, sms_body, tags, groups)
+      VALUES
+        (500.0, '2026-07-08 10:30:00.000000', 'john', 0,
+         'Auto-imported from SMS · AX-HDFCBK · A/c x1234', 'bank1',
+         'Rs.500.00 debited from a/c XX1234 to john@okhdfc on 08Jul. Avl Bal Rs.9000',
+         '[]', '[]'),
+        (259.0, '2026-01-15 09:00:00.000000', 'SBICRD', 0,
+         'Auto-imported from SMS · SBICRD', 'card1',
+         'Rs.259.00 spent on your SBI Credit Card ending with 1234 on 15Jan26. Your available limit is Rs.1,235.00.',
+         '[]', '[]'),
+        (80.0, '2026-07-09 12:00:00.000000', 'cafe', 0,
+         'my own note', 'edited1', 'Rs.80.00 debited from a/c XX1234.',
+         '[]', '[]');
+    ''');
+    raw.execute('PRAGMA user_version = 1');
+
+    final db = AppDatabase(NativeDatabase.opened(raw));
+    addTearDown(db.close);
+    final rows = {
+      for (final r in await db.select(db.transactions).get()) r.smsId: r,
+    };
+
+    final bank = rows['bank1']!;
+    expect(bank.bank, 'HDFC');
+    expect(bank.accountLast4, '1234');
+    expect(bank.cardLast4, isNull);
+    expect(bank.balanceAfter, 9000);
+    expect(bank.sender, 'AX-HDFCBK');
+
+    final card = rows['card1']!;
+    expect(card.bank, 'SBI Card');
+    expect(card.cardLast4, '1234');
+    expect(card.accountLast4, isNull);
+
+    // The user rewrote this note, so the sender is unknown: no guessing.
+    final edited = rows['edited1']!;
+    expect(edited.sender, isNull);
+    expect(edited.bank, isNull);
+  });
+
+  test('a fresh install lands directly on schema 3, with every index',
       () async {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 2);
+    expect(db.schemaVersion, 3);
     expect(await db.select(db.cards).get(), isEmpty);
     expect(await db.select(db.transactions).get(), isEmpty);
     expect(await db.select(db.detectedCards).get(), isEmpty);

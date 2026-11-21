@@ -44,6 +44,11 @@ Transaction aTransaction({
   String? smsId,
   String? smsBody,
   double? cardAvailableLimit,
+  String? bank,
+  String? accountLast4,
+  String? cardLast4,
+  double? balanceAfter,
+  String? sender,
 }) =>
     Transaction()
       ..id = id
@@ -60,7 +65,12 @@ Transaction aTransaction({
       ..note = note
       ..smsId = smsId
       ..smsBody = smsBody
-      ..cardAvailableLimit = cardAvailableLimit;
+      ..cardAvailableLimit = cardAvailableLimit
+      ..bank = bank
+      ..accountLast4 = accountLast4
+      ..cardLast4 = cardLast4
+      ..balanceAfter = balanceAfter
+      ..sender = sender;
 
 /// A card, active unless [status] says otherwise. A credit card gets
 /// [defaultCreditLimit] and a debit card no limit, unless [creditLimit] is
