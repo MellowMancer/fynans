@@ -183,6 +183,11 @@ class DriftTransactionRepository implements TransactionRepository {
         groups: t.group,
         cardId: Value(t.cardId),
         cardAvailableLimit: Value(t.cardAvailableLimit),
+        bank: Value(t.bank),
+        accountLast4: Value(t.accountLast4),
+        cardLast4: Value(t.cardLast4),
+        balanceAfter: Value(t.balanceAfter),
+        sender: Value(t.sender),
       );
 
   Transaction _toEntity(TransactionRow row) => Transaction()
@@ -198,5 +203,10 @@ class DriftTransactionRepository implements TransactionRepository {
     ..tags = List<String>.from(row.tags)
     ..group = List<String>.from(row.groups)
     ..cardId = row.cardId
-    ..cardAvailableLimit = row.cardAvailableLimit;
+    ..cardAvailableLimit = row.cardAvailableLimit
+    ..bank = row.bank
+    ..accountLast4 = row.accountLast4
+    ..cardLast4 = row.cardLast4
+    ..balanceAfter = row.balanceAfter
+    ..sender = row.sender;
 }

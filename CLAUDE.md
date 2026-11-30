@@ -43,7 +43,7 @@ Initializes Hive and registers the `Transaction` adapter, opens the `'transactio
 A `BottomNavigationBar` with 3 tabs hosted in an `IndexedStack`:
 1. **Expenses** — `TransactionsListScreen` (with `TransactionCubit` + `AdvancedViewBloc` provided)
 2. **Analytics** — `AnalyticsScreen`
-3. **TestSMS** — `TestSmsScreen` (dev/debug screen for testing SMS parsing)
+3. **Cards** — `CardsScreen`
 
 ### State Management (`lib/blocs/`)
 Uses `flutter_bloc`:
@@ -77,6 +77,20 @@ theme, so colour comes from `context.type.h2`, which resolves against the active
 cannot drift; `AppColors.lerp` animates the crossfade. Anything needing a colour
 outside a widget (e.g. `TagHelper`) stores a *palette slot*, not a `Color`.
 
+**Colour scheme: yellow and black.** `highlight` (mango) under `onFill`
+(near-black) is the app's signature. A default `AppCard` is mango, and it maps
+the tokens for its content to the mango's ink, so widgets inside need no colours
+of their own (pass `background` to opt out). The accent is near-black with mango
+text on light, and the reverse on dark. Transaction cards show the direction of
+the money by form, not hue: yellow for money in, `outflowFill` with a thin mango
+outline for money out (paper grey on light, near-black on dark),
+an outlined `quietFill` card for money moved. Green and red stay reserved for
+success and danger. Analytics, Cards and card detail wrap their bodies in
+`AppCardScope(tone: AppCardTone.ink)`: their `AppCard`s are rounded and follow
+the page's theme (near-black with mango accents on dark, paper grey on light),
+and so do the sheets and dialogs opened from them. Inside them, money in is
+mango (a pale mango tile on light) and money out is plain ink.
+
 `test/ui/palette_contrast_test.dart` runs every rule against **both** themes: AA
 ratios for text on each surface, CIE76 ΔE where a contrast ratio cannot see a
 hue difference, no pure white or black, and the reserved-colour rule — Sage
@@ -84,8 +98,16 @@ Green and Lobster Pink mean credit/debit and success/danger, so `categorical`
 must stay perceptually clear of them. Run it before changing any token.
 
 ### Fonts (`assets/fonts/`)
-The app uses **Iosevka** for everything — both the `sans` and `mono` roles in
-`AppTypography` resolve to it, so all text is monospaced. The bundled `.ttf`s are
+Two fonts are bundled: **Iosevka** (monospaced) and **Sunflower**
+(proportional; `assets/fonts/Sunflower-*.ttf`, subset to Latin, ~25 KB per
+weight). The user picks how they are used in the drawer's **Font** row: Mono
+(Iosevka everywhere), Mono + Sans (the default: Sunflower for titles and body
+text, Iosevka for amounts, dates and labels) or Sans (Sunflower everywhere).
+The choice (`FontPreference`, stored through `SettingsRepository`) becomes an
+`AppFonts` theme extension; `AppTypography` styles carry metrics only, and
+`context.type` applies the sans or mono family per style. Every style falls back
+to Iosevka (`AppTypography.symbols`) for the symbols Sunflower lacks
+(₹, •, −, ↔, ·). The bundled Iosevka `.ttf`s are
 not upstream releases: upstream ships `.ttc` collections (which Flutter cannot
 load) at ~10 MB per weight. Each face was extracted from
 `/usr/share/fonts/TTF/Iosevka-<Weight>.ttc` (face index 0 — the upright,

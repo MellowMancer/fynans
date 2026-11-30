@@ -1,25 +1,30 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:fynans/adapters/blocs/developer_mode/developer_mode_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:fynans/adapters/sms/parsed_transaction.dart';
 import 'package:fynans/entities/date_range.dart';
 import 'package:fynans/ui/widgets/date_range_selector.dart';
 import 'package:fynans/use_cases/date_range_presets.dart';
 import 'package:fynans/entities/monthly_summary.dart';
 import 'package:fynans/entities/transaction.dart';
-import 'package:fynans/ui/screens/test_sms_screen.dart';
 import 'package:fynans/ui/theme/app_theme.dart';
 import 'package:fynans/ui/utils/formatters.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
 import 'package:fynans/ui/widgets/transaction_list_item.dart';
 import 'package:fynans/ui/widgets/transaction_list_widgets.dart';
 
+import '../fakes/fake_settings_repository.dart';
 import '../support/builders.dart';
 
-Widget _host(Widget child, {double? height}) {
-  return MaterialApp(
-    theme: AppTheme.light(),
-    home: Scaffold(
-      body: SizedBox(height: height, width: 400, child: child),
+Widget _host(Widget child, {double? height, bool developerMode = false}) {
+  return BlocProvider(
+    create: (_) =>
+        DeveloperModeCubit(FakeSettingsRepository(), initial: developerMode),
+    child: MaterialApp(
+      theme: AppTheme.light(),
+      home: Scaffold(
+        body: SizedBox(height: height, width: 400, child: child),
+      ),
     ),
   );
 }
@@ -135,51 +140,20 @@ void main() {
     });
   });
 
-  group('ParsedSmsCard', () {
-    // Not const: DateTime has no const constructor.
-    final sample = ParsedSms(
-      sender: 'HDFCBK',
-      body: 'Rs.250.00 debited from a/c XX1234 at Corner Cafe on 15-07-26.',
-      details: ParsedTransactionDetails(
-        type: TransactionType.debit,
-        amount: 250,
-        date: DateTime(2026, 7, 15),
-        accountNumber: '1234',
-        merchant: 'Corner Cafe',
-      ),
-    );
-
-    testWidgets('hides the original SMS by default', (tester) async {
-      await tester.pumpWidget(_host(ParsedSmsCard(data: sample)));
-
-      expect(find.text('Corner Cafe'), findsOneWidget);
-      expect(find.text('ORIGINAL MESSAGE'), findsNothing);
-      expect(find.textContaining('debited from a/c'), findsNothing);
-    });
-
-    testWidgets('shows the verbatim SMS when asked', (tester) async {
-      await tester.pumpWidget(
-        _host(ParsedSmsCard(data: sample, showOriginal: true)),
-      );
-
-      expect(find.text('ORIGINAL MESSAGE'), findsOneWidget);
-      // Quoted exactly — not upper-cased, unlike other mono text.
-      expect(find.text(sample.body), findsOneWidget);
-    });
-  });
-
   group('TransactionListItem original SMS', () {
     const body = 'Rs.250.00 debited from a/c XX1234 at Corner Cafe.';
 
-    testWidgets('shows the SMS for an auto-imported transaction',
+    testWidgets('developer mode shows the SMS of an auto-imported transaction',
         (tester) async {
       await tester.pumpWidget(
-        _host(TransactionListItem(
-            transaction: aTransaction(
-                amount: 250,
-                party: 'Corner Cafe',
-                smsId: 'abc123',
-                smsBody: body))),
+        _host(
+            TransactionListItem(
+                transaction: aTransaction(
+                    amount: 250,
+                    party: 'Corner Cafe',
+                    smsId: 'abc123',
+                    smsBody: body)),
+            developerMode: true),
       );
 
       await tester.tap(find.text('Corner Cafe').first);
@@ -187,6 +161,62 @@ void main() {
 
       expect(find.text('ORIGINAL SMS'), findsOneWidget);
       expect(find.text(body), findsOneWidget);
+      expect(find.text('From SMS'), findsOneWidget);
+    });
+
+    testWidgets('the details show the values parsed from the SMS',
+        (tester) async {
+      final parsed = aTransaction(
+          party: 'Corner Cafe',
+          smsId: 'abc123',
+          bank: 'HDFC',
+          accountLast4: '5678',
+          cardLast4: '1234',
+          balanceAfter: 9000,
+          sender: 'HDFCBK');
+      await tester.pumpWidget(_host(TransactionListItem(transaction: parsed)));
+      await tester.tap(find.text('Corner Cafe').first);
+      await tester.pumpAndSettle();
+
+      expect(find.text('HDFC'), findsOneWidget);
+      expect(find.text('••5678'), findsOneWidget);
+      expect(find.text('••1234'), findsOneWidget);
+      expect(find.text(Fmt.money(9000)), findsOneWidget);
+      // The sender is a developer detail.
+      expect(find.text('HDFCBK'), findsNothing);
+
+      // Turning developer mode on shows it in the card that is already open.
+      await tester
+          .element(find.byType(TransactionListItem))
+          .read<DeveloperModeCubit>()
+          .set(true);
+      await tester.pumpAndSettle();
+      expect(find.text('HDFCBK'), findsOneWidget);
+    });
+
+    testWidgets('a manual entry shows no parsed values', (tester) async {
+      await tester.pumpWidget(_host(
+          TransactionListItem(transaction: aTransaction(party: 'Corner Cafe'))));
+      await tester.tap(find.text('Corner Cafe').first);
+      await tester.pumpAndSettle();
+
+      for (final label in ['Bank', 'Account', 'Card', 'Balance after']) {
+        expect(find.text(label), findsNothing, reason: label);
+      }
+    });
+
+    testWidgets('without developer mode the SMS stays hidden', (tester) async {
+      await tester.pumpWidget(
+        _host(TransactionListItem(
+            transaction: aTransaction(
+                party: 'Corner Cafe', smsId: 'abc123', smsBody: body))),
+      );
+
+      await tester.tap(find.text('Corner Cafe').first);
+      await tester.pumpAndSettle();
+
+      expect(find.text('ORIGINAL SMS'), findsNothing);
+      expect(find.text(body), findsNothing);
       expect(find.text('From SMS'), findsOneWidget);
     });
 
@@ -200,23 +230,15 @@ void main() {
       expect(find.text('ORIGINAL SMS'), findsNothing);
       expect(find.text('Added manually'), findsOneWidget);
       // An outflow's counterparty is the recipient.
-      expect(find.text('RECIPIENT'), findsOneWidget);
-      expect(find.text('SENDER'), findsNothing);
+      expect(find.text('Recipient'), findsOneWidget);
+      expect(find.text('Sender'), findsNothing);
     });
 
-    testWidgets('a debt row names its kind on the second line',
-        (tester) async {
+    testWidgets('the card names its kind in the chip', (tester) async {
       await tester.pumpWidget(_host(TransactionListItem(
           transaction: aTransaction(kind: TransactionKind.debt))));
 
-      expect(find.textContaining('DEBT'), findsOneWidget);
-    });
-
-    testWidgets('an expense row does not name its kind', (tester) async {
-      await tester.pumpWidget(
-          _host(TransactionListItem(transaction: aTransaction())));
-
-      expect(find.textContaining('EXPENSE'), findsNothing);
+      expect(find.text('DEBT'), findsOneWidget);
     });
 
     testWidgets('inflow labels the counterparty as sender', (tester) async {
@@ -226,8 +248,8 @@ void main() {
       await tester.tap(find.text('Corner Cafe').first);
       await tester.pumpAndSettle();
 
-      expect(find.text('SENDER'), findsOneWidget);
-      expect(find.text('RECIPIENT'), findsNothing);
+      expect(find.text('Sender'), findsOneWidget);
+      expect(find.text('Recipient'), findsNothing);
     });
 
     testWidgets('auto-imported record with no stored body is skipped',

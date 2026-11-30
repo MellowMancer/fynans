@@ -40,7 +40,11 @@ class CardTile extends StatelessWidget {
         tone: AppPillTone.muted,
         dense: true,
       ),
-      child: isCredit ? _creditFigures(context) : _debitFigures(card),
+      // A Builder, so that the figures take the card's colours.
+      child: Builder(
+        builder: (context) =>
+            isCredit ? _creditFigures(context) : _debitFigures(card),
+      ),
     );
   }
 
@@ -104,15 +108,7 @@ class CardTile extends StatelessWidget {
           ],
         ),
         AppSpacing.gapMd,
-        ClipRRect(
-          borderRadius: AppRadius.pillAll,
-          child: LinearProgressIndicator(
-            value: summary.utilization.clamp(0.0, 1.0),
-            minHeight: 6,
-            backgroundColor: colors.surfaceMuted,
-            color: barColor,
-          ),
-        ),
+        AppProgressBar(value: summary.utilization, color: barColor),
         AppSpacing.gapXs,
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,

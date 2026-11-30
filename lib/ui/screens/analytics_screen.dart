@@ -32,7 +32,11 @@ class AnalyticsScreen extends StatelessWidget {
       create: (context) => AnalyticsCubit(
         GetMonthlyAnalytics(context.read<TransactionRepository>()),
       ),
-      child: const _AnalyticsView(),
+      // Black cards with yellow as the accent on this screen.
+      child: const AppCardScope(
+        tone: AppCardTone.ink,
+        child: _AnalyticsView(),
+      ),
     );
   }
 }
@@ -199,7 +203,8 @@ class _DailySpendingCard extends StatelessWidget {
     return AppCard(
       label: 'Outflow by day',
       title: 'Daily spending',
-      child: SizedBox(
+      // A Builder, so that the bars take the card's colours, not the page's.
+      child: Builder(builder: (context) => SizedBox(
         height: _kChartHeight,
         child: BarChart(
           BarChartData(
@@ -265,7 +270,7 @@ class _DailySpendingCard extends StatelessWidget {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 }
@@ -332,14 +337,7 @@ class _SpendingByTagCard extends StatelessWidget {
                   AppAmountRow(
                     label: Fmt.capitalize(slice.label),
                     amount: slice.amount,
-                    leading: Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: context.tagColor(slice.label),
-                        borderRadius: AppRadius.pillAll,
-                      ),
-                    ),
+                    leading: AppSwatch(context.tagColor(slice.label)),
                   ),
               ],
             ),

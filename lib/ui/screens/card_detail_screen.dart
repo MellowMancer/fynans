@@ -181,67 +181,71 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<CardsCubit, CardsState>(
-      builder: (context, state) {
-        final entry = _findCard(state);
-        final isActive = entry?.summary.card.status == CardStatus.active;
+    // Black cards with yellow as the accent, as on the cards page.
+    return AppCardScope(
+      tone: AppCardTone.ink,
+      child: BlocBuilder<CardsCubit, CardsState>(
+        builder: (context, state) {
+          final entry = _findCard(state);
+          final isActive = entry?.summary.card.status == CardStatus.active;
 
-        return Scaffold(
-          appBar: AppBar(
-            toolbarHeight: 68,
-            title: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AppSectionLabel(
-                  entry?.summary.card.issuer ?? 'Card',
-                  color: context.colors.accent,
-                ),
-                AppSpacing.gapXxs,
-                Text(
-                  entry == null ? '' : '•••• ${entry.summary.card.last4}',
-                  style: context.type.h1,
-                ),
-              ],
+          return Scaffold(
+            appBar: AppBar(
+              toolbarHeight: 68,
+              title: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AppSectionLabel(
+                    entry?.summary.card.issuer ?? 'Card',
+                    color: context.colors.accent,
+                  ),
+                  AppSpacing.gapXxs,
+                  Text(
+                    entry == null ? '' : '•••• ${entry.summary.card.last4}',
+                    style: context.type.h1,
+                  ),
+                ],
+              ),
+              actions: entry == null || !isActive
+                  ? null
+                  : [
+                      IconButton(
+                        icon: Icon(Icons.delete_outline_rounded,
+                            color: context.colors.danger),
+                        tooltip: 'Remove card',
+                        onPressed: () => _removeCard(context, entry),
+                      ),
+                      AppSpacing.hGapSm,
+                    ],
             ),
-            actions: entry == null || !isActive
+            floatingActionButton: entry == null || !isActive
                 ? null
-                : [
-                    IconButton(
-                      icon: Icon(Icons.delete_outline_rounded,
-                          color: context.colors.danger),
-                      tooltip: 'Remove card',
-                      onPressed: () => _removeCard(context, entry),
+                : FloatingActionButton(
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            AddTransactionScreen(card: entry.summary.card),
+                      ),
                     ),
-                    AppSpacing.hGapSm,
-                  ],
-          ),
-          floatingActionButton: entry == null || !isActive
-              ? null
-              : FloatingActionButton(
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          AddTransactionScreen(card: entry.summary.card),
+                    tooltip: 'Add transaction',
+                    child: const Icon(Icons.add_rounded),
+                  ),
+            body: entry == null
+                ? const AppLoading()
+                : _CardDetailBody(
+                    entry: entry,
+                    selectedMonth: _selectedMonth,
+                    monthTransactions: _transactionsForSelectedMonth(
+                      entry.transactions,
                     ),
+                    onSelectMonth: _selectMonth,
+                    onRestore: () => _restoreCard(context, entry.summary.card),
                   ),
-                  tooltip: 'Add transaction',
-                  child: const Icon(Icons.add_rounded),
-                ),
-          body: entry == null
-              ? const AppLoading()
-              : _CardDetailBody(
-                  entry: entry,
-                  selectedMonth: _selectedMonth,
-                  monthTransactions: _transactionsForSelectedMonth(
-                    entry.transactions,
-                  ),
-                  onSelectMonth: _selectMonth,
-                  onRestore: () => _restoreCard(context, entry.summary.card),
-                ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }

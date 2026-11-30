@@ -7,10 +7,9 @@ import 'package:fynans/adapters/sms/inbox_sms.dart';
 class ReadSmsService {
   final SmsQuery _smsQuery = SmsQuery();
 
-  /// Static because callers hold their own [ReadSmsService]: the launch sweep
-  /// builds one and the dev SMS screen another. Android rejects a second
-  /// request while one is pending, so without this the two overlapping at
-  /// startup throws rather than simply waiting.
+  /// Static because each caller builds its own [ReadSmsService]. Android
+  /// rejects a second request while one is pending, so without this two
+  /// overlapping requests would throw rather than simply wait.
   static Future<bool>? _pendingPermission;
 
   static Future<bool> _ensurePermission() {

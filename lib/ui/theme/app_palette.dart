@@ -30,11 +30,41 @@ abstract final class AppPalette {
   /// Lobster Pink — money out.
   static const Color negative = Color(0xFFC05D5D);
 
+  // --- Yellow-and-black scheme: neutral greys and mango tints ---
+  /// A step lighter than [pageGrey]: sheets, dialogs and inputs.
+  static const Color paperGrey = Color(0xFFF7F6F3);
+
+  /// Between [pageGrey] and [paperGrey]: muted panels and tracks.
+  static const Color paperGreyMuted = Color(0xFFF4F2EE);
+
+  /// Neutral lines on the grey page.
+  static const Color lineGrey = Color(0xFFD9D6D0);
+  static const Color lineGreyStrong = Color(0xFFB9B5AE);
+
+  /// Pale mango: a soft fill behind near-black text.
+  static const Color mangoTintLight = Color(0xFFFBE7BE);
+
+  /// Dark mango: a soft fill behind mango text on the dark theme.
+  static const Color mangoTintDark = Color(0xFF3A3020);
+
+  /// A step darker than [pageGrey]: the fill of a quiet card on that page.
+  static const Color pageGreyDeep = Color(0xFFE8E6E1);
+
+  /// Warm grey — the light theme's page, under the saturated cards.
+  static const Color pageGrey = Color(0xFFF0EEEA);
+
+  /// Mango — the transaction cards' colour, always paired with near-black.
+  static const Color mango = Color(0xFFF4B23E);
+
   // --- Neutral ramp, deepened from Gunmetal ---
   static const Color neutral900 = Color(0xFF1B1C1B);
   static const Color neutral800 = Color(0xFF232423);
   static const Color neutral700 = Color(0xFF2C2D2C);
   static const Color neutral600 = Color(0xFF383938);
+
+  /// Just above [neutral800]: the inverted transaction card, under mango
+  /// text. Not [neutral800] itself, which is the dark theme's quiet card.
+  static const Color graphite = Color(0xFF262726);
   static const Color neutral500 = Color(0xFF4C4D4C);
   static const Color neutral400 = Color(0xFF7C7D7C);
   static const Color neutral300 = Color(0xFF8E8F8E);

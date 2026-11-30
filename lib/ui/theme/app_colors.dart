@@ -9,6 +9,12 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.surface,
     required this.surfaceMuted,
     required this.surfaceAccent,
+    required this.highlight,
+    required this.quietFill,
+    required this.outflowFill,
+    required this.onOutflow,
+    required this.onFill,
+    required this.onFillMuted,
     required this.border,
     required this.borderStrong,
     required this.ink,
@@ -41,6 +47,24 @@ class AppColors extends ThemeExtension<AppColors> {
 
   /// Callout and eyebrow panels.
   final Color surfaceAccent;
+
+  /// The transaction cards' colour: mango, always under [onFill] ink.
+  final Color highlight;
+
+  /// A card a step away from the page: slightly grey, under [ink].
+  final Color quietFill;
+
+  /// A money-out transaction card: paper grey on light, near-black on dark.
+  final Color outflowFill;
+
+  /// The text on [outflowFill]: ink on light, mango on dark.
+  final Color onOutflow;
+
+  /// The strongest text on [highlight]. Also the inverted cards' fill.
+  final Color onFill;
+
+  /// Secondary text on [highlight].
+  final Color onFillMuted;
 
   final Color border;
   final Color borderStrong;
@@ -81,24 +105,32 @@ class AppColors extends ThemeExtension<AppColors> {
   final List<Color> categorical;
 
   static const AppColors light = AppColors(
-    canvas: AppPalette.background,
-    // Seashell, matching the canvas: cards are separated by their border, which
-    // keeps pure white out of the UI entirely.
-    surface: AppPalette.background,
-    surfaceMuted: AppPalette.surfaceMutedLight,
-    surfaceAccent: AppPalette.background2,
-    border: AppPalette.background2,
-    borderStrong: AppPalette.background3,
+    // A warm grey page, so that the saturated cards stand out from it.
+    canvas: AppPalette.pageGrey,
+    // Neutral greys a step lighter than the page; pure white stays out of
+    // the UI entirely.
+    surface: AppPalette.paperGrey,
+    surfaceMuted: AppPalette.paperGreyMuted,
+    surfaceAccent: AppPalette.mangoTintLight,
+    highlight: AppPalette.mango,
+    quietFill: AppPalette.pageGreyDeep,
+    outflowFill: AppPalette.paperGrey,
+    onOutflow: AppPalette.neutral,
+    onFill: AppPalette.neutral900,
+    onFillMuted: AppPalette.neutral,
+    border: AppPalette.lineGrey,
+    borderStrong: AppPalette.lineGreyStrong,
     ink: AppPalette.neutral,
     inkSecondary: AppPalette.neutralInk,
     inkMuted: AppPalette.neutralInkMuted,
-    inkFaint: AppPalette.secondaryDeep,
-    onAccent: AppPalette.background,
-    accent: AppPalette.accentDeep,
-    accentStrong: AppPalette.accentDeeper,
-    accentSoft: AppPalette.accentTintLight,
-    primary: AppPalette.primary,
-    primarySoft: AppPalette.primaryTintLight,
+    inkFaint: AppPalette.neutral400,
+    // Yellow and black: near-black controls with mango text.
+    onAccent: AppPalette.mango,
+    accent: AppPalette.neutral900,
+    accentStrong: AppPalette.neutral900,
+    accentSoft: AppPalette.mangoTintLight,
+    primary: AppPalette.neutral900,
+    primarySoft: AppPalette.mangoTintLight,
     success: AppPalette.positiveDeep,
     successSoft: AppPalette.positiveTintLight,
     successBorder: AppPalette.positiveBorderLight,
@@ -123,18 +155,25 @@ class AppColors extends ThemeExtension<AppColors> {
     surface: AppPalette.neutral800,
     surfaceMuted: AppPalette.neutral700,
     surfaceAccent: AppPalette.neutral,
+    highlight: AppPalette.mango,
+    quietFill: AppPalette.neutral800,
+    outflowFill: AppPalette.graphite,
+    onOutflow: AppPalette.mango,
+    onFill: AppPalette.neutral900,
+    onFillMuted: AppPalette.neutral,
     border: AppPalette.neutral600,
     borderStrong: AppPalette.neutral500,
     ink: AppPalette.background,
     inkSecondary: AppPalette.warmInk,
     inkMuted: AppPalette.warmInkMuted,
     inkFaint: AppPalette.warmInkFaint,
+    // Yellow and black: mango controls with near-black text.
     onAccent: AppPalette.neutral900,
-    accent: AppPalette.secondary,
-    accentStrong: AppPalette.accentLight,
-    accentSoft: AppPalette.accentTintDark,
-    primary: AppPalette.primaryLight,
-    primarySoft: AppPalette.primaryTintDark,
+    accent: AppPalette.mango,
+    accentStrong: AppPalette.mango,
+    accentSoft: AppPalette.mangoTintDark,
+    primary: AppPalette.mango,
+    primarySoft: AppPalette.mangoTintDark,
     success: AppPalette.positive,
     successSoft: AppPalette.positiveTintDark,
     successBorder: AppPalette.positiveBorderDark,
@@ -173,6 +212,12 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? surface,
     Color? surfaceMuted,
     Color? surfaceAccent,
+    Color? highlight,
+    Color? quietFill,
+    Color? outflowFill,
+    Color? onOutflow,
+    Color? onFill,
+    Color? onFillMuted,
     Color? border,
     Color? borderStrong,
     Color? ink,
@@ -198,6 +243,12 @@ class AppColors extends ThemeExtension<AppColors> {
       surface: surface ?? this.surface,
       surfaceMuted: surfaceMuted ?? this.surfaceMuted,
       surfaceAccent: surfaceAccent ?? this.surfaceAccent,
+      highlight: highlight ?? this.highlight,
+      quietFill: quietFill ?? this.quietFill,
+      outflowFill: outflowFill ?? this.outflowFill,
+      onOutflow: onOutflow ?? this.onOutflow,
+      onFill: onFill ?? this.onFill,
+      onFillMuted: onFillMuted ?? this.onFillMuted,
       border: border ?? this.border,
       borderStrong: borderStrong ?? this.borderStrong,
       ink: ink ?? this.ink,
@@ -229,6 +280,12 @@ class AppColors extends ThemeExtension<AppColors> {
       surface: mix(surface, other.surface),
       surfaceMuted: mix(surfaceMuted, other.surfaceMuted),
       surfaceAccent: mix(surfaceAccent, other.surfaceAccent),
+      highlight: mix(highlight, other.highlight),
+      quietFill: mix(quietFill, other.quietFill),
+      outflowFill: mix(outflowFill, other.outflowFill),
+      onOutflow: mix(onOutflow, other.onOutflow),
+      onFill: mix(onFill, other.onFill),
+      onFillMuted: mix(onFillMuted, other.onFillMuted),
       border: mix(border, other.border),
       borderStrong: mix(borderStrong, other.borderStrong),
       ink: mix(ink, other.ink),

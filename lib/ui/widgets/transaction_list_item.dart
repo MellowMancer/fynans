@@ -1,13 +1,126 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
+import 'package:fynans/adapters/blocs/developer_mode/developer_mode_cubit.dart';
 import 'package:fynans/entities/transaction.dart';
 import 'package:fynans/ui/theme/app_colors.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
 import 'package:fynans/ui/theme/app_typography.dart';
 import 'package:fynans/ui/utils/formatters.dart';
+import 'package:fynans/ui/utils/tag_helper.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
-import 'package:fynans/ui/widgets/tag_icon_widget.dart';
 
-/// A single transaction row.
+/// The size of the amount on the card.
+const _figureSize = 28.0;
+
+/// The size of the tag icon at the card's right end.
+const _iconSize = 84.0;
+
+/// How far the tag icon runs past the card's right edge.
+const _iconBleed = 14.0;
+
+/// The tag icon's distance from the card's top edge.
+const _iconTop = 4.0;
+
+/// How far the closed card's tag icon turns counter-clockwise, in turns
+/// (1/24 of a turn is 15°).
+const _iconTiltTurns = 1 / 24;
+
+/// The height of the kind tab in the card's bottom-right notch.
+const _tabHeight = 24.0;
+
+/// The gap between the kind tab and the card around it.
+const _tabGap = 4.0;
+
+/// How far a row slides, as a fraction of its width, before the card's right
+/// edge is fully straight and the tab's gap is closed: the swipe row's full
+/// open extent, so the shape eases closed in step with the row opening.
+const _shapeSettlesAt = 0.5;
+
+/// The extra right padding that keeps the top line clear of the tag icon.
+const _iconSpace = _iconSize - _iconBleed - AppSpacing.lg + AppSpacing.sm;
+
+/// The same, while the card is open and the icon sits wholly inside it.
+const _iconSpaceOpen =
+    AppSpacing.sm + _iconSize - AppSpacing.lg + AppSpacing.sm;
+
+/// The width of the outline on a card for money that moved.
+const _outlineWidth = 2.0;
+
+/// The opacity of the hairlines between detail rows.
+const _hairlineAlpha = 0.25;
+
+/// The mark before the last digits of an account or card number.
+const _masked = '••';
+
+/// The width of the label column in the details.
+const _labelWidth = 96.0;
+
+/// Which way the money went. It decides the card's form, so the direction
+/// shows at a glance in two colours only.
+enum _Flow {
+  /// Money in: a yellow card with black ink.
+  incoming('+'),
+
+  /// Money out: a paper card on light, a dark one with yellow ink on dark;
+  /// a thin mango outline on both.
+  outgoing('−'),
+
+  /// Money moved between the user's own accounts: an outline, no fill.
+  moved('↔ ');
+
+  const _Flow(this.sign);
+
+  /// The mark before the amount.
+  final String sign;
+
+  static _Flow of(TransactionKind kind) => switch (kind) {
+        TransactionKind.income || TransactionKind.refund => incoming,
+        TransactionKind.expense || TransactionKind.debt => outgoing,
+        TransactionKind.transfer || TransactionKind.repayment => moved,
+      };
+}
+
+/// The colours of one card form.
+typedef _Look = ({Color fill, Color ink, Color muted, BorderSide edge});
+
+_Look _lookOf(BuildContext context, _Flow flow) {
+  final colors = context.colors;
+  return switch (flow) {
+    _Flow.incoming => (
+        fill: colors.highlight,
+        ink: colors.onFill,
+        muted: colors.onFillMuted,
+        edge: BorderSide.none,
+      ),
+    // Paper grey on light, near-black on dark, with a thin mango outline,
+    // which also marks its edge on the dark page.
+    _Flow.outgoing => (
+        fill: colors.outflowFill,
+        ink: colors.onOutflow,
+        muted: colors.onOutflow,
+        edge: BorderSide(color: colors.highlight),
+      ),
+    // Slightly grey and opaque, so that the swipe actions do not show
+    // through the card.
+    _Flow.moved => (
+        fill: colors.quietFill,
+        ink: colors.ink,
+        muted: colors.inkSecondary,
+        edge: BorderSide(color: colors.ink, width: _outlineWidth),
+      ),
+  };
+}
+
+/// The fill of the transaction card for [kind], so that a neighbour, such as
+/// the swipe row's edit action, can stand out from it.
+Color transactionCardFill(BuildContext context, TransactionKind kind) =>
+    _lookOf(context, _Flow.of(kind)).fill;
+
+/// A single transaction: the party and date, the amount as a large figure,
+/// and the tag's icon cut off by the right edge. The card's form shows the
+/// direction of the money, and a tab in a notch at the bottom-right corner
+/// names the kind. A tap opens the details.
 class TransactionListItem extends StatefulWidget {
   const TransactionListItem({
     super.key,
@@ -33,157 +146,319 @@ class _TransactionListItemState extends State<TransactionListItem> {
     return 'Untagged';
   }
 
-  /// Secondary line: when the transaction happened, its kind when that is
-  /// not plain income or expense (for example "Debt"), and its tags.
-  String get _meta {
-    final kind = _txn.kind;
-    final showKind =
-        kind != TransactionKind.income && kind != TransactionKind.expense;
-    final parts = <String>[
-      Fmt.dayMonthTime(_txn.date),
-      if (showKind) Fmt.capitalize(kind.name),
-      if (_txn.tags.isNotEmpty) Fmt.capitalizeAll(_txn.tags),
-    ];
-    return parts.join('  ·  ');
-  }
-
   @override
   Widget build(BuildContext context) {
-    final tone = _txn.isInflow ? MoneyTone.positive : MoneyTone.negative;
+    final type = context.type;
+    final flow = _Flow.of(_txn.kind);
+    final look = _lookOf(context, flow);
+    final ink = look.ink;
+    final tag = _txn.tags.isEmpty ? null : _txn.tags.first;
+    final kindLabel = _txn.kind.name.toUpperCase();
+    final kindStyle =
+        type.label.copyWith(color: ink, fontWeight: FontWeight.w700);
+    final tabWidth = _textWidth(kindLabel, kindStyle) + 2 * AppSpacing.md;
+    // The width that the notch takes from the card's padded content.
+    final notchReach = tabWidth + _tabGap - AppSpacing.lg + AppSpacing.sm;
 
-    return AppCard(
-      margin: widget.margin ?? AppSpacing.rowGapInsets,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      onTap: () => setState(() => _isExpanded = !_isExpanded),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
+    final summary = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Two texts, not one span, so that the party stays a text of its own.
+        // Only this line keeps clear of the icon. The amount line runs the
+        // full width, so that the chip sits over the icon.
+        AnimatedPadding(
+          duration: AppDuration.normal,
+          curve: Curves.fastOutSlowIn,
+          padding: EdgeInsets.only(
+            right: tag == null
+                ? 0
+                : (_isExpanded ? _iconSpaceOpen : _iconSpace),
+          ),
+          child: Row(
             children: [
-              TagIconWidget(tags: _txn.tags),
-              AppSpacing.hGapMd,
-              Expanded(
+              Flexible(
+                child: Text(
+                  _title,
+                  style: type.small
+                      .copyWith(color: ink, fontWeight: FontWeight.w700),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              // Both texts can shrink, so that a narrow card never overflows.
+              Flexible(
+                child: Text(
+                  ' - ${Fmt.dayMonthTime(_txn.date)}',
+                  style: type.small.copyWith(color: ink),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Row(
+          children: [
+            // The amount shrinks to fit beside the notch; it is never cut off.
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  '${flow.sign}${Fmt.money(_txn.amount)}',
+                  style: type.amount.copyWith(
+                    color: ink,
+                    fontSize: _figureSize,
+                    fontWeight: FontWeight.w700,
+                    height: 1.2,
+                  ),
+                  maxLines: 1,
+                ),
+              ),
+            ),
+            SizedBox(width: notchReach),
+          ],
+        ),
+      ],
+    );
+
+    void toggle() => setState(() => _isExpanded = !_isExpanded);
+
+    final cardContent = InkWell(
+          onTap: toggle,
+          child: Stack(
+            children: [
+              if (tag != null)
+                // Closed: tilted and cut off by the right edge. Open: upright
+                // and wholly inside the top-right corner.
+                AnimatedPositioned(
+                  duration: AppDuration.normal,
+                  curve: Curves.fastOutSlowIn,
+                  top: _iconTop,
+                  right: _isExpanded ? AppSpacing.sm : -_iconBleed,
+                  child: AnimatedRotation(
+                    duration: AppDuration.normal,
+                    curve: Curves.fastOutSlowIn,
+                    turns: _isExpanded ? 0 : -_iconTiltTurns,
+                    child: Icon(TagHelper.getIconForTag(tag),
+                        size: _iconSize, color: ink),
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.lg),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      _title,
-                      style: context.type.bodyStrong,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    AppSpacing.gapXxs,
-                    // One ellipsized line: a Row of fixed pieces overflows on
-                    // narrow screens.
-                    MonoText.small(
-                      _meta,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    summary,
+                    AnimatedSize(
+                      duration: AppDuration.normal,
+                      curve: Curves.fastOutSlowIn,
+                      alignment: Alignment.topCenter,
+                      child: _isExpanded
+                          // The open card's details end above the notch.
+                          ? Padding(
+                              padding: const EdgeInsets.only(
+                                  bottom: _tabHeight + _tabGap),
+                              child: _Details(transaction: _txn, look: look),
+                            )
+                          : const SizedBox(width: double.infinity),
                     ),
                   ],
                 ),
               ),
-              AppSpacing.hGapSm,
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  MoneyText(
-                    _txn.isInflow ? _txn.amount : -_txn.amount,
-                    tone: tone,
-                    style: context.type.amountSmall,
-                    signed: _txn.isInflow,
-                  ),
-                  AppSpacing.gapXxs,
-                  AnimatedRotation(
-                    turns: _isExpanded ? 0.5 : 0,
-                    duration: AppDuration.fast,
-                    child: Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      size: 18,
-                      color: context.colors.inkFaint,
-                    ),
-                  ),
-                ],
-              ),
             ],
           ),
-          AnimatedSize(
-            duration: AppDuration.normal,
-            curve: Curves.fastOutSlowIn,
-            alignment: Alignment.topCenter,
-            child: _isExpanded
-                ? _ExpandedDetails(transaction: _txn)
-                : const SizedBox(width: double.infinity),
-          ),
-        ],
+        );
+
+    final tabContent = InkWell(
+      onTap: toggle,
+      child: SizedBox(
+        width: tabWidth,
+        height: _tabHeight,
+        child: Center(child: Text(kindLabel, style: kindStyle)),
       ),
     );
+
+    // The card and, in its notch, the tab, in the card's colours. The tab's
+    // corners on the card's outer edges are square, like the notch's. As the
+    // row is swiped open ([open] goes from 0 to 1), the right-hand corners
+    // straighten and the tab's gap closes, so the card meets the edit action
+    // in one straight edge. At no gap, the notch's curved inner corner and the
+    // tab's rounded corner share a centre, so the two fit with no seam.
+    Widget shell({required double open}) {
+      const radius = Radius.circular(AppRadius.sm);
+      final closing = 1 - open;
+      final gap = _tabGap * closing;
+      final edgeRadius = Radius.circular(AppRadius.sm * closing);
+      return Stack(
+        children: [
+          Material(
+            color: look.fill,
+            shape: _NotchedCard(
+              notch: Size(tabWidth + gap, _tabHeight + gap),
+              side: look.edge,
+              topRightRadius: edgeRadius.x,
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: cardContent,
+          ),
+          Positioned(
+            right: 0,
+            bottom: 0,
+            child: Material(
+              color: look.fill,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.only(
+                  topLeft: radius,
+                  bottomRight: edgeRadius,
+                ),
+                side: look.edge,
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: tabContent,
+            ),
+          ),
+        ],
+      );
+    }
+
+    // Outside a swipe row (for example on the card detail screen) there is
+    // no slide to follow.
+    final slide = Slidable.of(context)?.animation;
+    return Padding(
+      padding: widget.margin ?? AppSpacing.rowGapInsets,
+      child: slide == null
+          ? shell(open: 0)
+          : AnimatedBuilder(
+              animation: slide,
+              builder: (context, _) => shell(
+                open: (slide.value / _shapeSettlesAt).clamp(0.0, 1.0),
+              ),
+            ),
+    );
+  }
+
+  /// The width of [text] in [style] on one line.
+  static double _textWidth(String text, TextStyle style) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      maxLines: 1,
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width;
   }
 }
 
-class _ExpandedDetails extends StatelessWidget {
-  const _ExpandedDetails({required this.transaction});
+/// A rounded rectangle with a notch cut from its bottom-right corner. The
+/// notch's inner corner curves inward, so the card flows around the tab that
+/// sits in the notch. Where the notch meets the outer edges, the corners are
+/// square, so the notch reads as a clean cut through the edge.
+class _NotchedCard extends ShapeBorder {
+  const _NotchedCard({
+    required this.notch,
+    this.side = BorderSide.none,
+    this.topRightRadius = _radius,
+  });
+
+  /// The notch's width and height, measured from the card's corner.
+  final Size notch;
+
+  /// The outline. None for a filled card.
+  final BorderSide side;
+
+  /// The radius of the top-right corner. It shrinks to 0 while the row is
+  /// swiped open.
+  final double topRightRadius;
+
+  /// The radius of every corner, outer and inner.
+  static const _radius = AppRadius.sm;
+
+  @override
+  EdgeInsetsGeometry get dimensions => EdgeInsets.all(side.width);
+
+  Path _path(Rect rect) {
+    const r = Radius.circular(_radius);
+    final l = rect.left, t = rect.top, rt = rect.right, b = rect.bottom;
+    final nx = rt - notch.width;
+    final ny = b - notch.height;
+    final tr = topRightRadius;
+    return Path()
+      ..moveTo(l + _radius, t)
+      ..lineTo(rt - tr, t)
+      ..arcToPoint(Offset(rt, t + tr), radius: Radius.circular(tr))
+      // Square where the notch meets the right edge.
+      ..lineTo(rt, ny)
+      ..lineTo(nx + _radius, ny)
+      // The inner corner turns the other way, so the curve fills the corner.
+      ..arcToPoint(Offset(nx, ny + _radius), radius: r, clockwise: false)
+      // Square where the notch meets the bottom edge.
+      ..lineTo(nx, b)
+      ..lineTo(l + _radius, b)
+      ..arcToPoint(Offset(l, b - _radius), radius: r)
+      ..lineTo(l, t + _radius)
+      ..arcToPoint(Offset(l + _radius, t), radius: r)
+      ..close();
+  }
+
+  @override
+  Path getOuterPath(Rect rect, {TextDirection? textDirection}) => _path(rect);
+
+  @override
+  Path getInnerPath(Rect rect, {TextDirection? textDirection}) =>
+      _path(rect.deflate(side.width));
+
+  @override
+  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {
+    if (side.style == BorderStyle.none || side.width == 0) return;
+    // The stroke sits inside the edge, as a RoundedRectangleBorder's does.
+    canvas.drawPath(_path(rect.deflate(side.width / 2)), side.toPaint());
+  }
+
+  @override
+  ShapeBorder scale(double t) => _NotchedCard(
+      notch: notch * t,
+      side: side.scale(t),
+      topRightRadius: topRightRadius * t);
+}
+
+/// A "DETAILS" label, then label and value rows split by hairlines, then the
+/// original SMS.
+class _Details extends StatelessWidget {
+  const _Details({required this.transaction, required this.look});
 
   final Transaction transaction;
+  final _Look look;
 
   @override
   Widget build(BuildContext context) {
-    final note = transaction.note;
-    final fields = <Widget>[
-      AppKeyValue(
-        label: 'Date',
-        value: Fmt.fullDateTime(transaction.date),
-        icon: Icons.event_outlined,
-        mono: true,
-      ),
-      AppKeyValue(
-        label: 'Direction',
-        valueWidget: AppPill(
-          transaction.isInflow ? 'Inflow' : 'Outflow',
-          tone: transaction.isInflow ? AppPillTone.success : AppPillTone.danger,
-          dense: true,
-        ),
-        icon: Icons.swap_vert_rounded,
-      ),
-      if (transaction.party.trim().isNotEmpty)
-        AppKeyValue(
-          // "Sender" for inflows, "Recipient" for outflows.
-          label: Fmt.partyLabel(isInflow: transaction.isInflow),
-          value: transaction.party,
-          icon: transaction.isInflow
-              ? Icons.call_received_rounded
-              : Icons.person_outline,
-        ),
-      if (transaction.group.isNotEmpty)
-        AppKeyValue(
-          label: 'Group',
-          valueWidget: Wrap(
-            spacing: AppSpacing.xs,
-            runSpacing: AppSpacing.xs,
-            children: [
-              for (final g in transaction.group)
-                AppPill(Fmt.capitalize(g),
-                    tone: AppPillTone.muted, dense: true),
-            ],
-          ),
-          icon: Icons.folder_outlined,
-        ),
-      AppKeyValue(
-        label: 'Source',
-        valueWidget: AppPill(
-          transaction.isAutoImported ? 'From SMS' : 'Added manually',
-          icon: transaction.isAutoImported
-              ? Icons.sms_outlined
-              : Icons.edit_outlined,
-          tone: AppPillTone.muted,
-          dense: true,
-        ),
-        icon: Icons.input_rounded,
-      ),
+    final t = transaction;
+    final type = context.type;
+    final party = t.party.trim();
+    final note = t.note?.trim() ?? '';
+    final sms = t.smsBody?.trim() ?? '';
+    final showSms = context.watch<DeveloperModeCubit>().state;
+    final rows = <(String, String)>[
+      ('Date', Fmt.fullDateTime(t.date)),
+      if (party.isNotEmpty) (Fmt.partyLabel(isInflow: t.isInflow), party),
+      if (t.tags.isNotEmpty) ('Tags', Fmt.capitalizeAll(t.tags)),
+      if (t.group.isNotEmpty) ('Group', Fmt.capitalizeAll(t.group)),
+      ('Source', t.isAutoImported ? 'From SMS' : 'Added manually'),
+      // The values parsed from the SMS; manual entries have none.
+      if (t.bank != null) ('Bank', t.bank!),
+      if (t.accountLast4 != null) ('Account', '$_masked${t.accountLast4}'),
+      if (t.cardLast4 != null) ('Card', '$_masked${t.cardLast4}'),
+      if (t.balanceAfter != null) ('Balance after', Fmt.money(t.balanceAfter!)),
+      if (showSms && t.sender != null) ('Sender', t.sender!),
+      if (note.isNotEmpty) ('Note', note),
     ];
-
-    final smsBody = transaction.smsBody;
+    final label = type.label.copyWith(color: look.muted);
+    final hairline = AppHairline(
+      height: AppSpacing.md,
+      color: look.ink.withValues(alpha: _hairlineAlpha),
+    );
 
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.md),
@@ -191,27 +466,36 @@ class _ExpandedDetails extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Divider(),
-          AppSpacing.gapMd,
-          AppKeyValueGrid(children: fields),
-          if (note != null && note.trim().isNotEmpty) ...[
-            AppSpacing.gapMd,
-            AppKeyValue(
-              label: 'Note',
-              value: note,
-              icon: Icons.sticky_note_2_outlined,
+          Text('DETAILS', style: label),
+          hairline,
+          for (final (name, value) in rows) ...[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: _labelWidth,
+                  child: Text(name,
+                      style: type.small.copyWith(color: look.muted)),
+                ),
+                Expanded(
+                  child: Text(
+                    value,
+                    textAlign: TextAlign.right,
+                    style: type.body.copyWith(
+                        color: look.ink, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
             ),
+            hairline,
           ],
-          // Only auto-imported records carry the SMS they were parsed from.
-          if (transaction.isAutoImported &&
-              smsBody != null &&
-              smsBody.trim().isNotEmpty) ...[
-            AppSpacing.gapMd,
-            AppQuoteBlock(
-              smsBody,
-              label: 'Original SMS',
-              icon: Icons.subject_rounded,
-            ),
+          // Only auto-imported records carry the SMS they were parsed from,
+          // and only developer mode shows it.
+          if (showSms && t.isAutoImported && sms.isNotEmpty) ...[
+            AppSpacing.gapSm,
+            Text('ORIGINAL SMS', style: label),
+            AppSpacing.gapXs,
+            Text(sms, style: type.small.copyWith(color: look.ink)),
           ],
         ],
       ),

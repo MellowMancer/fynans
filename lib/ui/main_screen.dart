@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fynans/ui/widgets/app_drawer.dart';
 import 'package:fynans/ui/screens/analytics_screen.dart';
 import 'package:fynans/ui/screens/cards_screen.dart';
-import 'package:fynans/ui/screens/test_sms_screen.dart';
 import 'package:fynans/ui/screens/transactions_list_screen.dart';
 import 'package:fynans/adapters/blocs/transaction/transaction_cubit.dart';
 import 'package:fynans/adapters/blocs/advanced_view/advanced_view_bloc.dart';
@@ -56,13 +55,6 @@ class _MainScreenState extends State<MainScreen> {
       label: 'ANALYTICS',
     ),
     _Destination(
-      eyebrow: 'DEV',
-      title: 'Parsed SMS',
-      icon: Icons.sms_outlined,
-      activeIcon: Icons.sms,
-      label: 'SMS (DEV)',
-    ),
-    _Destination(
       eyebrow: 'Plastic',
       title: 'Cards',
       icon: Icons.credit_card_outlined,
@@ -92,7 +84,6 @@ class _MainScreenState extends State<MainScreen> {
         child: const TransactionsListScreen(),
       ),
       const AnalyticsScreen(),
-      const TestSmsScreen(),
       const CardsScreen(),
     ];
   }

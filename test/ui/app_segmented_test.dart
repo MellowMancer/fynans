@@ -69,7 +69,7 @@ void main() {
           .toList()
           .indexWhere((c) =>
               (c.decoration as BoxDecoration?)?.color ==
-              AppColors.light.accentStrong);
+              AppColors.light.highlight);
       final labels = tester
           .widgetList<Text>(find.byType(Text))
           .map((t) => t.data)
@@ -87,7 +87,7 @@ void main() {
     final fills = tester
         .widgetList<AnimatedContainer>(find.byType(AnimatedContainer))
         .map((c) => (c.decoration as BoxDecoration?)?.color);
-    expect(fills, contains(AppColors.dark.accentStrong));
+    expect(fills, contains(AppColors.dark.highlight));
   });
 
 }

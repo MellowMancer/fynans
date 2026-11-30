@@ -16,8 +16,8 @@ import 'package:fynans/ui/widgets/retired_card_row.dart';
 /// List of registered cards with their live spend summaries.
 ///
 /// Builds its own [Scaffold] to host the add-card FAB — the same choice
-/// `TransactionsListScreen` makes, as opposed to `AnalyticsScreen`/
-/// `TestSmsScreen`, which inherit `MainScreen`'s single Scaffold.
+/// `TransactionsListScreen` makes, as opposed to `AnalyticsScreen`, which
+/// inherits `MainScreen`'s single Scaffold.
 class CardsScreen extends StatelessWidget {
   const CardsScreen({super.key});
 
@@ -29,7 +29,11 @@ class CardsScreen extends StatelessWidget {
         context.read<CardRepository>(),
         context.read<CardStatementRepository>(),
       )..loadCards(),
-      child: const _CardsView(),
+      // Black cards with yellow as the accent on this screen.
+      child: const AppCardScope(
+        tone: AppCardTone.ink,
+        child: _CardsView(),
+      ),
     );
   }
 }

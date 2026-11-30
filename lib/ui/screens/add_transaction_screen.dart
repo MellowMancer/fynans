@@ -339,30 +339,27 @@ class _AddTransactionFormState extends State<_AddTransactionForm> {
               ),
               _Section(
                 label: 'Date',
-                child: AppCard(
+                // Drawn like the form's text fields, so the form reads as one
+                // set of fields.
+                child: InkWell(
                   onTap: _fromSms ? null : _presentDatePicker,
                   borderRadius: AppRadius.mdAll,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                    vertical: AppSpacing.md,
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
+                  child: InputDecorator(
+                    decoration: InputDecoration(
+                      prefixIcon: Icon(
                         Icons.calendar_today_outlined,
                         size: 16,
                         color: context.colors.inkMuted,
                       ),
-                      AppSpacing.hGapMd,
-                      Expanded(child: MonoText(Fmt.fullDate(_selectedDate))),
-                      Icon(
+                      suffixIcon: Icon(
                         _fromSms
                             ? Icons.lock_outline_rounded
                             : Icons.expand_more_rounded,
                         size: 18,
                         color: context.colors.inkFaint,
                       ),
-                    ],
+                    ),
+                    child: MonoText(Fmt.fullDate(_selectedDate)),
                   ),
                 ),
               ),

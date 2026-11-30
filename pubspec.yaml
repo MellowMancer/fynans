@@ -57,6 +57,16 @@ flutter:
           weight: 600
         - asset: assets/fonts/Iosevka-Bold.ttf
           weight: 700
+    # Sunflower (SIL OFL 1.1, see assets/fonts/Sunflower-LICENSE.md). Subset to
+    # Latin; the upstream faces also carry Korean, ~750 KB each.
+    - family: Sunflower
+      fonts:
+        - asset: assets/fonts/Sunflower-Light.ttf
+          weight: 300
+        - asset: assets/fonts/Sunflower-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Sunflower-Bold.ttf
+          weight: 700
 
   # To add assets to your application, add an assets section, like this:
   # assets:

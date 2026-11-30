@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
+import 'package:fynans/adapters/data/parsed_sms_backfill.dart';
 import 'package:fynans/entities/payment_card.dart';
 import 'package:fynans/entities/transaction.dart';
 
@@ -66,6 +67,14 @@ class Transactions extends Table {
   /// The available limit reported by this transaction's card SMS, if any.
   /// See `Transaction.cardAvailableLimit`.
   RealColumn get cardAvailableLimit => real().nullable()();
+
+  // The values parsed from the SMS. See the fields of the same names on
+  // `Transaction`. Added in version 3.
+  TextColumn get bank => text().nullable()();
+  TextColumn get accountLast4 => text().nullable()();
+  TextColumn get cardLast4 => text().nullable()();
+  RealColumn get balanceAfter => real().nullable()();
+  TextColumn get sender => text().nullable()();
 }
 
 @DataClassName('CardRow')
@@ -148,7 +157,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   /// Stores DateTime as ISO-8601 text rather than Drift's default unix
   /// *seconds*, which truncates. SMS timestamps carry sub-second precision and
@@ -185,6 +194,25 @@ class AppDatabase extends _$AppDatabase {
             ));
             await _createIndexes();
           }
+          if (from < 3) {
+            // The values parsed from the SMS, so that the SMS text itself
+            // is not needed. Rows already imported get them from their SMS.
+            // One transaction, so that a failure keeps none of the step; and
+            // each column only once, so that a database left half-upgraded
+            // by an older build still upgrades.
+            await transaction(() async {
+              for (final column in [
+                transactions.bank,
+                transactions.accountLast4,
+                transactions.cardLast4,
+                transactions.balanceAfter,
+                transactions.sender,
+              ]) {
+                await _addColumnOnce(m, transactions, column);
+              }
+              await backfillParsedSmsFields(this);
+            });
+          }
         },
         beforeOpen: (details) async {
           // SQLite/SQLCipher default this off, which makes the `references`
@@ -194,6 +222,19 @@ class AppDatabase extends _$AppDatabase {
           await customStatement('PRAGMA foreign_keys = ON');
         },
       );
+
+  /// Adds [column] to [table] unless the table already has it.
+  Future<void> _addColumnOnce(
+    Migrator m,
+    TableInfo<Table, dynamic> table,
+    GeneratedColumn<Object> column,
+  ) async {
+    final existing = await customSelect(
+      'PRAGMA table_info("${table.actualTableName}")',
+    ).get();
+    if (existing.any((row) => row.data['name'] == column.name)) return;
+    await m.addColumn(table, column);
+  }
 
   /// Every index in the schema. `IF NOT EXISTS` makes each statement safe on
   /// a version 1 database, which already has `idx_transactions_date`.

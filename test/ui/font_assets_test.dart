@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fynans/entities/font_preference.dart';
 import 'package:fynans/ui/theme/app_typography.dart';
 import 'package:yaml/yaml.dart';
 
@@ -23,24 +24,31 @@ void main() {
   final declared = (loadYaml(File('pubspec.yaml').readAsStringSync())
       as YamlMap)['flutter']['fonts'] as YamlList;
 
-  test('every declared font family and asset is the bundled Iosevka', () {
+  test('every font that a choice can use is declared, and every asset exists',
+      () {
     for (final family in declared) {
-      expect(family['family'], AppTypography.sans);
       for (final face in family['fonts'] as YamlList) {
         expect(File(face['asset'] as String).existsSync(), isTrue,
             reason: '${face['asset']} is declared but missing');
       }
     }
-    // Both type roles must name a family the pubspec actually ships, or Flutter
-    // falls back without any build-time error.
+    // Every role of every font choice, and the symbol fallback, must name a
+    // family the pubspec actually ships, or Flutter falls back without any
+    // build-time error.
     final families = {for (final f in declared) f['family'] as String};
-    expect(families, contains(AppTypography.sans));
-    expect(families, contains(AppTypography.mono));
+    for (final preference in FontPreference.values) {
+      final fonts = AppFonts.of(preference);
+      expect(families, containsAll({fonts.sans, fonts.mono}),
+          reason: '$preference');
+    }
+    expect(families, contains(AppTypography.symbols));
   });
 
-  testWidgets('the bundled faces parse and render monospaced', (tester) async {
-    for (final face
-        in (declared.first['fonts'] as YamlList).cast<YamlMap>()) {
+  testWidgets('the bundled Iosevka faces parse and render monospaced',
+      (tester) async {
+    final iosevka = declared
+        .firstWhere((f) => f['family'] == AppTypography.symbols) as YamlMap;
+    for (final face in (iosevka['fonts'] as YamlList).cast<YamlMap>()) {
       final asset = face['asset'] as String;
       final loader = FontLoader('IosevkaProbe')
         ..addFont(Future.value(

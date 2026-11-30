@@ -9,7 +9,6 @@ import 'package:fynans/ui/theme/app_spacing.dart';
 import 'package:fynans/ui/utils/formatters.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
 import 'package:fynans/ui/widgets/transaction_list_item.dart';
-import 'package:fynans/ui/widgets/tag_icon_widget.dart';
 import 'package:fynans/ui/theme/app_typography.dart';
 
 /// The group of rows that close each other: when one row opens, the open row
@@ -66,66 +65,61 @@ class _TransactionSwipeRowState extends State<TransactionSwipeRow>
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final editColor = colors.accentSoft;
-
+    // The edit action follows the theme. On light, it is dark grey beside a
+    // money-out card and yellow beside the others. On dark, the money-out
+    // card is near-black, so the two swap: yellow beside it, dark grey beside
+    // the others.
+    final besideOutflow =
+        transactionCardFill(context, _transaction.kind) == colors.outflowFill;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final yellowEdit = besideOutflow == dark;
+    final editFill = yellowEdit ? colors.highlight : colors.onFillMuted;
+    final editIcon = yellowEdit ? colors.onFill : colors.highlight;
     return Padding(
       padding: widget.margin,
       child: Slidable(
-        key: ValueKey(_transaction.id),
-        controller: _controller,
-        groupTag: transactionSwipeGroup,
-        endActionPane: ActionPane(
-          motion: const BehindMotion(),
-          extentRatio: _openExtent,
-          children: [
-            SlidableAction(
-              onPressed: (_) => _edit(context),
-              icon: Icons.edit_outlined,
-              // label: 'Edit',
-              backgroundColor: editColor,
-              foregroundColor: colors.accentStrong,
+            key: ValueKey(_transaction.id),
+            controller: _controller,
+            groupTag: transactionSwipeGroup,
+            endActionPane: ActionPane(
+              motion: const BehindMotion(),
+              extentRatio: _openExtent,
+              children: [
+                SlidableAction(
+                  onPressed: (_) => _edit(context),
+                  icon: Icons.edit_outlined,
+                  // label: 'Edit',
+                  backgroundColor: editFill,
+                  foregroundColor: editIcon,
+                ),
+                SlidableAction(
+                  onPressed: (_) => _confirmAndDelete(context),
+                  icon: Icons.delete_outline_rounded,
+                  // label: 'Delete',
+                  // Red stays reserved for danger, and deleting is one.
+                  backgroundColor: colors.danger,
+                  foregroundColor: colors.canvas,
+                ),
+                SlidableAction(
+                  // The action closes the row after any tap, so Cancel needs no
+                  // work of its own.
+                  onPressed: (_) {},
+                  icon: Icons.close_rounded,
+                  // label: 'Cancel',
+                  // The quiet grey of a "money moved" card.
+                  backgroundColor: colors.quietFill,
+                  foregroundColor: colors.inkSecondary,
+                ),
+              ],
             ),
-            SlidableAction(
-              onPressed: (_) => _confirmAndDelete(context),
-              icon: Icons.delete_outline_rounded,
-              // label: 'Delete',
-              backgroundColor: colors.dangerSoft,
-              foregroundColor: colors.danger,
-            ),
-            SlidableAction(
-              // The action closes the row after any tap, so Cancel needs no
-              // work of its own.
-              onPressed: (_) {},
-              icon: Icons.close_rounded,
-              // label: 'Cancel',
-              backgroundColor: colors.surfaceMuted,
-              foregroundColor: colors.inkSecondary,
-              // The right end of the buttons has the card's corners.
-              borderRadius: const BorderRadius.horizontal(
-                right: Radius.circular(AppRadius.lg),
-              ),
-            ),
-          ],
-        ),
-        child: Stack(
-          children: [
-            Positioned(
-              top: 0,
-              bottom: 0,
-              right: 0,
-              width: AppRadius.lg,
-              child: _CornerFill(controller: _controller, color: editColor),
-            ),
-            Padding(
+            child: Padding(
               padding: EdgeInsets.only(left: widget.overhang),
               child: TransactionListItem(
                 transaction: _transaction,
                 margin: EdgeInsets.zero,
               ),
             ),
-          ],
-        ),
-      ),
+          ),
     );
   }
 
@@ -154,27 +148,6 @@ class _TransactionSwipeRowState extends State<TransactionSwipeRow>
       );
     }
   }
-}
-
-/// Fills the two gaps under the card's rounded right corners with the Edit
-/// colour, so that the card and Edit join without a gap. The slide shows the
-/// buttons only right of the card's edge, so these gaps would otherwise show
-/// the page. The fill lies under the card's right edge and moves with it. It
-/// is hidden while the row is closed, because it would then show in the
-/// card's corners.
-class _CornerFill extends StatelessWidget {
-  const _CornerFill({required this.controller, required this.color});
-
-  final SlidableController controller;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-        animation: controller.animation,
-        builder: (context, _) => controller.animation.value == 0
-            ? const SizedBox.shrink()
-            : ColoredBox(color: color),
-      );
 }
 
 /// Asks the user to confirm the delete. Returns true to delete.
@@ -208,7 +181,6 @@ class _ConfirmDeleteDialog extends StatelessWidget {
                 AppSpacing.gapMd,
                 Row(
                   children: [
-                    // TagIconWidget(tags: t.tags),
                     // AppSpacing.hGapMd,
                     Expanded(
                       child: Column(

@@ -22,6 +22,9 @@ import 'package:fynans/ui/widgets/transaction_swipe_row.dart';
 import 'package:fynans/use_cases/date_range_presets.dart';
 
 
+/// The size of the net figure, the page's main number.
+const _heroSize = 50.0;
+
 /// Net position, with the inflow/outflow split revealed on tap.
 class TransactionTotals extends StatefulWidget {
   const TransactionTotals({
@@ -64,9 +67,13 @@ class _TransactionTotalsState extends State<TransactionTotals> {
                     AppSpacing.gapXs,
                     MoneyText(
                       net,
-                      tone: net < 0 ? MoneyTone.negative : MoneyTone.positive,
                       signed: true,
                       fit: true,
+                      style: context.type.amount.copyWith(
+                        fontSize: _heroSize,
+                        fontWeight: FontWeight.w700,
+                        height: 1.1,
+                      ),
                     ),
                   ],
                 ),
@@ -91,25 +98,15 @@ class _TransactionTotalsState extends State<TransactionTotals> {
           child: _expanded
               ? Padding(
                   padding: const EdgeInsets.only(top: AppSpacing.md),
-                  child: Row(
+                  child: Column(
                     children: [
-                      Expanded(
-                        child: AppMetricTile(
-                          label: 'Income',
-                          amount: widget.summary.totalIncome,
-                          tone: MoneyTone.positive,
-                          icon: Icons.south_west_rounded,
-                        ),
-                      ),
-                      AppSpacing.hGapSm,
-                      Expanded(
-                        child: AppMetricTile(
-                          label: 'Spent',
-                          amount: widget.summary.totalExpenses,
-                          tone: MoneyTone.negative,
-                          icon: Icons.north_east_rounded,
-                        ),
-                      ),
+                      const AppHairline(),
+                      _figureRow(context, 'Income', widget.summary.totalIncome,
+                          MoneyTone.positive),
+                      const AppHairline(),
+                      _figureRow(context, 'Spent',
+                          widget.summary.totalExpenses, MoneyTone.neutral),
+                      const AppHairline(),
                     ],
                   ),
                 )
@@ -118,6 +115,16 @@ class _TransactionTotalsState extends State<TransactionTotals> {
       ],
     );
   }
+
+  /// A label at the left and its amount at the right.
+  Widget _figureRow(
+          BuildContext context, String label, double amount, MoneyTone tone) =>
+      Row(
+        children: [
+          Expanded(child: AppSectionLabel(label)),
+          MoneyText(amount, tone: tone, style: context.type.amountSmall),
+        ],
+      );
 }
 
 /// Advanced header: pick a span with preset chips, then group and filter it.
@@ -382,21 +389,15 @@ class TopSpendingList extends StatelessWidget {
         if (spending.isEmpty)
           const MonoText.small('Nothing yet')
         else
-          for (final entry in spending.entries)
+          for (final entry in spending.entries) ...[
+            const AppHairline(),
             AppAmountRow(
               label: Fmt.capitalize(entry.key),
               amount: entry.value,
-              leading: showSwatch
-                  ? Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: context.tagColor(entry.key),
-                        borderRadius: AppRadius.pillAll,
-                      ),
-                    )
-                  : null,
+              leading:
+                  showSwatch ? AppSwatch(context.tagColor(entry.key)) : null,
             ),
+          ],
       ],
     );
   }
@@ -543,83 +544,117 @@ class HierarchicalTransactionList extends StatelessWidget {
   }
 }
 
+/// The size of a group's name in the advanced view.
+const _groupTitleSize = 13.0;
+
 /// One node of the grouping tree; recurses for its children.
-class HierarchyNodeTile extends StatelessWidget {
-  const HierarchyNodeTile({super.key, required this.node, this.level = 0});
+class HierarchyNodeTile extends StatefulWidget {
+  const HierarchyNodeTile({super.key, required this.node});
 
   final HierarchyNode node;
-  final int level;
+
+  @override
+  State<HierarchyNodeTile> createState() => _HierarchyNodeTileState();
+}
+
+class _HierarchyNodeTileState extends State<HierarchyNodeTile> {
+  /// Drives the [-] / [+] marker. A group with one child starts open.
+  late bool _expanded = widget.node.children.length == 1;
 
   @override
   Widget build(BuildContext context) {
+    final node = widget.node;
     final isLeaf = node.children.isEmpty;
     final total = node.summary.total;
+    final colors = context.colors;
+    // A closed group ends in a hairline, like a row of figures. An open group
+    // has its guide line instead.
+    final rule = Border(
+      bottom: BorderSide(color: colors.border, width: AppHairline.thickness),
+    );
 
-    final tile = Theme(
+    return Theme(
       // Strip the default expansion divider lines.
       data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
       child: ExpansionTile(
-        initiallyExpanded: node.children.length == 1,
-        tilePadding: EdgeInsets.only(
-          left: AppSpacing.md + (AppSpacing.md * level),
-          right: AppSpacing.md,
+        initiallyExpanded: _expanded,
+        onExpansionChanged: (open) => setState(() => _expanded = open),
+        // A text marker for now, in place of the chevron.
+        leading: Text(
+          _expanded ? '[-]' : '[+]',
+          style: context.type.label
+              .copyWith(color: colors.ink, fontWeight: FontWeight.w700),
         ),
+        showTrailingIcon: false,
+        tilePadding: EdgeInsets.zero,
+        collapsedShape: rule,
+        shape: const Border(),
+        // A section label, like the reference's "QUESTIONS": the name in
+        // bold spaced capitals, the count beside it, the total at the right.
         title: Row(
           children: [
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
+              child: Row(
                 children: [
-                  Text(
-                    Fmt.capitalize(node.name),
-                    style: context.type.bodyStrong,
-                    overflow: TextOverflow.ellipsis,
+                  Flexible(
+                    child: Text(
+                      node.name.toUpperCase(),
+                      style: context.type.label.copyWith(
+                        color: colors.ink,
+                        fontWeight: FontWeight.w700,
+                        fontSize: _groupTitleSize,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                  AppSpacing.gapXxs,
-                  MonoText.small(
-                    '${node.transactionCount} '
-                    '${node.transactionCount == 1 ? "entry" : "entries"}',
-                  ),
+                  AppSpacing.hGapSm,
+                  Text('${node.transactionCount}',
+                      style: context.type.label),
                 ],
               ),
             ),
             AppSpacing.hGapSm,
             MoneyText(
               total,
-              tone: total < 0 ? MoneyTone.negative : MoneyTone.positive,
-              style: context.type.amountSmall,
+              tone: total > 0 ? MoneyTone.positive : MoneyTone.neutral,
+              style: context.type.amountSmall
+                  .copyWith(fontWeight: FontWeight.w700),
               signed: true,
             ),
           ],
         ),
-        children: isLeaf
-            ? [
-                for (final t in node.transactions)
-                  // The card slides into its indent, up to the group card's
-                  // edge, which clips it.
-                  TransactionSwipeRow(
-                    transaction: t,
-                    overhang: AppSpacing.md + (AppSpacing.md * level),
-                    margin: const EdgeInsets.only(
-                      right: AppSpacing.md,
-                      bottom: AppSpacing.rowGap,
-                    ),
-                  ),
-              ]
-            : [
-                for (final child in node.children)
-                  HierarchyNodeTile(node: child, level: level + 1),
-              ],
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(
+                // Ink, like the cards' text, so the line reads as structure.
+                left: BorderSide(color: colors.ink, width: 2),
+              ),
+            ),
+            child: Padding(
+              // Each card keeps a row gap below it, so the guide line runs
+              // past the last card. The same gap above keeps it even.
+              padding: EdgeInsets.only(
+                left: AppSpacing.sm,
+                top: isLeaf ? AppSpacing.rowGap : 0,
+              ),
+              child: Column(
+                children: isLeaf
+                    ? [
+                        for (final t in node.transactions)
+                          // No overhang: the card is cut off at the guide
+                          // line when it slides.
+                          TransactionSwipeRow(transaction: t, overhang: 0),
+                      ]
+                    : [
+                        for (final child in node.children)
+                          HierarchyNodeTile(node: child),
+                      ],
+              ),
+            ),
+          ),
+        ],
       ),
-    );
-
-    // Only the outermost node gets a card shell, so nesting stays legible.
-    if (level > 0) return tile;
-    return AppCard(
-      margin: AppSpacing.cardGapInsets,
-      padding: EdgeInsets.zero,
-      child: tile,
     );
   }
 }
