@@ -61,6 +61,10 @@ abstract final class AppPalette {
   static const Color neutral800 = Color(0xFF232423);
   static const Color neutral700 = Color(0xFF2C2D2C);
   static const Color neutral600 = Color(0xFF383938);
+
+  /// Just above [neutral800]: the inverted transaction card, under mango
+  /// text. Not [neutral800] itself, which is the dark theme's quiet card.
+  static const Color graphite = Color(0xFF262726);
   static const Color neutral500 = Color(0xFF4C4D4C);
   static const Color neutral400 = Color(0xFF7C7D7C);
   static const Color neutral300 = Color(0xFF8E8F8E);

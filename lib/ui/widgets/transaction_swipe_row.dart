@@ -65,8 +65,16 @@ class _TransactionSwipeRowState extends State<TransactionSwipeRow>
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final editColor = colors.accentSoft;
-
+    // The edit action follows the theme. On light, it is dark grey beside a
+    // money-out card and yellow beside the others. On dark, the money-out
+    // card is near-black, so the two swap: yellow beside it, dark grey beside
+    // the others.
+    final besideOutflow =
+        transactionCardFill(context, _transaction.kind) == colors.outflowFill;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final yellowEdit = besideOutflow == dark;
+    final editFill = yellowEdit ? colors.highlight : colors.onFillMuted;
+    final editIcon = yellowEdit ? colors.onFill : colors.highlight;
     return Padding(
       padding: widget.margin,
       child: Slidable(
@@ -81,15 +89,16 @@ class _TransactionSwipeRowState extends State<TransactionSwipeRow>
                   onPressed: (_) => _edit(context),
                   icon: Icons.edit_outlined,
                   // label: 'Edit',
-                  backgroundColor: editColor,
-                  foregroundColor: colors.accentStrong,
+                  backgroundColor: editFill,
+                  foregroundColor: editIcon,
                 ),
                 SlidableAction(
                   onPressed: (_) => _confirmAndDelete(context),
                   icon: Icons.delete_outline_rounded,
                   // label: 'Delete',
-                  backgroundColor: colors.dangerSoft,
-                  foregroundColor: colors.danger,
+                  // Red stays reserved for danger, and deleting is one.
+                  backgroundColor: colors.danger,
+                  foregroundColor: colors.canvas,
                 ),
                 SlidableAction(
                   // The action closes the row after any tap, so Cancel needs no
@@ -97,7 +106,8 @@ class _TransactionSwipeRowState extends State<TransactionSwipeRow>
                   onPressed: (_) {},
                   icon: Icons.close_rounded,
                   // label: 'Cancel',
-                  backgroundColor: colors.surfaceMuted,
+                  // The quiet grey of a "money moved" card.
+                  backgroundColor: colors.quietFill,
                   foregroundColor: colors.inkSecondary,
                 ),
               ],

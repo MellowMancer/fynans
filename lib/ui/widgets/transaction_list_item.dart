@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:fynans/adapters/blocs/developer_mode/developer_mode_cubit.dart';
 import 'package:fynans/entities/transaction.dart';
 import 'package:fynans/ui/theme/app_colors.dart';
@@ -31,6 +32,11 @@ const _tabHeight = 24.0;
 /// The gap between the kind tab and the card around it.
 const _tabGap = 4.0;
 
+/// How far a row slides, as a fraction of its width, before the card's right
+/// edge is fully straight and the tab's gap is closed: the swipe row's full
+/// open extent, so the shape eases closed in step with the row opening.
+const _shapeSettlesAt = 0.5;
+
 /// The extra right padding that keeps the top line clear of the tag icon.
 const _iconSpace = _iconSize - _iconBleed - AppSpacing.lg + AppSpacing.sm;
 
@@ -53,10 +59,11 @@ const _labelWidth = 96.0;
 /// Which way the money went. It decides the card's form, so the direction
 /// shows at a glance in two colours only.
 enum _Flow {
-  /// Money in: an inverted card, black with yellow ink.
+  /// Money in: a yellow card with black ink.
   incoming('+'),
 
-  /// Money out: a yellow card with black ink.
+  /// Money out: a paper card on light, a dark one with yellow ink on dark;
+  /// a thin mango outline on both.
   outgoing('−'),
 
   /// Money moved between the user's own accounts: an outline, no fill.
@@ -79,20 +86,20 @@ typedef _Look = ({Color fill, Color ink, Color muted, BorderSide edge});
 
 _Look _lookOf(BuildContext context, _Flow flow) {
   final colors = context.colors;
-  final dark = Theme.of(context).brightness == Brightness.dark;
   return switch (flow) {
-    _Flow.outgoing => (
+    _Flow.incoming => (
         fill: colors.highlight,
         ink: colors.onFill,
         muted: colors.onFillMuted,
         edge: BorderSide.none,
       ),
-    _Flow.incoming => (
-        fill: colors.onFill,
-        ink: colors.highlight,
-        muted: colors.highlight,
-        // On the dark page a black card needs an edge to be seen.
-        edge: dark ? BorderSide(color: colors.highlight) : BorderSide.none,
+    // Paper grey on light, near-black on dark, with a thin mango outline,
+    // which also marks its edge on the dark page.
+    _Flow.outgoing => (
+        fill: colors.outflowFill,
+        ink: colors.onOutflow,
+        muted: colors.onOutflow,
+        edge: BorderSide(color: colors.highlight),
       ),
     // Slightly grey and opaque, so that the swipe actions do not show
     // through the card.
@@ -104,6 +111,11 @@ _Look _lookOf(BuildContext context, _Flow flow) {
       ),
   };
 }
+
+/// The fill of the transaction card for [kind], so that a neighbour, such as
+/// the swipe row's edit action, can stand out from it.
+Color transactionCardFill(BuildContext context, TransactionKind kind) =>
+    _lookOf(context, _Flow.of(kind)).fill;
 
 /// A single transaction: the party and date, the amount as a large figure,
 /// and the tag's icon cut off by the right edge. The card's form shows the
@@ -212,14 +224,7 @@ class _TransactionListItemState extends State<TransactionListItem> {
 
     void toggle() => setState(() => _isExpanded = !_isExpanded);
 
-    final card = Material(
-        color: look.fill,
-        shape: _NotchedCard(
-          notch: Size(tabWidth + _tabGap, _tabHeight + _tabGap),
-          side: look.edge,
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
+    final cardContent = InkWell(
           onTap: toggle,
           child: Stack(
             children: [
@@ -264,39 +269,73 @@ class _TransactionListItemState extends State<TransactionListItem> {
               ),
             ],
           ),
-        ),
-      );
+        );
 
-    // The tab sits in the notch, apart from the card, in the card's colours.
-    // Its corners on the card's outer edges are square, like the notch's.
-    final tab = Material(
-      color: look.fill,
-      shape: RoundedRectangleBorder(
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(AppRadius.sm),
-          bottomRight: Radius.circular(AppRadius.sm),
-        ),
-        side: look.edge,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: toggle,
-        child: SizedBox(
-          width: tabWidth,
-          height: _tabHeight,
-          child: Center(child: Text(kindLabel, style: kindStyle)),
-        ),
+    final tabContent = InkWell(
+      onTap: toggle,
+      child: SizedBox(
+        width: tabWidth,
+        height: _tabHeight,
+        child: Center(child: Text(kindLabel, style: kindStyle)),
       ),
     );
 
+    // The card and, in its notch, the tab, in the card's colours. The tab's
+    // corners on the card's outer edges are square, like the notch's. As the
+    // row is swiped open ([open] goes from 0 to 1), the right-hand corners
+    // straighten and the tab's gap closes, so the card meets the edit action
+    // in one straight edge. At no gap, the notch's curved inner corner and the
+    // tab's rounded corner share a centre, so the two fit with no seam.
+    Widget shell({required double open}) {
+      const radius = Radius.circular(AppRadius.sm);
+      final closing = 1 - open;
+      final gap = _tabGap * closing;
+      final edgeRadius = Radius.circular(AppRadius.sm * closing);
+      return Stack(
+        children: [
+          Material(
+            color: look.fill,
+            shape: _NotchedCard(
+              notch: Size(tabWidth + gap, _tabHeight + gap),
+              side: look.edge,
+              topRightRadius: edgeRadius.x,
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: cardContent,
+          ),
+          Positioned(
+            right: 0,
+            bottom: 0,
+            child: Material(
+              color: look.fill,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.only(
+                  topLeft: radius,
+                  bottomRight: edgeRadius,
+                ),
+                side: look.edge,
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: tabContent,
+            ),
+          ),
+        ],
+      );
+    }
+
+    // Outside a swipe row (for example on the card detail screen) there is
+    // no slide to follow.
+    final slide = Slidable.of(context)?.animation;
     return Padding(
       padding: widget.margin ?? AppSpacing.rowGapInsets,
-      child: Stack(
-        children: [
-          card,
-          Positioned(right: 0, bottom: 0, child: tab),
-        ],
-      ),
+      child: slide == null
+          ? shell(open: 0)
+          : AnimatedBuilder(
+              animation: slide,
+              builder: (context, _) => shell(
+                open: (slide.value / _shapeSettlesAt).clamp(0.0, 1.0),
+              ),
+            ),
     );
   }
 
@@ -318,13 +357,21 @@ class _TransactionListItemState extends State<TransactionListItem> {
 /// sits in the notch. Where the notch meets the outer edges, the corners are
 /// square, so the notch reads as a clean cut through the edge.
 class _NotchedCard extends ShapeBorder {
-  const _NotchedCard({required this.notch, this.side = BorderSide.none});
+  const _NotchedCard({
+    required this.notch,
+    this.side = BorderSide.none,
+    this.topRightRadius = _radius,
+  });
 
   /// The notch's width and height, measured from the card's corner.
   final Size notch;
 
   /// The outline. None for a filled card.
   final BorderSide side;
+
+  /// The radius of the top-right corner. It shrinks to 0 while the row is
+  /// swiped open.
+  final double topRightRadius;
 
   /// The radius of every corner, outer and inner.
   static const _radius = AppRadius.sm;
@@ -337,10 +384,11 @@ class _NotchedCard extends ShapeBorder {
     final l = rect.left, t = rect.top, rt = rect.right, b = rect.bottom;
     final nx = rt - notch.width;
     final ny = b - notch.height;
+    final tr = topRightRadius;
     return Path()
       ..moveTo(l + _radius, t)
-      ..lineTo(rt - _radius, t)
-      ..arcToPoint(Offset(rt, t + _radius), radius: r)
+      ..lineTo(rt - tr, t)
+      ..arcToPoint(Offset(rt, t + tr), radius: Radius.circular(tr))
       // Square where the notch meets the right edge.
       ..lineTo(rt, ny)
       ..lineTo(nx + _radius, ny)
@@ -370,8 +418,10 @@ class _NotchedCard extends ShapeBorder {
   }
 
   @override
-  ShapeBorder scale(double t) =>
-      _NotchedCard(notch: notch * t, side: side.scale(t));
+  ShapeBorder scale(double t) => _NotchedCard(
+      notch: notch * t,
+      side: side.scale(t),
+      topRightRadius: topRightRadius * t);
 }
 
 /// A "DETAILS" label, then label and value rows split by hairlines, then the

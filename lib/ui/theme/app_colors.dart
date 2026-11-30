@@ -11,6 +11,8 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.surfaceAccent,
     required this.highlight,
     required this.quietFill,
+    required this.outflowFill,
+    required this.onOutflow,
     required this.onFill,
     required this.onFillMuted,
     required this.border,
@@ -51,6 +53,12 @@ class AppColors extends ThemeExtension<AppColors> {
 
   /// A card a step away from the page: slightly grey, under [ink].
   final Color quietFill;
+
+  /// A money-out transaction card: paper grey on light, near-black on dark.
+  final Color outflowFill;
+
+  /// The text on [outflowFill]: ink on light, mango on dark.
+  final Color onOutflow;
 
   /// The strongest text on [highlight]. Also the inverted cards' fill.
   final Color onFill;
@@ -106,6 +114,8 @@ class AppColors extends ThemeExtension<AppColors> {
     surfaceAccent: AppPalette.mangoTintLight,
     highlight: AppPalette.mango,
     quietFill: AppPalette.pageGreyDeep,
+    outflowFill: AppPalette.paperGrey,
+    onOutflow: AppPalette.neutral,
     onFill: AppPalette.neutral900,
     onFillMuted: AppPalette.neutral,
     border: AppPalette.lineGrey,
@@ -147,6 +157,8 @@ class AppColors extends ThemeExtension<AppColors> {
     surfaceAccent: AppPalette.neutral,
     highlight: AppPalette.mango,
     quietFill: AppPalette.neutral800,
+    outflowFill: AppPalette.graphite,
+    onOutflow: AppPalette.mango,
     onFill: AppPalette.neutral900,
     onFillMuted: AppPalette.neutral,
     border: AppPalette.neutral600,
@@ -202,6 +214,8 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? surfaceAccent,
     Color? highlight,
     Color? quietFill,
+    Color? outflowFill,
+    Color? onOutflow,
     Color? onFill,
     Color? onFillMuted,
     Color? border,
@@ -231,6 +245,8 @@ class AppColors extends ThemeExtension<AppColors> {
       surfaceAccent: surfaceAccent ?? this.surfaceAccent,
       highlight: highlight ?? this.highlight,
       quietFill: quietFill ?? this.quietFill,
+      outflowFill: outflowFill ?? this.outflowFill,
+      onOutflow: onOutflow ?? this.onOutflow,
       onFill: onFill ?? this.onFill,
       onFillMuted: onFillMuted ?? this.onFillMuted,
       border: border ?? this.border,
@@ -266,6 +282,8 @@ class AppColors extends ThemeExtension<AppColors> {
       surfaceAccent: mix(surfaceAccent, other.surfaceAccent),
       highlight: mix(highlight, other.highlight),
       quietFill: mix(quietFill, other.quietFill),
+      outflowFill: mix(outflowFill, other.outflowFill),
+      onOutflow: mix(onOutflow, other.onOutflow),
       onFill: mix(onFill, other.onFill),
       onFillMuted: mix(onFillMuted, other.onFillMuted),
       border: mix(border, other.border),

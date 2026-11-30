@@ -109,6 +109,8 @@ void main() {
             greaterThanOrEqualTo(7.0));
         expect(contrast(colors.onFillMuted, colors.highlight),
             greaterThanOrEqualTo(_kAaText));
+        expect(contrast(colors.onOutflow, colors.outflowFill),
+            greaterThanOrEqualTo(7.0));
       });
 
       test('text on the quiet card clears AA', () {
