@@ -60,7 +60,9 @@ class AppSegmented<T> extends StatelessWidget {
     final selected = segment.value == value;
     // Filled, not the chips' tint: on this track the tint sat ΔE 1.7 from the
     // background, so the selection was invisible.
-    final foreground = selected ? colors.onAccent : colors.inkSecondary;
+    // The selected option is mango under near-black in both themes, so the
+    // control looks light on the light page and matches the cards.
+    final foreground = selected ? colors.onFill : colors.inkSecondary;
 
     return Semantics(
       selected: selected,
@@ -69,7 +71,7 @@ class AppSegmented<T> extends StatelessWidget {
         duration: const Duration(milliseconds: 150),
         curve: Curves.easeOut,
         decoration: BoxDecoration(
-          color: selected ? colors.accentStrong : Colors.transparent,
+          color: selected ? colors.highlight : Colors.transparent,
           borderRadius: AppRadius.pillAll,
         ),
         child: Material(
