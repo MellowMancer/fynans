@@ -29,7 +29,11 @@ class CardsScreen extends StatelessWidget {
         context.read<CardRepository>(),
         context.read<CardStatementRepository>(),
       )..loadCards(),
-      child: const _CardsView(),
+      // Black cards with yellow as the accent on this screen.
+      child: const AppCardScope(
+        tone: AppCardTone.ink,
+        child: _CardsView(),
+      ),
     );
   }
 }

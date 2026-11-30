@@ -32,7 +32,11 @@ class AnalyticsScreen extends StatelessWidget {
       create: (context) => AnalyticsCubit(
         GetMonthlyAnalytics(context.read<TransactionRepository>()),
       ),
-      child: const _AnalyticsView(),
+      // Black cards with yellow as the accent on this screen.
+      child: const AppCardScope(
+        tone: AppCardTone.ink,
+        child: _AnalyticsView(),
+      ),
     );
   }
 }
