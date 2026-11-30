@@ -148,6 +148,23 @@ void main() {
     expect(edited.bank, isNull);
   });
 
+  test('an upgrade that an earlier build left half done still completes',
+      () async {
+    // The state the phone was left in: some version 3 columns already added,
+    // but the version still recorded as the old one.
+    final raw = sqlite3.openInMemory();
+    raw.execute(_v1TransactionsTable);
+    raw.execute('ALTER TABLE "transactions" ADD COLUMN "bank" TEXT NULL;');
+    raw.execute('PRAGMA user_version = 1');
+
+    final db = AppDatabase(NativeDatabase.opened(raw));
+    addTearDown(db.close);
+
+    expect(await db.select(db.transactions).get(), isEmpty);
+    final version = await db.customSelect('PRAGMA user_version').getSingle();
+    expect(version.data['user_version'], 3);
+  });
+
   test('a fresh install lands directly on schema 3, with every index',
       () async {
     final db = AppDatabase(NativeDatabase.memory());

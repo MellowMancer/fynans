@@ -197,12 +197,21 @@ class AppDatabase extends _$AppDatabase {
           if (from < 3) {
             // The values parsed from the SMS, so that the SMS text itself
             // is not needed. Rows already imported get them from their SMS.
-            await m.addColumn(transactions, transactions.bank);
-            await m.addColumn(transactions, transactions.accountLast4);
-            await m.addColumn(transactions, transactions.cardLast4);
-            await m.addColumn(transactions, transactions.balanceAfter);
-            await m.addColumn(transactions, transactions.sender);
-            await backfillParsedSmsFields(this);
+            // One transaction, so that a failure keeps none of the step; and
+            // each column only once, so that a database left half-upgraded
+            // by an older build still upgrades.
+            await transaction(() async {
+              for (final column in [
+                transactions.bank,
+                transactions.accountLast4,
+                transactions.cardLast4,
+                transactions.balanceAfter,
+                transactions.sender,
+              ]) {
+                await _addColumnOnce(m, transactions, column);
+              }
+              await backfillParsedSmsFields(this);
+            });
           }
         },
         beforeOpen: (details) async {
@@ -213,6 +222,19 @@ class AppDatabase extends _$AppDatabase {
           await customStatement('PRAGMA foreign_keys = ON');
         },
       );
+
+  /// Adds [column] to [table] unless the table already has it.
+  Future<void> _addColumnOnce(
+    Migrator m,
+    TableInfo<Table, dynamic> table,
+    GeneratedColumn<Object> column,
+  ) async {
+    final existing = await customSelect(
+      'PRAGMA table_info("${table.actualTableName}")',
+    ).get();
+    if (existing.any((row) => row.data['name'] == column.name)) return;
+    await m.addColumn(table, column);
+  }
 
   /// Every index in the schema. `IF NOT EXISTS` makes each statement safe on
   /// a version 1 database, which already has `idx_transactions_date`.
