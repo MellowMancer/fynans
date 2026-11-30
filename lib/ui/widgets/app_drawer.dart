@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fynans/adapters/blocs/developer_mode/developer_mode_cubit.dart';
+import 'package:fynans/adapters/blocs/font/font_cubit.dart';
 import 'package:fynans/adapters/blocs/theme/theme_cubit.dart';
+import 'package:fynans/entities/font_preference.dart';
 import 'package:fynans/entities/theme_preference.dart';
 import 'package:fynans/ui/theme/app_colors.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
@@ -37,6 +39,7 @@ class AppDrawer extends StatelessWidget {
             ),
             const Divider(),
             const _AppearanceToggle(),
+            const _FontToggle(),
             const Divider(),
             const _DeveloperModeToggle(),
             const Divider(),
@@ -77,6 +80,54 @@ class _DeveloperModeToggle extends StatelessWidget {
       // ),
       value: context.watch<DeveloperModeCubit>().state,
       onChanged: (on) => context.read<DeveloperModeCubit>().set(on),
+    );
+  }
+}
+
+/// Mono / Mono + Sans / Sans, persisted through [FontCubit].
+class _FontToggle extends StatelessWidget {
+  const _FontToggle();
+
+  static const List<(FontPreference, String)> _options = [
+    (FontPreference.mono, 'Mono'),
+    (FontPreference.mixed, 'Mono + Sans'),
+    (FontPreference.sans, 'Sans'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = context.watch<FontCubit>().state;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.xl,
+        0,
+        AppSpacing.xl,
+        AppSpacing.lg,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const AppSectionLabel('Font'),
+          AppSpacing.gapSm,
+          // Wrap, not Row: three pills can exceed a narrow drawer.
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: [
+              for (final (preference, label) in _options)
+                AppPill(
+                  label,
+                  tone: preference == selected
+                      ? AppPillTone.accent
+                      : AppPillTone.outline,
+                  onTap: () => context.read<FontCubit>().select(preference),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

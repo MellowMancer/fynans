@@ -84,8 +84,16 @@ Green and Lobster Pink mean credit/debit and success/danger, so `categorical`
 must stay perceptually clear of them. Run it before changing any token.
 
 ### Fonts (`assets/fonts/`)
-The app uses **Iosevka** for everything — both the `sans` and `mono` roles in
-`AppTypography` resolve to it, so all text is monospaced. The bundled `.ttf`s are
+Two fonts are bundled: **Iosevka** (monospaced) and **Sunflower**
+(proportional; `assets/fonts/Sunflower-*.ttf`, subset to Latin, ~25 KB per
+weight). The user picks how they are used in the drawer's **Font** row: Mono
+(Iosevka everywhere), Mono + Sans (the default: Sunflower for titles and body
+text, Iosevka for amounts, dates and labels) or Sans (Sunflower everywhere).
+The choice (`FontPreference`, stored through `SettingsRepository`) becomes an
+`AppFonts` theme extension; `AppTypography` styles carry metrics only, and
+`context.type` applies the sans or mono family per style. Every style falls back
+to Iosevka (`AppTypography.symbols`) for the symbols Sunflower lacks
+(₹, •, −, ↔, ·). The bundled Iosevka `.ttf`s are
 not upstream releases: upstream ships `.ttc` collections (which Flutter cannot
 load) at ~10 MB per weight. Each face was extracted from
 `/usr/share/fonts/TTF/Iosevka-<Weight>.ttc` (face index 0 — the upright,

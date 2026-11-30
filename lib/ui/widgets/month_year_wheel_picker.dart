@@ -85,7 +85,8 @@ class MonthYearWheelPicker extends StatefulWidget {
 class MonthYearWheelPickerState extends State<MonthYearWheelPicker> {
   /// Not a constant: the wheel's ink follows the active theme.
   TextStyle _itemStyle(BuildContext context) => TextStyle(
-        fontFamily: AppTypography.mono,
+        fontFamily: context.fonts.mono,
+        fontFamilyFallback: AppTypography.fallback,
         fontSize: _kItemFontSize,
         height: _kItemHeight,
         color: context.colors.ink,

@@ -1,3 +1,4 @@
+import 'package:fynans/entities/font_preference.dart';
 import 'package:fynans/entities/theme_preference.dart';
 import 'package:fynans/ports/settings_repository.dart';
 
@@ -6,6 +7,7 @@ class FakeSettingsRepository implements SettingsRepository {
   ThemePreference stored = ThemePreference.system;
   int writes = 0;
   bool developerMode = false;
+  FontPreference font = FontPreference.mixed;
 
   @override
   Future<ThemePreference> readThemePreference() async => stored;
@@ -22,4 +24,11 @@ class FakeSettingsRepository implements SettingsRepository {
   @override
   Future<void> writeDeveloperMode(bool enabled) async =>
       developerMode = enabled;
+
+  @override
+  Future<FontPreference> readFontPreference() async => font;
+
+  @override
+  Future<void> writeFontPreference(FontPreference preference) async =>
+      font = preference;
 }

@@ -8,6 +8,9 @@ import 'package:fynans/ports/card_statement_repository.dart';
 import 'package:fynans/ports/detected_card_repository.dart';
 import 'package:fynans/ports/settings_repository.dart';
 import 'package:fynans/adapters/blocs/developer_mode/developer_mode_cubit.dart';
+import 'package:fynans/adapters/blocs/font/font_cubit.dart';
+import 'package:fynans/entities/font_preference.dart';
+import 'package:fynans/ui/theme/app_typography.dart';
 import 'package:fynans/ports/transaction_repository.dart';
 import 'package:fynans/adapters/blocs/theme/theme_cubit.dart';
 import 'package:fynans/adapters/data/drift_card_repository.dart';
@@ -37,6 +40,7 @@ Future<void> main() async {
   // Read before the first frame, or the app paints once in the wrong theme.
   final themePreference = await settings.readThemePreference();
   final developerMode = await settings.readDeveloperMode();
+  final fontPreference = await settings.readFontPreference();
 
   runApp(MyApp(
     repository: repository,
@@ -46,6 +50,7 @@ Future<void> main() async {
     settings: settings,
     themePreference: themePreference,
     developerMode: developerMode,
+    fontPreference: fontPreference,
   ));
   // After the UI is up, sweep the inbox for new SMS.
   SmsIntakeService.catchUp(
@@ -66,6 +71,7 @@ class MyApp extends StatelessWidget {
     required this.settings,
     this.themePreference = ThemePreference.system,
     this.developerMode = false,
+    this.fontPreference = FontPreference.mixed,
   });
 
   final TransactionRepository repository;
@@ -77,6 +83,9 @@ class MyApp extends StatelessWidget {
 
   /// Whether developer mode starts on.
   final bool developerMode;
+
+  /// The font choice that the app starts with.
+  final FontPreference fontPreference;
 
   @override
   Widget build(BuildContext context) {
@@ -102,23 +111,31 @@ class MyApp extends StatelessWidget {
             create: (_) =>
                 DeveloperModeCubit(settings, initial: developerMode),
           ),
+          BlocProvider<FontCubit>(
+            create: (_) => FontCubit(settings, initial: fontPreference),
+          ),
         ],
         child: BlocBuilder<ThemeCubit, ThemePreference>(
-          builder: (context, preference) => MaterialApp(
-            title: 'Fynans',
-            debugShowCheckedModeBanner: false,
-            // en_IN gives the date pickers DD/MM/YYYY input and Indian digit
-            // grouping, matching the ₹ formatting used throughout.
-            localizationsDelegates: GlobalMaterialLocalizations.delegates,
-            supportedLocales: const [Locale('en', 'IN'), Locale('en')],
-            locale: const Locale('en', 'IN'),
-            theme: AppTheme.light(),
-            darkTheme: AppTheme.dark(),
-            // Both themes come from the same builder, so neither can drift;
-            // AppColors.lerp animates the crossfade between them.
-            themeMode: preference.themeMode,
-            home: const MainScreen(),
-          ),
+          // Watching the font choice here too, so that it also rebuilds the
+          // app's themes.
+          builder: (context, preference) {
+            final fonts = AppFonts.of(context.watch<FontCubit>().state);
+            return MaterialApp(
+              title: 'Fynans',
+              debugShowCheckedModeBanner: false,
+              // en_IN gives the date pickers DD/MM/YYYY input and Indian digit
+              // grouping, matching the ₹ formatting used throughout.
+              localizationsDelegates: GlobalMaterialLocalizations.delegates,
+              supportedLocales: const [Locale('en', 'IN'), Locale('en')],
+              locale: const Locale('en', 'IN'),
+              theme: AppTheme.light(fonts),
+              darkTheme: AppTheme.dark(fonts),
+              // Both themes come from the same builder, so neither can drift;
+              // AppColors.lerp animates the crossfade between them.
+              themeMode: preference.themeMode,
+              home: const MainScreen(),
+            );
+          },
         ),
       ),
     );

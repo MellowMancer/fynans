@@ -4,13 +4,18 @@ import 'package:fynans/ui/theme/app_spacing.dart';
 import 'package:fynans/ui/theme/app_typography.dart';
 
 /// Builds the app's [ThemeData] so stock Material widgets pick up the palette
-/// and the Iosevka type scale without per-widget overrides.
+/// and the app's type scale without per-widget overrides.
 abstract final class AppTheme {
-  static ThemeData light() => _build(AppColors.light, Brightness.light);
+  /// The light theme, with [fonts] for the type roles.
+  static ThemeData light([AppFonts fonts = AppFonts.standard]) =>
+      _build(AppColors.light, Brightness.light, fonts);
 
-  static ThemeData dark() => _build(AppColors.dark, Brightness.dark);
+  /// The dark theme, with [fonts] for the type roles.
+  static ThemeData dark([AppFonts fonts = AppFonts.standard]) =>
+      _build(AppColors.dark, Brightness.dark, fonts);
 
-  static ThemeData _build(AppColors colors, Brightness brightness) {
+  static ThemeData _build(
+      AppColors colors, Brightness brightness, AppFonts fonts) {
     final colorScheme = ColorScheme(
       brightness: brightness,
       primary: colors.primary,
@@ -39,8 +44,8 @@ abstract final class AppTheme {
       outlineVariant: colors.borderStrong,
     );
 
-    final text = AppTypography.textThemeFor(colors);
-    final styles = AppTextStyles(colors);
+    final text = AppTypography.textThemeFor(colors, fonts);
+    final styles = AppTextStyles(colors, fonts);
 
     return ThemeData(
       useMaterial3: true,
@@ -48,10 +53,11 @@ abstract final class AppTheme {
       colorScheme: colorScheme,
       // The tokens ride along on the ThemeData so `context.colors` can find
       // them, and so a theme switch animates through AppColors.lerp.
-      extensions: <ThemeExtension<dynamic>>[colors],
+      extensions: <ThemeExtension<dynamic>>[colors, fonts],
       scaffoldBackgroundColor: colors.canvas,
       canvasColor: colors.canvas,
-      fontFamily: AppTypography.sans,
+      fontFamily: fonts.sans,
+      fontFamilyFallback: AppTypography.fallback,
       textTheme: text,
       splashFactory: InkSparkle.splashFactory,
       appBarTheme: AppBarTheme(
