@@ -74,7 +74,7 @@ class RecipientsCubit extends Cubit<RecipientsState> {
     }
     final recipients =
         buildRecipients(transactions: transactions, directory: directory);
-    final idByAlias = {for (final a in directory.aliases) a.alias: a.payeeId};
+    final idByAlias = payeeIdsByAlias(directory);
     final byKey = <String, List<Transaction>>{};
     for (final t in transactions) {
       if (normaliseParty(t.party).isEmpty) continue;

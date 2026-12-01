@@ -4,11 +4,13 @@ import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:fynans/adapters/blocs/recipients/recipient_names_cubit.dart';
 import 'package:fynans/adapters/blocs/developer_mode/developer_mode_cubit.dart';
 import 'package:fynans/entities/transaction.dart';
+import 'package:fynans/ports/payee_repository.dart';
 import 'package:fynans/ui/theme/app_colors.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
 import 'package:fynans/ui/theme/app_typography.dart';
 import 'package:fynans/ui/utils/formatters.dart';
 import 'package:fynans/ui/utils/tag_helper.dart';
+import 'package:fynans/ui/widgets/same_as_sheet.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
 
 /// The size of the amount on the card.
@@ -497,6 +499,16 @@ class _Details extends StatelessWidget {
             ),
             hairline,
           ],
+          // Only where the recipients can be read: the app, not every test.
+          if (party.isNotEmpty && context.read<PayeeRepository?>() != null)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                style: TextButton.styleFrom(foregroundColor: look.ink),
+                onPressed: () => showSameAsSheet(context, party),
+                child: const Text('Same as…'),
+              ),
+            ),
           // Only auto-imported records carry the SMS they were parsed from,
           // and only developer mode shows it.
           if (showSms && t.isAutoImported && sms.isNotEmpty) ...[
