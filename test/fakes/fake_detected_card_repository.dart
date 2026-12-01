@@ -25,12 +25,17 @@ class FakeDetectedCardRepository implements DetectedCardRepository {
   Future<void> recordSighting({
     required String sender,
     required String issuerGuess,
-    required String last4,
     required DateTime seenAt,
+    SightingType type = SightingType.creditCard,
+    String? last4,
+    String? accountLast4,
   }) async {
+    final isAccount = type == SightingType.account;
     DetectedCard? existing;
     for (final c in _cards) {
-      if (c.issuerGuess == issuerGuess && c.last4 == last4) {
+      final sameDigits =
+          isAccount ? c.accountLast4 == accountLast4 : c.last4 == last4;
+      if (c.issuerGuess == issuerGuess && c.type == type && sameDigits) {
         existing = c;
         break;
       }
@@ -41,7 +46,9 @@ class FakeDetectedCardRepository implements DetectedCardRepository {
         ..id = ++_nextId
         ..issuerGuess = issuerGuess
         ..sender = sender
+        ..type = type
         ..last4 = last4
+        ..accountLast4 = accountLast4
         ..firstSeen = seenAt
         ..lastSeen = seenAt
         ..sightingCount = 1
@@ -55,6 +62,7 @@ class FakeDetectedCardRepository implements DetectedCardRepository {
     existing
       ..sender = sender
       ..lastSeen = seenAt
+      ..accountLast4 = accountLast4 ?? existing.accountLast4
       ..sightingCount += 1;
     _notify();
   }

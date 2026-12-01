@@ -138,15 +138,24 @@ class AddCardCubit extends Cubit<AddCardState> {
       'Card added. Its past SMS will import the next time you open the app.';
 
   /// Removes each pending sighting that the SMS sweep now matches to
-  /// [card]. The sweep matches a credit card SMS only to a credit card, and
-  /// only credit card SMS make sightings.
+  /// [card], with the importer's rules: a credit card sighting matches only
+  /// a credit card, a debit card sighting any card with its digits, and an
+  /// account sighting the debit card that draws from that account.
   Future<void> _removeMatchedSightings(PaymentCard card) async {
-    final creditCards = (await _cardRepository.fetchCards())
-        .where((c) => c.type == CardType.credit)
-        .toList();
+    final cards = await _cardRepository.fetchCards();
+    List<PaymentCard> ofType(CardType type) =>
+        cards.where((c) => c.type == type).toList();
     for (final sighting in await _detectedCardRepository.watchPending().first) {
-      final match =
-          matchCard(creditCards, last4: sighting.last4, sender: sighting.sender);
+      final match = switch (sighting.type) {
+        SightingType.creditCard => matchCard(ofType(CardType.credit),
+            last4: sighting.last4, sender: sighting.sender),
+        SightingType.debitCard =>
+          matchCard(cards, last4: sighting.last4, sender: sighting.sender),
+        SightingType.account => matchCard(ofType(CardType.debit),
+            last4: sighting.accountLast4,
+            sender: sighting.sender,
+            digitsOf: (c) => c.accountLast4),
+      };
       if (match?.id == card.id) await _detectedCardRepository.remove(sighting);
     }
   }

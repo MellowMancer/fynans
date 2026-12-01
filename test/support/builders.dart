@@ -127,14 +127,18 @@ CardStatement aStatement({
 DetectedCard aSighting({
   String issuerGuess = 'HDFC',
   String sender = 'HDFCCC',
-  String last4 = '1234',
+  SightingType type = SightingType.creditCard,
+  String? last4 = '1234',
+  String? accountLast4,
   DateTime? seenAt,
   bool dismissed = false,
 }) =>
     DetectedCard()
       ..issuerGuess = issuerGuess
       ..sender = sender
+      ..type = type
       ..last4 = last4
+      ..accountLast4 = accountLast4
       ..firstSeen = seenAt ?? defaultSeenAt
       ..lastSeen = seenAt ?? defaultSeenAt
       ..dismissed = dismissed;
