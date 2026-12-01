@@ -102,6 +102,9 @@ class RecipientsCubit extends Cubit<RecipientsState> {
   Future<void> merge(Recipient keep, List<Recipient> others, {String? name}) =>
       _actions.merge(keep, others, name: name);
 
+  Future<void> addSpelling(Recipient r, String spelling) =>
+      _actions.addSpelling(r, spelling);
+
   Future<void> splitOff(String alias) => _actions.splitOff(alias);
 
   Future<void> dismissSuggestion(MergeSuggestion s) =>

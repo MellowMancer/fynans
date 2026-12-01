@@ -75,4 +75,31 @@ void main() {
     await actions.setType(recipients().first, null);
     expect(payees.directory.payees.single.type, isNull);
   });
+
+  test('an added spelling stores the recipient with both spellings',
+      () async {
+    final bloke = recipients().singleWhere((r) => r.name == 'JOHN BLOKE');
+    await actions.addSpelling(bloke, '  Mr J. Bloke ');
+
+    expect(payees.directory.aliases.map((a) => a.alias),
+        unorderedEquals(['john bloke', 'j bloke']));
+  });
+
+  test("another recipient's spelling moves, and the two become one",
+      () async {
+    final bloke = recipients().singleWhere((r) => r.name == 'JOHN BLOKE');
+    await actions.addSpelling(bloke, 'john@okhdfc');
+
+    final list = recipients();
+    expect(list.single.count, 4);
+    expect(list.single.aliases, {'john bloke', 'john@okhdfc'});
+  });
+
+  test('a blank or known spelling changes nothing', () async {
+    final bloke = recipients().singleWhere((r) => r.name == 'JOHN BLOKE');
+    await actions.addSpelling(bloke, '   ');
+    await actions.addSpelling(bloke, 'John Bloke');
+
+    expect(payees.directory.payees, isEmpty);
+  });
 }

@@ -2,6 +2,7 @@ import 'package:fynans/entities/payee.dart';
 import 'package:fynans/entities/recipient.dart';
 import 'package:fynans/ports/payee_repository.dart';
 import 'package:fynans/use_cases/new_uuid.dart';
+import 'package:fynans/use_cases/normalise_party.dart';
 import 'package:fynans/use_cases/suggest_merges.dart';
 
 /// What the user can do to recipients. A recipient that was never touched
@@ -51,6 +52,14 @@ class RecipientActions {
           if (r.payeeId != null && r.payeeId != target.id) r.payeeId!,
       },
     );
+  }
+
+  /// Adds [spelling] to [recipient], so that transactions with it join the
+  /// recipient. A spelling that another recipient has moves here.
+  Future<void> addSpelling(Recipient recipient, String spelling) async {
+    final alias = normaliseParty(spelling);
+    if (alias.isEmpty || recipient.aliases.contains(alias)) return;
+    await _payees.merge(await _stored(recipient), aliases: {alias});
   }
 
   /// Makes the spelling [alias] a recipient of its own again.
