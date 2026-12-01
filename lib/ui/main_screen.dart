@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fynans/ui/widgets/app_drawer.dart';
 import 'package:fynans/ui/screens/analytics_screen.dart';
-import 'package:fynans/ui/screens/cards_screen.dart';
 import 'package:fynans/ui/screens/transactions_list_screen.dart';
 import 'package:fynans/adapters/blocs/transaction/transaction_cubit.dart';
 import 'package:fynans/adapters/blocs/advanced_view/advanced_view_bloc.dart';
@@ -54,13 +53,6 @@ class _MainScreenState extends State<MainScreen> {
       activeIcon: Icons.donut_small,
       label: 'ANALYTICS',
     ),
-    _Destination(
-      eyebrow: 'Plastic',
-      title: 'Cards',
-      icon: Icons.credit_card_outlined,
-      activeIcon: Icons.credit_card,
-      label: 'CARDS',
-    ),
   ];
 
   late final List<Widget> _pages;
@@ -84,7 +76,6 @@ class _MainScreenState extends State<MainScreen> {
         child: const TransactionsListScreen(),
       ),
       const AnalyticsScreen(),
-      const CardsScreen(),
     ];
   }
 

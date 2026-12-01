@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart';
 import 'package:fynans/adapters/data/app_database.dart';
 import 'package:fynans/entities/payee.dart';
@@ -9,13 +11,26 @@ class DriftPayeeRepository implements PayeeRepository {
 
   final AppDatabase _db;
 
+  /// The directory now, then again after each change to the two tables.
+  /// A controller, not an `async*` body: cancelling a generator that waits
+  /// in `await for` only takes effect at its next yield, which may never
+  /// come, so closing a listener would hang.
   @override
-  Stream<PayeeDirectory> watchDirectory() async* {
-    yield await _directory();
-    await for (final _ in _db.tableUpdates(
-        TableUpdateQuery.onAllTables([_db.payees, _db.payeeAliases]))) {
-      yield await _directory();
-    }
+  Stream<PayeeDirectory> watchDirectory() {
+    StreamSubscription<void>? changes;
+    late final StreamController<PayeeDirectory> controller;
+    controller = StreamController<PayeeDirectory>(
+      onListen: () {
+        _directory().then(controller.add, onError: controller.addError);
+        changes = _db
+            .tableUpdates(
+                TableUpdateQuery.onAllTables([_db.payees, _db.payeeAliases]))
+            .asyncMap((_) => _directory())
+            .listen(controller.add, onError: controller.addError);
+      },
+      onCancel: () => changes?.cancel(),
+    );
+    return controller.stream;
   }
 
   Future<PayeeDirectory> _directory() async {

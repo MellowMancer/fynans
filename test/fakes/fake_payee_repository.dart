@@ -19,12 +19,7 @@ class FakePayeeRepository implements PayeeRepository {
       );
 
   @override
-  Stream<PayeeDirectory> watchDirectory() async* {
-    yield directory;
-    await for (final _ in _changes.stream) {
-      yield directory;
-    }
-  }
+  Stream<PayeeDirectory> watchDirectory() => _watch(() => directory);
 
   @override
   Future<Payee?> fetchPayee(String id) async => _payees[id];
@@ -67,10 +62,20 @@ class FakePayeeRepository implements PayeeRepository {
   }
 
   @override
-  Stream<Set<String>> watchDismissed() async* {
-    yield {..._dismissed};
-    await for (final _ in _changes.stream) {
-      yield {..._dismissed};
-    }
+  Stream<Set<String>> watchDismissed() => _watch(() => {..._dismissed});
+
+  /// The value now, then again after each change. A controller, not an
+  /// `async*` body, so that cancelling never waits for a next event.
+  Stream<T> _watch<T>(T Function() read) {
+    StreamSubscription<void>? changes;
+    late final StreamController<T> controller;
+    controller = StreamController<T>(
+      onListen: () {
+        controller.add(read());
+        changes = _changes.stream.listen((_) => controller.add(read()));
+      },
+      onCancel: () => changes?.cancel(),
+    );
+    return controller.stream;
   }
 }

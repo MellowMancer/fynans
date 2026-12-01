@@ -4,6 +4,8 @@ import 'package:fynans/adapters/blocs/developer_mode/developer_mode_cubit.dart';
 import 'package:fynans/adapters/blocs/font/font_cubit.dart';
 import 'package:fynans/adapters/blocs/theme/theme_cubit.dart';
 import 'package:fynans/entities/font_preference.dart';
+import 'package:fynans/ui/screens/cards_screen.dart';
+import 'package:fynans/ui/screens/recipients_screen.dart';
 import 'package:fynans/entities/theme_preference.dart';
 import 'package:fynans/ui/theme/app_colors.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
@@ -16,47 +18,82 @@ class AppDrawer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Drawer(
+      // Fills the screen when it fits, so the footer sits at the bottom, and
+      // scrolls when it does not, on a short screen.
       child: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.xl,
-                AppSpacing.xxl,
-                AppSpacing.xl,
-                AppSpacing.lg,
-              ),
+        child: CustomScrollView(
+          slivers: [
+            SliverFillRemaining(
+              hasScrollBody: false,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
                 children: [
-                  AppSectionLabel('Menu', color: context.colors.accent),
-                  AppSpacing.gapXs,
-                  Text('Fynans', style: context.type.display),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.xl,
+                      AppSpacing.xxl,
+                      AppSpacing.xl,
+                      AppSpacing.lg,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AppSectionLabel('Menu', color: context.colors.accent),
+                        AppSpacing.gapXs,
+                        Text('Fynans', style: context.type.display),
+                      ],
+                    ),
+                  ),
+                  const Divider(),
+                  const _AppearanceToggle(),
+                  const _FontToggle(),
+                  const Divider(),
+                  const _DeveloperModeToggle(),
+                  const Divider(),
+                  _DrawerItem(
+                    icon: Icons.credit_card_outlined,
+                    label: 'Cards',
+                    onTap: () {
+                      Navigator.pop(context);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const CardsScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                  _DrawerItem(
+                    icon: Icons.people_outline,
+                    label: 'Recipients',
+                    onTap: () {
+                      Navigator.pop(context);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const RecipientsScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                  _DrawerItem(
+                    icon: Icons.tune,
+                    label: 'Settings',
+                    onTap: () => Navigator.pop(context),
+                  ),
+                  _DrawerItem(
+                    icon: Icons.info_outline,
+                    label: 'About',
+                    onTap: () => Navigator.pop(context),
+                  ),
+                  const Spacer(),
+                  Padding(
+                    padding: const EdgeInsets.all(AppSpacing.xl),
+                    child: MonoText.small('Device-local · no cloud sync'),
+                  ),
                 ],
               ),
-            ),
-            const Divider(),
-            const _AppearanceToggle(),
-            const _FontToggle(),
-            const Divider(),
-            const _DeveloperModeToggle(),
-            const Divider(),
-            _DrawerItem(
-              icon: Icons.tune,
-              label: 'Settings',
-              onTap: () => Navigator.pop(context),
-            ),
-            _DrawerItem(
-              icon: Icons.info_outline,
-              label: 'About',
-              onTap: () => Navigator.pop(context),
-            ),
-            const Spacer(),
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.xl),
-              child: MonoText.small('Device-local · no cloud sync'),
             ),
           ],
         ),

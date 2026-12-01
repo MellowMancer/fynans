@@ -40,10 +40,13 @@ The `Dockerfile` sets up a full Android + Flutter build environment (Flutter 3.3
 Initializes Hive and registers the `Transaction` adapter, opens the `'transactions'` box, and launches directly to `MainScreen`. No authentication — device-local storage only.
 
 ### Navigation Shell (`lib/main_screen.dart`)
-A `BottomNavigationBar` with 3 tabs hosted in an `IndexedStack`:
+A `BottomNavigationBar` with 2 tabs hosted in an `IndexedStack`:
 1. **Expenses** — `TransactionsListScreen` (with `TransactionCubit` + `AdvancedViewBloc` provided)
 2. **Analytics** — `AnalyticsScreen`
-3. **Cards** — `CardsScreen`
+
+The drawer (`AppDrawer`) opens **Cards** (`CardsScreen`) and **Recipients**
+(`RecipientsScreen`) as pages of their own, and holds the appearance, font and
+Developer Mode settings.
 
 ### State Management (`lib/blocs/`)
 Uses `flutter_bloc`:
