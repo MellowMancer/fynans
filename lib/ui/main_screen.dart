@@ -5,6 +5,7 @@ import 'package:fynans/ui/screens/analytics_screen.dart';
 import 'package:fynans/ui/screens/transactions_list_screen.dart';
 import 'package:fynans/adapters/blocs/transaction/transaction_cubit.dart';
 import 'package:fynans/adapters/blocs/advanced_view/advanced_view_bloc.dart';
+import 'package:fynans/ports/payee_repository.dart';
 import 'package:fynans/ports/transaction_repository.dart';
 import 'package:fynans/ui/theme/app_colors.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
@@ -69,8 +70,10 @@ class _MainScreenState extends State<MainScreen> {
           ),
           BlocProvider<AdvancedViewBloc>(
             create: (context) =>
-                AdvancedViewBloc(context.read<TransactionRepository>())
-                  ..add(AdvancedViewDataFetched()),
+                AdvancedViewBloc(
+              context.read<TransactionRepository>(),
+              payees: context.read<PayeeRepository>(),
+            )..add(AdvancedViewDataFetched()),
           ),
         ],
         child: const TransactionsListScreen(),

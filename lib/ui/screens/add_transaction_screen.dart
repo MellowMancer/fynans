@@ -5,6 +5,7 @@ import 'package:fynans/adapters/blocs/add_transaction/add_transaction_cubit.dart
 import 'package:fynans/adapters/blocs/add_transaction/add_transaction_state.dart';
 import 'package:fynans/entities/payment_card.dart';
 import 'package:fynans/entities/transaction.dart';
+import 'package:fynans/ports/payee_repository.dart';
 import 'package:fynans/ports/transaction_repository.dart';
 import 'package:fynans/ui/theme/app_colors.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
@@ -42,8 +43,10 @@ class AddTransactionScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (context) =>
-          AddTransactionCubit(context.read<TransactionRepository>())
-            ..loadSuggestions(),
+          AddTransactionCubit(
+        context.read<TransactionRepository>(),
+        payees: context.read<PayeeRepository>(),
+      )..loadSuggestions(),
       child: _AddTransactionForm(editing: editing, card: card),
     );
   }

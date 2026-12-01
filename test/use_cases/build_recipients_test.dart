@@ -82,4 +82,35 @@ void main() {
     expect(list.first.count, 0);
     expect(list.first.isFrequent, isTrue);
   });
+
+  test("a transaction under a payee's name joins that payee", () {
+    final list = buildRecipients(
+      transactions: [aTransaction(party: 'john'), aTransaction(party: 'JB')],
+      directory: PayeeDirectory(
+        payees: [Payee(id: 'p1', name: 'John', createdAt: jan)],
+        aliases: const [PayeeAlias(alias: 'jb', payeeId: 'p1')],
+      ),
+    );
+    expect(list.single.name, 'John');
+    expect(list.single.count, 2);
+  });
+
+  test('recipientNameByParty maps every spelling to its recipient name', () {
+    final names = recipientNameByParty(
+      transactions: [
+        aTransaction(party: 'john@okhdfc'),
+        aTransaction(party: ' JOHN BLOKE '),
+        aTransaction(party: 'Cafe'),
+      ],
+      directory: PayeeDirectory(
+        payees: [Payee(id: 'p1', name: 'John', createdAt: jan)],
+        aliases: const [
+          PayeeAlias(alias: 'john@okhdfc', payeeId: 'p1'),
+          PayeeAlias(alias: 'john bloke', payeeId: 'p1'),
+        ],
+      ),
+    );
+    expect(names,
+        {'john@okhdfc': 'John', 'JOHN BLOKE': 'John', 'Cafe': 'Cafe'});
+  });
 }

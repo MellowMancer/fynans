@@ -24,6 +24,9 @@ List<Recipient> buildRecipients({
   required PayeeDirectory directory,
 }) {
   final payeeIdByAlias = {
+    // A payee's own name counts as one of its spellings, so a transaction
+    // entered under that name joins it. A stored alias wins over a name.
+    for (final p in directory.payees) normaliseParty(p.name): p.id,
     for (final a in directory.aliases) a.alias: a.payeeId,
   };
   final payeesById = {for (final p in directory.payees) p.id: p};
@@ -53,6 +56,18 @@ List<Recipient> buildRecipients({
   });
   return recipients;
 }
+
+/// Each party text in [transactions] mapped to its recipient's name, so that
+/// the spellings of one recipient show under one name.
+Map<String, String> recipientNameByParty({
+  required List<Transaction> transactions,
+  required PayeeDirectory directory,
+}) =>
+    {
+      for (final r
+          in buildRecipients(transactions: transactions, directory: directory))
+        for (final s in r.spellings) s: r.name,
+    };
 
 Recipient _recipient(String key, List<Transaction> group, Payee? payee,
     Set<String>? storedAliases) {

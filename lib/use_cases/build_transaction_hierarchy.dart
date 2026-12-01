@@ -21,11 +21,13 @@ class BuildTransactionHierarchy {
   const BuildTransactionHierarchy();
 
   /// Groups [transactions] by each [GroupingOption] in [hierarchy] in order,
-  /// summarising every node.
+  /// summarising every node. The party level groups by the names in
+  /// [partyNames] (party text → recipient name), else by the party text.
   List<HierarchyNode> call(
     List<Transaction> transactions,
-    List<GroupingOption> hierarchy,
-  ) {
+    List<GroupingOption> hierarchy, {
+    Map<String, String> partyNames = const {},
+  }) {
     if (hierarchy.isEmpty || transactions.isEmpty) return [];
 
     final currentLevel = hierarchy.first;
@@ -35,7 +37,7 @@ class BuildTransactionHierarchy {
     // Latest moment seen in each bucket, used to order time buckets.
     final Map<String, DateTime> bucketDates = {};
     for (final transaction in transactions) {
-      for (final key in _keysFor(currentLevel, transaction)) {
+      for (final key in _keysFor(currentLevel, transaction, partyNames)) {
         (groupedMap[key] ??= []).add(transaction);
         final seen = bucketDates[key];
         if (seen == null || transaction.date.isAfter(seen)) {
@@ -50,7 +52,8 @@ class BuildTransactionHierarchy {
         name: entry.key,
         summary: summariseTransactions(groupTransactions),
         transactionCount: groupTransactions.length,
-        children: call(groupTransactions, remainingHierarchy),
+        children: call(groupTransactions, remainingHierarchy,
+            partyNames: partyNames),
         transactions: remainingHierarchy.isEmpty ? groupTransactions : [],
       );
     }).toList();
@@ -80,7 +83,8 @@ class BuildTransactionHierarchy {
 
   /// Derives the bucket key(s) a [transaction] falls into for [option],
   /// substituting [kUncategorizedBucket] for missing values.
-  List<String> _keysFor(GroupingOption option, Transaction transaction) =>
+  List<String> _keysFor(GroupingOption option, Transaction transaction,
+          Map<String, String> partyNames) =>
       switch (option) {
         GroupingOption.group => transaction.group.isNotEmpty
             ? transaction.group
@@ -89,7 +93,7 @@ class BuildTransactionHierarchy {
             ? transaction.tags
             : const [kUncategorizedBucket],
         GroupingOption.party => transaction.party.isNotEmpty
-            ? [transaction.party]
+            ? [partyNames[transaction.party.trim()] ?? transaction.party]
             : const [kUncategorizedBucket],
         // e.g.
         GroupingOption.day => [_dayFormat.format(transaction.date)],

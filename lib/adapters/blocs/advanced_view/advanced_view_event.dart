@@ -29,6 +29,13 @@ final class _AdvancedViewTransactionsUpdated extends AdvancedViewEvent {
   _AdvancedViewTransactionsUpdated(this.transactions);
 }
 
+/// Internal: the user's recipient decisions changed.
+final class _AdvancedViewDirectoryUpdated extends AdvancedViewEvent {
+  final PayeeDirectory directory;
+
+  _AdvancedViewDirectoryUpdated(this.directory);
+}
+
 /// Internal: the repository stream emitted an error.
 final class _AdvancedViewStreamFailed extends AdvancedViewEvent {
   final String error;
