@@ -164,8 +164,10 @@ void main() {
     expect(await db.select(db.transactions).get(), isEmpty);
     // Reading the table selects every column, so a missing column throws.
     expect(await db.select(db.detectedCards).get(), isEmpty);
+    expect(await db.select(db.payees).get(), isEmpty);
+    expect(await db.select(db.payeeAliases).get(), isEmpty);
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data['user_version'], 5);
+    expect(version.data['user_version'], 6);
   });
 
   test('the upgrade to v5 rebuilds detected_cards and keeps every sighting',
@@ -217,12 +219,12 @@ void main() {
     expect(await db.select(db.detectedCards).get(), hasLength(2));
   });
 
-  test('a fresh install lands directly on schema 5, with every index',
+  test('a fresh install lands directly on schema 6, with every index',
       () async {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 5);
+    expect(db.schemaVersion, 6);
     expect(await db.select(db.cards).get(), isEmpty);
     expect(await db.select(db.transactions).get(), isEmpty);
     expect(await db.select(db.detectedCards).get(), isEmpty);
