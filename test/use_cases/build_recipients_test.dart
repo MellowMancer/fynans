@@ -113,4 +113,12 @@ void main() {
     expect(names,
         {'john@okhdfc': 'John', 'JOHN BLOKE': 'John', 'Cafe': 'Cafe'});
   });
+
+  test('payeeNamesByAlias maps stored spellings and names to the name', () {
+    final names = payeeNamesByAlias(PayeeDirectory(
+      payees: [Payee(id: 'p1', name: 'John', createdAt: jan)],
+      aliases: const [PayeeAlias(alias: 'john@okhdfc', payeeId: 'p1')],
+    ));
+    expect(names, {'john': 'John', 'john@okhdfc': 'John'});
+  });
 }

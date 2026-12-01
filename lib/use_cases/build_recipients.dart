@@ -15,6 +15,24 @@ String recipientKey(String party, Map<String, String> payeeIdByAlias) {
   return payeeIdByAlias[alias] ?? '${Recipient.implicitPrefix}$alias';
 }
 
+/// Each stored spelling mapped to its payee's id. A payee's own name counts
+/// as one of its spellings, so a transaction entered under that name joins
+/// it. A stored alias wins over a name.
+Map<String, String> payeeIdsByAlias(PayeeDirectory directory) => {
+      for (final p in directory.payees) normaliseParty(p.name): p.id,
+      for (final a in directory.aliases) a.alias: a.payeeId,
+    };
+
+/// Each stored spelling mapped to its payee's name.
+Map<String, String> payeeNamesByAlias(PayeeDirectory directory) {
+  final names = {for (final p in directory.payees) p.id: p.name};
+  return {
+    for (final MapEntry(key: alias, value: id)
+        in payeeIdsByAlias(directory).entries)
+      if (names[id] case final name?) alias: name,
+  };
+}
+
 /// Every recipient in [transactions], with the user's decisions in
 /// [directory] applied: merged spellings are one recipient, and a chosen
 /// name, type and pin win. A stored payee is listed even with no
@@ -23,12 +41,7 @@ List<Recipient> buildRecipients({
   required List<Transaction> transactions,
   required PayeeDirectory directory,
 }) {
-  final payeeIdByAlias = {
-    // A payee's own name counts as one of its spellings, so a transaction
-    // entered under that name joins it. A stored alias wins over a name.
-    for (final p in directory.payees) normaliseParty(p.name): p.id,
-    for (final a in directory.aliases) a.alias: a.payeeId,
-  };
+  final payeeIdByAlias = payeeIdsByAlias(directory);
   final payeesById = {for (final p in directory.payees) p.id: p};
   final aliasesByPayee = <String, Set<String>>{};
   for (final a in directory.aliases) {

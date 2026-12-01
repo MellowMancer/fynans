@@ -52,6 +52,7 @@ Developer Mode settings.
 Uses `flutter_bloc`:
 - **`TransactionCubit`** — Fetches transactions for the selected month using `HiveService.listenToTransactionsForMonth()` (stream-based, reacts to Hive box changes). Emits `MonthlySummary`.
 - **`AdvancedViewBloc`** — Handles filtering, hierarchical grouping of transactions into `HierarchyNode` trees. Grouping is done client-side after fetching. Events: `DataFetched`, `MonthChanged`, `HierarchyChanged`, `GroupFilterChanged`, `TagFilterChanged`, `PartyFilterChanged`. It also watches the `PayeeRepository` directory, so the Party level groups a recipient's spellings under its name (`recipientNameByParty`).
+- **`RecipientNamesCubit`** — provided at the root; maps each stored spelling to its recipient's name, so `TransactionListItem` shows the name (the details keep the party text). The lookup is nullable: without the cubit, a card shows the party text.
 
 ### Data Layer (`lib/services/hive_service.dart`)
 `HiveService` is the sole data access layer over the Hive `'transactions'` box. All filtering (by month, group, tag, party) happens in Dart since Hive has no query engine. Key methods: `saveTransaction`, `deleteTransaction`, `listenToTransactionsForMonth` (stream), `fetchTransactionsForMonth` (future), `getAdvancedViews`, `getAnalyticsForMonth`.

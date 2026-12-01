@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
+import 'package:fynans/adapters/blocs/recipients/recipient_names_cubit.dart';
 import 'package:fynans/adapters/blocs/developer_mode/developer_mode_cubit.dart';
 import 'package:fynans/entities/transaction.dart';
 import 'package:fynans/ui/theme/app_colors.dart';
@@ -140,8 +141,15 @@ class _TransactionListItemState extends State<TransactionListItem> {
 
   Transaction get _txn => widget.transaction;
 
-  String get _title {
-    if (_txn.party.trim().isNotEmpty) return _txn.party;
+  /// The recipient's name, or the party text when the user has not named or
+  /// merged that spelling. The details keep the party text.
+  String _title(BuildContext context) {
+    final party = _txn.party;
+    if (party.trim().isNotEmpty) {
+      // Nullable, so that a card without the cubit above it shows the text.
+      return context.select<RecipientNamesCubit?, String>(
+          (names) => names?.nameFor(party) ?? party);
+    }
     if (_txn.tags.isNotEmpty) return Fmt.capitalizeAll(_txn.tags);
     return 'Untagged';
   }
@@ -178,7 +186,7 @@ class _TransactionListItemState extends State<TransactionListItem> {
             children: [
               Flexible(
                 child: Text(
-                  _title,
+                  _title(context),
                   style: type.small
                       .copyWith(color: ink, fontWeight: FontWeight.w700),
                   maxLines: 1,

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fynans/adapters/blocs/developer_mode/developer_mode_cubit.dart';
+import 'package:fynans/adapters/blocs/recipients/recipient_names_cubit.dart';
+import 'package:fynans/entities/payee.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fynans/entities/date_range.dart';
 import 'package:fynans/ui/widgets/date_range_selector.dart';
@@ -13,6 +15,7 @@ import 'package:fynans/ui/widgets/common/common.dart';
 import 'package:fynans/ui/widgets/transaction_list_item.dart';
 import 'package:fynans/ui/widgets/transaction_list_widgets.dart';
 
+import '../fakes/fake_payee_repository.dart';
 import '../fakes/fake_settings_repository.dart';
 import '../support/builders.dart';
 
@@ -192,6 +195,26 @@ void main() {
           .set(true);
       await tester.pumpAndSettle();
       expect(find.text('HDFCBK'), findsOneWidget);
+    });
+
+    testWidgets('the card shows the recipient name, the details the text',
+        (tester) async {
+      final payees = FakePayeeRepository();
+      await payees.merge(
+          Payee(id: 'p1', name: 'John', createdAt: DateTime(2026)),
+          aliases: {'john@okhdfc'});
+      await tester.pumpWidget(BlocProvider(
+        create: (_) => RecipientNamesCubit(payees),
+        child: _host(TransactionListItem(
+            transaction: aTransaction(party: 'john@okhdfc'))),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('John'), findsOneWidget);
+      expect(find.text('john@okhdfc'), findsNothing);
+
+      await tester.tap(find.text('John'));
+      await tester.pumpAndSettle();
+      expect(find.text('john@okhdfc'), findsOneWidget);
     });
 
     testWidgets('a manual entry shows no parsed values', (tester) async {
