@@ -16,24 +16,19 @@ import 'package:fynans/ui/widgets/common/common.dart';
 /// The size of the amount on the card.
 const _figureSize = 28.0;
 
-/// The size of the tag icon at the card's right end.
-const _iconSize = 84.0;
+/// The tag icon at the card's right end, shared with the other notched cards.
+const _iconSize = NotchedTabCard.iconSize;
+const _iconBleed = NotchedTabCard.iconBleed;
+const _iconTop = NotchedTabCard.iconTop;
 
-/// How far the tag icon runs past the card's right edge.
-const _iconBleed = 14.0;
-
-/// The tag icon's distance from the card's top edge.
-const _iconTop = 4.0;
-
-/// How far the closed card's tag icon turns counter-clockwise, in turns
-/// (1/24 of a turn is 15°).
-const _iconTiltTurns = 1 / 24;
+/// How far the closed card's tag icon turns counter-clockwise.
+const _iconTiltTurns = NotchedTabCard.iconTiltTurns;
 
 /// The height of the kind tab in the card's bottom-right notch.
-const _tabHeight = 24.0;
+const _tabHeight = AppSize.tab;
 
 /// The gap between the kind tab and the card around it.
-const _tabGap = 4.0;
+const _tabGap = NotchedTabCard.tabGap;
 
 /// How far a row slides, as a fraction of its width, before the card's right
 /// edge is fully straight and the tab's gap is closed: the swipe row's full
@@ -183,7 +178,7 @@ class _TransactionListItemState extends State<TransactionListItem> {
     final kindLabel = _txn.kind.name.toUpperCase();
     final kindStyle =
         type.label.copyWith(color: ink, fontWeight: FontWeight.w700);
-    final tabWidth = _textWidth(kindLabel, kindStyle) + 2 * AppSpacing.md;
+    final tabWidth = NotchedTabCard.tabWidthFor(kindLabel, kindStyle);
     // The width that the notch takes from the card's padded content.
     final notchReach = tabWidth + _tabGap - AppSpacing.lg + AppSpacing.sm;
 
@@ -298,57 +293,17 @@ class _TransactionListItemState extends State<TransactionListItem> {
           ),
         );
 
-    final tabContent = InkWell(
-      onTap: toggle,
-      child: SizedBox(
-        width: tabWidth,
-        height: _tabHeight,
-        child: Center(child: Text(kindLabel, style: kindStyle)),
-      ),
-    );
-
-    // The card and, in its notch, the tab, in the card's colours. The tab's
-    // corners on the card's outer edges are square, like the notch's. As the
-    // row is swiped open ([open] goes from 0 to 1), the right-hand corners
-    // straighten and the tab's gap closes, so the card meets the edit action
-    // in one straight edge. At no gap, the notch's curved inner corner and the
-    // tab's rounded corner share a centre, so the two fit with no seam.
-    Widget shell({required double open}) {
-      const radius = Radius.circular(AppRadius.sm);
-      final closing = 1 - open;
-      final gap = _tabGap * closing;
-      final edgeRadius = Radius.circular(AppRadius.sm * closing);
-      return Stack(
-        children: [
-          Material(
-            color: look.fill,
-            shape: _NotchedCard(
-              notch: Size(tabWidth + gap, _tabHeight + gap),
-              side: look.edge,
-              topRightRadius: edgeRadius.x,
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: cardContent,
-          ),
-          Positioned(
-            right: 0,
-            bottom: 0,
-            child: Material(
-              color: look.fill,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.only(
-                  topLeft: radius,
-                  bottomRight: edgeRadius,
-                ),
-                side: look.edge,
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: tabContent,
-            ),
-          ),
-        ],
-      );
-    }
+    // The card, with the kind in the notch's tab. [open] follows the swipe
+    // row, from 0 to 1.
+    Widget shell({required double open}) => NotchedTabCard(
+          fill: look.fill,
+          edge: look.edge,
+          label: kindLabel,
+          labelStyle: kindStyle,
+          onTapTab: toggle,
+          open: open,
+          child: cardContent,
+        );
 
     // Outside a swipe row (for example on the card detail screen) there is
     // no slide to follow.
@@ -365,90 +320,6 @@ class _TransactionListItemState extends State<TransactionListItem> {
             ),
     );
   }
-
-  /// The width of [text] in [style] on one line.
-  static double _textWidth(String text, TextStyle style) {
-    final painter = TextPainter(
-      text: TextSpan(text: text, style: style),
-      maxLines: 1,
-      textDirection: TextDirection.ltr,
-    )..layout();
-    final width = painter.width;
-    painter.dispose();
-    return width;
-  }
-}
-
-/// A rounded rectangle with a notch cut from its bottom-right corner. The
-/// notch's inner corner curves inward, so the card flows around the tab that
-/// sits in the notch. Where the notch meets the outer edges, the corners are
-/// square, so the notch reads as a clean cut through the edge.
-class _NotchedCard extends ShapeBorder {
-  const _NotchedCard({
-    required this.notch,
-    this.side = BorderSide.none,
-    this.topRightRadius = _radius,
-  });
-
-  /// The notch's width and height, measured from the card's corner.
-  final Size notch;
-
-  /// The outline. None for a filled card.
-  final BorderSide side;
-
-  /// The radius of the top-right corner. It shrinks to 0 while the row is
-  /// swiped open.
-  final double topRightRadius;
-
-  /// The radius of every corner, outer and inner.
-  static const _radius = AppRadius.sm;
-
-  @override
-  EdgeInsetsGeometry get dimensions => EdgeInsets.all(side.width);
-
-  Path _path(Rect rect) {
-    const r = Radius.circular(_radius);
-    final l = rect.left, t = rect.top, rt = rect.right, b = rect.bottom;
-    final nx = rt - notch.width;
-    final ny = b - notch.height;
-    final tr = topRightRadius;
-    return Path()
-      ..moveTo(l + _radius, t)
-      ..lineTo(rt - tr, t)
-      ..arcToPoint(Offset(rt, t + tr), radius: Radius.circular(tr))
-      // Square where the notch meets the right edge.
-      ..lineTo(rt, ny)
-      ..lineTo(nx + _radius, ny)
-      // The inner corner turns the other way, so the curve fills the corner.
-      ..arcToPoint(Offset(nx, ny + _radius), radius: r, clockwise: false)
-      // Square where the notch meets the bottom edge.
-      ..lineTo(nx, b)
-      ..lineTo(l + _radius, b)
-      ..arcToPoint(Offset(l, b - _radius), radius: r)
-      ..lineTo(l, t + _radius)
-      ..arcToPoint(Offset(l + _radius, t), radius: r)
-      ..close();
-  }
-
-  @override
-  Path getOuterPath(Rect rect, {TextDirection? textDirection}) => _path(rect);
-
-  @override
-  Path getInnerPath(Rect rect, {TextDirection? textDirection}) =>
-      _path(rect.deflate(side.width));
-
-  @override
-  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {
-    if (side.style == BorderStyle.none || side.width == 0) return;
-    // The stroke sits inside the edge, as a RoundedRectangleBorder's does.
-    canvas.drawPath(_path(rect.deflate(side.width / 2)), side.toPaint());
-  }
-
-  @override
-  ShapeBorder scale(double t) => _NotchedCard(
-      notch: notch * t,
-      side: side.scale(t),
-      topRightRadius: topRightRadius * t);
 }
 
 /// A "DETAILS" label, then label and value rows split by hairlines, then the
