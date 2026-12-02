@@ -141,10 +141,15 @@ class TransactionListItem extends StatefulWidget {
     super.key,
     required this.transaction,
     this.margin,
+    this.canOpenRecipient = true,
   });
 
   final Transaction transaction;
   final EdgeInsetsGeometry? margin;
+
+  /// Whether the party's sheet offers to open its recipient. Off on the
+  /// recipient's own page.
+  final bool canOpenRecipient;
 
   @override
   State<TransactionListItem> createState() => _TransactionListItemState();
@@ -282,7 +287,11 @@ class _TransactionListItemState extends State<TransactionListItem> {
                           ? Padding(
                               padding: const EdgeInsets.only(
                                   bottom: _tabHeight + _tabGap),
-                              child: _Details(transaction: _txn, look: look),
+                              child: _Details(
+                                transaction: _txn,
+                                look: look,
+                                canOpenRecipient: widget.canOpenRecipient,
+                              ),
                             )
                           : const SizedBox(width: double.infinity),
                     ),
@@ -325,10 +334,15 @@ class _TransactionListItemState extends State<TransactionListItem> {
 /// A "DETAILS" label, then label and value rows split by hairlines, then the
 /// original SMS.
 class _Details extends StatelessWidget {
-  const _Details({required this.transaction, required this.look});
+  const _Details({
+    required this.transaction,
+    required this.look,
+    required this.canOpenRecipient,
+  });
 
   final Transaction transaction;
   final _Look look;
+  final bool canOpenRecipient;
 
   @override
   Widget build(BuildContext context) {
@@ -338,9 +352,13 @@ class _Details extends StatelessWidget {
     final note = t.note?.trim() ?? '';
     final sms = t.smsBody?.trim() ?? '';
     final showSms = context.watch<DeveloperModeCubit>().state;
+    final partyLabel = Fmt.partyLabel(isInflow: t.isInflow);
+    // Only where the recipients can be read: the app, not every test.
+    final canMatch =
+        party.isNotEmpty && context.read<PayeeRepository?>() != null;
     final rows = <(String, String)>[
       ('Date', Fmt.fullDateTime(t.date)),
-      if (party.isNotEmpty) (Fmt.partyLabel(isInflow: t.isInflow), party),
+      if (party.isNotEmpty) (partyLabel, party),
       if (t.tags.isNotEmpty) ('Tags', Fmt.capitalizeAll(t.tags)),
       if (t.group.isNotEmpty) ('Group', Fmt.capitalizeAll(t.group)),
       ('Source', t.isAutoImported ? 'From SMS' : 'Added manually'),
@@ -353,6 +371,12 @@ class _Details extends StatelessWidget {
       if (note.isNotEmpty) ('Note', note),
     ];
     final label = type.label.copyWith(color: look.muted);
+    Text valueText(String value) => Text(
+          value,
+          textAlign: TextAlign.right,
+          style:
+              type.body.copyWith(color: look.ink, fontWeight: FontWeight.w600),
+        );
     final hairline = AppHairline(
       height: AppSpacing.md,
       color: look.ink.withValues(alpha: _hairlineAlpha),
@@ -376,27 +400,27 @@ class _Details extends StatelessWidget {
                       style: type.small.copyWith(color: look.muted)),
                 ),
                 Expanded(
-                  child: Text(
-                    value,
-                    textAlign: TextAlign.right,
-                    style: type.body.copyWith(
-                        color: look.ink, fontWeight: FontWeight.w600),
-                  ),
+                  // The party is a link to its recipient.
+                  child: canMatch && name == partyLabel
+                      ? InkWell(
+                          onTap: () => showPartySheet(context, party,
+                              canOpen: canOpenRecipient),
+                          borderRadius: AppRadius.smAll,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              Flexible(child: valueText(value)),
+                              Icon(Icons.chevron_right,
+                                  size: AppIconSize.md, color: look.muted),
+                            ],
+                          ),
+                        )
+                      : valueText(value),
                 ),
               ],
             ),
             hairline,
           ],
-          // Only where the recipients can be read: the app, not every test.
-          if (party.isNotEmpty && context.read<PayeeRepository?>() != null)
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                style: TextButton.styleFrom(foregroundColor: look.ink),
-                onPressed: () => showSameAsSheet(context, party),
-                child: const Text('Same as…'),
-              ),
-            ),
           // Only auto-imported records carry the SMS they were parsed from,
           // and only developer mode shows it.
           if (showSms && t.isAutoImported && sms.isNotEmpty) ...[
