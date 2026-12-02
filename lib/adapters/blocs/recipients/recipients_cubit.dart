@@ -91,21 +91,14 @@ class RecipientsCubit extends Cubit<RecipientsState> {
     ));
   }
 
-  Future<void> rename(Recipient r, String name) => _actions.rename(r, name);
-
-  Future<void> setType(Recipient r, RecipientType? type) =>
-      _actions.setType(r, type);
+  Future<void> edit(Recipient r, RecipientEdit edit) =>
+      _actions.edit(r, edit);
 
   Future<void> setPinned(Recipient r, bool pinned) =>
       _actions.setPinned(r, pinned);
 
   Future<void> merge(Recipient keep, List<Recipient> others, {String? name}) =>
       _actions.merge(keep, others, name: name);
-
-  Future<void> addSpelling(Recipient r, String spelling) =>
-      _actions.addSpelling(r, spelling);
-
-  Future<void> splitOff(String alias) => _actions.splitOff(alias);
 
   Future<void> dismissSuggestion(MergeSuggestion s) =>
       _actions.dismissSuggestion(s.a, s.b);

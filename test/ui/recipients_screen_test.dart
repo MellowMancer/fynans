@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fynans/entities/payee.dart';
 import 'package:fynans/ports/payee_repository.dart';
 import 'package:fynans/ports/transaction_repository.dart';
 import 'package:fynans/ui/screens/recipients_screen.dart';
@@ -40,8 +41,14 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  group('rename dialog', () {
-    Future<void> openRename(WidgetTester tester) async {
+  group('edit sheet', () {
+    late FakePayeeRepository payees;
+
+    Future<void> openEdit(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1200, 4000);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      payees = FakePayeeRepository();
       final transactions = FakeTransactionRepository();
       await transactions.saveTransaction(aTransaction(party: 'Ravi Kumar'));
       await transactions
@@ -49,8 +56,7 @@ void main() {
       await tester.pumpWidget(MultiRepositoryProvider(
         providers: [
           RepositoryProvider<TransactionRepository>.value(value: transactions),
-          RepositoryProvider<PayeeRepository>.value(
-              value: FakePayeeRepository()),
+          RepositoryProvider<PayeeRepository>.value(value: payees),
         ],
         child: MaterialApp(
             theme: AppTheme.light(), home: const RecipientsScreen()),
@@ -58,25 +64,86 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Ravi Kumar'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Rename'));
+      await tester.tap(find.text('EDIT'));
       await tester.pumpAndSettle();
     }
 
-    testWidgets('Cancel closes it without an error', (tester) async {
-      await openRename(tester);
+    testWidgets('the card shows the type, name and spellings',
+        (tester) async {
+      await openEdit(tester);
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-      expect(find.byType(AlertDialog), findsNothing);
+
+      // Three texts: the label's halo, fill and outline.
+      expect(find.text('PERSON'), findsNWidgets(3));
+      // The card's name, and the party on each transaction below it.
+      expect(find.text('Ravi Kumar'), findsNWidgets(3));
+      expect(find.text('ravi kumar'), findsOneWidget);
     });
 
-    testWidgets('Save renames the recipient', (tester) async {
-      await openRename(tester);
-      await tester.enterText(find.byType(TextField), 'Ravi');
+    testWidgets('card spellings end in an ellipsis; the sheet shows them whole',
+        (tester) async {
+      await openEdit(tester);
+      // The sheet's row, the last one built.
+      final inSheet = tester.widget<Text>(find.text('ravi kumar').last);
+      expect(inSheet.maxLines, isNull);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      final onCard = tester.widget<Text>(find.text('ravi kumar'));
+      expect(onCard.maxLines, 1);
+      expect(onCard.overflow, TextOverflow.ellipsis);
+    });
+
+    testWidgets('Cancel closes it without an error or a change',
+        (tester) async {
+      await openEdit(tester);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Edit recipient'), findsNothing);
+      expect(payees.directory.payees, isEmpty);
+    });
+
+    testWidgets('Save is off until something changes', (tester) async {
+      await openEdit(tester);
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
+      expect(find.text('Edit recipient'), findsOneWidget,
+          reason: 'nothing changed, so Save takes no taps');
+
+      // The same name again is not a change.
+      await tester.enterText(find.byType(TextField).first, 'Ravi Kumar');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit recipient'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField).first, 'Ravi');
+      // A frame, so that Save rebuilds as on.
+      await tester.pump();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit recipient'), findsNothing);
+      expect(payees.directory.payees.single.name, 'Ravi');
+    });
+
+    testWidgets('Save applies the name and the type together',
+        (tester) async {
+      await openEdit(tester);
+      await tester.enterText(find.byType(TextField).first, 'Ravi');
+      await tester.tap(find.text('Merchant'));
+      // A frame, so that Save rebuilds as on.
+      await tester.pump();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
       expect(tester.takeException(), isNull);
-      expect(find.text('Ravi'), findsOneWidget);
+      final payee = payees.directory.payees.single;
+      expect(payee.name, 'Ravi');
+      expect(payee.type, RecipientType.merchant);
+      // Three texts: the label's halo, fill and outline.
+      expect(find.text('MERCHANT'), findsNWidgets(3));
     });
   });
 
@@ -137,8 +204,8 @@ void main() {
 
     expect(find.text('Ravi Kumar'), findsOneWidget);
     expect(find.text('Corner Cafe'), findsOneWidget);
-    expect(find.byIcon(Icons.person_outline), findsOneWidget);
-    expect(find.byIcon(Icons.storefront_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.person), findsOneWidget);
+    expect(find.byIcon(Icons.storefront), findsOneWidget);
 
     await tester.tap(find.text('People'));
     await tester.pumpAndSettle();

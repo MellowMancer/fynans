@@ -5,6 +5,28 @@ import 'package:fynans/use_cases/new_uuid.dart';
 import 'package:fynans/use_cases/normalise_party.dart';
 import 'package:fynans/use_cases/suggest_merges.dart';
 
+/// The changes from the edit sheet.
+class RecipientEdit {
+  const RecipientEdit({
+    required this.name,
+    this.type,
+    this.added = const {},
+    this.removed = const {},
+  });
+
+  /// The new name. A blank name keeps the old one.
+  final String name;
+
+  /// The type that the user chose, or null to keep the type as it is.
+  final RecipientType? type;
+
+  /// Spellings to add, as typed.
+  final Set<String> added;
+
+  /// Stored spellings to split off into recipients of their own.
+  final Set<String> removed;
+}
+
 /// What the user can do to recipients. A recipient that was never touched
 /// has no stored payee; the first action stores it, with its spellings.
 class RecipientActions {
@@ -14,18 +36,21 @@ class RecipientActions {
   final PayeeRepository _payees;
   final DateTime Function() _now;
 
-  Future<void> rename(Recipient recipient, String name) async {
-    final trimmed = name.trim();
-    if (trimmed.isEmpty) return;
-    await _payees.save((await _stored(recipient)).copyWith(name: trimmed));
-  }
-
-  /// Sets the recipient's type. Null hands the choice back to the app.
-  Future<void> setType(Recipient recipient, RecipientType? type) async {
-    final payee = await _stored(recipient);
-    await _payees.save(type == null
-        ? payee.copyWith(autoType: true)
-        : payee.copyWith(type: type));
+  /// Applies the edit sheet's changes together. The stored payee is read
+  /// once, so that a recipient that was never stored gets one row, not one
+  /// per change.
+  Future<void> edit(Recipient recipient, RecipientEdit edit) async {
+    var payee = await _stored(recipient);
+    final name = edit.name.trim();
+    if (name.isNotEmpty) payee = payee.copyWith(name: name);
+    final type = edit.type;
+    if (type != null) payee = payee.copyWith(type: type);
+    final added = {for (final s in edit.added) normaliseParty(s)}..remove('');
+    // Saves the payee too. A spelling that another recipient has moves here.
+    await _payees.merge(payee, aliases: added);
+    for (final alias in edit.removed) {
+      await _payees.splitOff(alias);
+    }
   }
 
   Future<void> setPinned(Recipient recipient, bool pinned) async =>
@@ -52,14 +77,6 @@ class RecipientActions {
           if (r.payeeId != null && r.payeeId != target.id) r.payeeId!,
       },
     );
-  }
-
-  /// Adds [spelling] to [recipient], so that transactions with it join the
-  /// recipient. A spelling that another recipient has moves here.
-  Future<void> addSpelling(Recipient recipient, String spelling) async {
-    final alias = normaliseParty(spelling);
-    if (alias.isEmpty || recipient.aliases.contains(alias)) return;
-    await _payees.merge(await _stored(recipient), aliases: {alias});
   }
 
   /// Makes the spelling [alias] a recipient of its own again.

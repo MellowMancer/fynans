@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fynans/adapters/blocs/recipients/recipients_cubit.dart';
@@ -10,7 +12,7 @@ import 'package:fynans/ui/screens/recipient_detail_screen.dart';
 import 'package:fynans/ui/theme/app_colors.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
 import 'package:fynans/ui/theme/app_typography.dart';
-import 'package:fynans/ui/utils/formatters.dart';
+import 'package:fynans/ui/utils/recipient_icons.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
 import 'package:fynans/use_cases/sort_recipients.dart';
 import 'package:fynans/use_cases/suggest_merges.dart';
@@ -158,27 +160,18 @@ class _RecipientsViewState extends State<_RecipientsView> {
             sortRecipients(state.recipients.where(_matches).toList(), _sort);
         final frequent = shown.where((r) => r.isFrequent).toList();
         final seenOnce = shown.where((r) => !r.isFrequent).toList();
+        // No app bar: the main screen's bar names the section.
         return Scaffold(
-          appBar: AppBar(
-            title: Text(_selected.isEmpty
-                ? 'Recipients'
-                : '${_selected.length} selected'),
-            actions: [
-              if (_selected.length >= 2)
-                TextButton(
-                  onPressed: () => _merge(context, state.recipients),
-                  child: const Text('Merge'),
-                ),
-              if (_selected.isNotEmpty)
-                IconButton(
-                  icon: const Icon(Icons.close),
-                  tooltip: 'Clear selection',
-                  onPressed: () => setState(_selected.clear),
-                ),
-            ],
-          ),
           body: Column(
             children: [
+              if (_selected.isNotEmpty)
+                _SelectionBar(
+                  count: _selected.length,
+                  onMerge: _selected.length >= 2
+                      ? () => _merge(context, state.recipients)
+                      : null,
+                  onClear: () => setState(_selected.clear),
+                ),
               Expanded(
                 child: state.loading
                     ? const AppLoading()
@@ -247,6 +240,50 @@ class _RecipientsViewState extends State<_RecipientsView> {
   }
 }
 
+/// The recipients chosen for a merge, with Merge and Clear. It sits above
+/// the list while a selection is open.
+class _SelectionBar extends StatelessWidget {
+  const _SelectionBar({
+    required this.count,
+    required this.onMerge,
+    required this.onClear,
+  });
+
+  final int count;
+
+  /// Null until two recipients are chosen.
+  final VoidCallback? onMerge;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surfaceMuted,
+        border: Border(bottom: BorderSide(color: colors.border)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text('$count selected', style: context.type.bodyStrong),
+            ),
+            if (onMerge != null)
+              TextButton(onPressed: onMerge, child: const Text('Merge')),
+            IconButton(
+              icon: const Icon(Icons.close),
+              tooltip: 'Clear selection',
+              onPressed: onClear,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// The search field, pinned below the list. It stays above the keyboard,
 /// because the scaffold lifts its body.
 class _SearchBar extends StatelessWidget {
@@ -282,13 +319,11 @@ class _SearchBar extends StatelessWidget {
   }
 }
 
+/// A recipient in the form of a transaction card: the name and the number of
+/// transactions on the left, the type's icon cut off by the right edge, and
+/// the type in the tab in the bottom-right notch. A recipient chosen for a
+/// merge turns mango, with a check for its icon.
 class _RecipientTile extends StatelessWidget {
-  static IconData _iconOf(RecipientType type) => switch (type) {
-        RecipientType.person => Icons.person_outline,
-        RecipientType.merchant => Icons.storefront_outlined,
-        RecipientType.unsorted => Icons.help_outline,
-      };
-
   const _RecipientTile({
     required this.recipient,
     required this.selected,
@@ -301,24 +336,101 @@ class _RecipientTile extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onLongPress;
 
+  /// The icon is a transaction card's tag icon: the right edge cuts it off,
+  /// and the tab overlaps it.
+  static const _iconSize = NotchedTabCard.iconSize;
+  static const _iconBleed = NotchedTabCard.iconBleed;
+
+  /// The icon rises past the top edge too: the row is shorter than a
+  /// transaction card, and this keeps the icon's body clear of the tab.
+  static const _iconTop = -(AppSpacing.lg + AppSpacing.xxs);
+
+  /// The opacity of the transaction count, a step below the name.
+  static const _mutedAlpha = 0.8;
+
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final type = context.type;
     final r = recipient;
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      selected: selected,
-      leading: Icon(selected ? Icons.check_circle : _iconOf(r.type)),
-      trailing: r.pinned
-          ? Icon(Icons.push_pin, size: 16, color: context.colors.inkMuted)
-          : null,
-      title: Text(r.name, style: context.type.bodyStrong),
-      subtitle: Text(
-        '${r.count} transactions · spent ${Fmt.money(r.spent)}'
-        ' · received ${Fmt.money(r.received)}',
-        style: context.type.small,
+    // An outgoing transaction card's colours, as on the recipient's page.
+    final fill = selected ? colors.highlight : colors.outflowFill;
+    final ink = selected ? colors.onFill : colors.onOutflow;
+    final count = r.count == 1 ? '1 transaction' : '${r.count} transactions';
+
+    return Padding(
+      padding: AppSpacing.rowGapInsets,
+      child: NotchedTabCard(
+        fill: fill,
+        edge: selected ? BorderSide.none : BorderSide(color: colors.highlight),
+        label: r.type.name.toUpperCase(),
+        labelStyle:
+            type.label.copyWith(color: ink, fontWeight: FontWeight.w700),
+        onTapTab: onTap,
+        child: InkWell(
+          onTap: onTap,
+          onLongPress: onLongPress,
+          child: Stack(
+            children: [
+              Positioned(
+                top: _iconTop,
+                right: -_iconBleed,
+                // The type icon tilts, as a transaction card's tag icon; the
+                // check for a selected row stays upright.
+                child: Transform.rotate(
+                  angle: selected
+                      ? 0
+                      : -NotchedTabCard.iconTiltTurns * 2 * math.pi,
+                  child: Icon(
+                    selected ? Icons.check_circle : recipientTypeIcon(r.type),
+                    size: _iconSize,
+                    color: selected ? ink : colors.outflowIcon,
+                  ),
+                ),
+              ),
+              Padding(
+                // Clear of the icon on the right.
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                  _iconSize - _iconBleed + AppSpacing.sm,
+                  AppSpacing.lg,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            r.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: type.h3.copyWith(
+                                color: ink, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                        if (r.pinned) ...[
+                          AppSpacing.hGapXs,
+                          Icon(Icons.push_pin,
+                              size: AppIconSize.sm, color: ink),
+                        ],
+                      ],
+                    ),
+                    AppSpacing.gapXxs,
+                    Text(
+                      count,
+                      style: type.small.copyWith(
+                          color: ink.withValues(alpha: _mutedAlpha)),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
-      onTap: onTap,
-      onLongPress: onLongPress,
     );
   }
 }
