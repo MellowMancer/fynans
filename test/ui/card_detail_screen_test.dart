@@ -208,4 +208,15 @@ void main() {
         CardStatus.active);
     expect(find.byTooltip('Remove card'), findsOneWidget);
   });
+
+  testWidgets('the card wears its type in block letters, with the issuer under it',
+      (tester) async {
+    await pumpScreen(tester);
+
+    // Three texts: the label's halo, fill and outline.
+    expect(find.text('CREDIT'), findsNWidgets(3));
+    expect(find.text('Credit'), findsNothing);
+    // The issuer shows once, on the card, not in the app bar too.
+    expect(find.text(card.issuer), findsOneWidget);
+  });
 }

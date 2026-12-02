@@ -10,10 +10,23 @@ import 'package:fynans/ui/widgets/common/common.dart';
 /// the detail screen share this. A debit card has no limit, so it shows its
 /// spending this month instead of the limit figures.
 class CardTile extends StatelessWidget {
-  const CardTile({super.key, required this.summary, this.onTap});
+  const CardTile({
+    super.key,
+    required this.summary,
+    this.onTap,
+    this.topInset = 0,
+    this.showType = true,
+  });
 
   final CardSummary summary;
   final VoidCallback? onTap;
+
+  /// Extra space above the content, for a [HeroLabel] over the top edge.
+  final double topInset;
+
+  /// Whether the Credit or Debit pill shows. Off when a [HeroLabel] already
+  /// names the type.
+  final bool showType;
 
   /// success → accent → danger as utilization climbs. No `warning`/amber
   /// token exists in [AppColors], so this three-tone ramp is the palette.
@@ -31,15 +44,19 @@ class CardTile extends StatelessWidget {
 
     return AppCard(
       onTap: onTap,
+      padding: AppSpacing.cardInsets
+          .copyWith(top: AppSpacing.cardInsets.top + topInset),
       label: card.issuer,
       title: card.nickname == null
           ? '•••• ${card.last4}'
           : '${card.nickname} · •••• ${card.last4}',
-      trailing: AppPill(
-        isCredit ? 'Credit' : 'Debit',
-        tone: AppPillTone.muted,
-        dense: true,
-      ),
+      trailing: showType
+          ? AppPill(
+              isCredit ? 'Credit' : 'Debit',
+              tone: AppPillTone.muted,
+              dense: true,
+            )
+          : null,
       // A Builder, so that the figures take the card's colours.
       child: Builder(
         builder: (context) =>
