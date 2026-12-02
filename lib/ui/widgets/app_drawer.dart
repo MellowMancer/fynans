@@ -4,14 +4,13 @@ import 'package:fynans/adapters/blocs/developer_mode/developer_mode_cubit.dart';
 import 'package:fynans/adapters/blocs/font/font_cubit.dart';
 import 'package:fynans/adapters/blocs/theme/theme_cubit.dart';
 import 'package:fynans/entities/font_preference.dart';
-import 'package:fynans/ui/screens/cards_screen.dart';
-import 'package:fynans/ui/screens/recipients_screen.dart';
 import 'package:fynans/entities/theme_preference.dart';
 import 'package:fynans/ui/theme/app_colors.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
 import 'package:fynans/ui/theme/app_typography.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
 
+/// The menu: settings only. The app's sections are in the bottom bar.
 class AppDrawer extends StatelessWidget {
   const AppDrawer({super.key});
 
@@ -51,32 +50,6 @@ class AppDrawer extends StatelessWidget {
                   const Divider(),
                   const _DeveloperModeToggle(),
                   const Divider(),
-                  _DrawerItem(
-                    icon: Icons.credit_card_outlined,
-                    label: 'Cards',
-                    onTap: () {
-                      Navigator.pop(context);
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const CardsScreen(),
-                        ),
-                      );
-                    },
-                  ),
-                  _DrawerItem(
-                    icon: Icons.people_outline,
-                    label: 'Recipients',
-                    onTap: () {
-                      Navigator.pop(context);
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const RecipientsScreen(),
-                        ),
-                      );
-                    },
-                  ),
                   _DrawerItem(
                     icon: Icons.tune,
                     label: 'Settings',
@@ -232,7 +205,7 @@ class _DrawerItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      leading: Icon(icon, size: 20, color: context.colors.inkMuted),
+      leading: Icon(icon, size: AppIconSize.lg, color: context.colors.inkMuted),
       title: Text(label, style: context.type.bodyStrong),
       onTap: onTap,
       contentPadding: const EdgeInsets.symmetric(

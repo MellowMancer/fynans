@@ -86,7 +86,6 @@ class _CardsView extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       // Opened from the drawer, so it has its own bar and back button.
-      appBar: AppBar(title: const Text('Cards')),
       floatingActionButton: FloatingActionButton(
         // No hero: a shared tag clashes with another screen's button.
         heroTag: null,

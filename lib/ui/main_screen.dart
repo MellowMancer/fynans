@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fynans/ui/widgets/app_drawer.dart';
 import 'package:fynans/ui/screens/analytics_screen.dart';
+import 'package:fynans/ui/screens/cards_screen.dart';
+import 'package:fynans/ui/screens/recipients_screen.dart';
 import 'package:fynans/ui/screens/transactions_list_screen.dart';
 import 'package:fynans/adapters/blocs/transaction/transaction_cubit.dart';
 import 'package:fynans/adapters/blocs/advanced_view/advanced_view_bloc.dart';
@@ -12,7 +14,7 @@ import 'package:fynans/ui/theme/app_spacing.dart';
 import 'package:fynans/ui/theme/app_typography.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
 
-/// A destination in the bottom navigation bar.
+/// A section of the main screen, in the bottom bar.
 class _Destination {
   const _Destination({
     required this.eyebrow,
@@ -54,7 +56,25 @@ class _MainScreenState extends State<MainScreen> {
       activeIcon: Icons.donut_small,
       label: 'ANALYTICS',
     ),
+    _Destination(
+      eyebrow: 'Plastic',
+      title: 'Cards',
+      icon: Icons.credit_card_outlined,
+      activeIcon: Icons.credit_card,
+      label: 'CARDS',
+    ),
+    _Destination(
+      eyebrow: "Who's who",
+      title: 'Recipients',
+      icon: Icons.people_outline,
+      activeIcon: Icons.people,
+      label: 'RECIPIENTS',
+    ),
   ];
+
+  /// The tabs opened so far. A tab is built on its first visit, so that
+  /// Cards and Recipients do not load at start.
+  final _visited = <int>{0};
 
   late final List<Widget> _pages;
 
@@ -79,10 +99,15 @@ class _MainScreenState extends State<MainScreen> {
         child: const TransactionsListScreen(),
       ),
       const AnalyticsScreen(),
+      const CardsScreen(),
+      const RecipientsScreen(),
     ];
   }
 
-  void _onItemTapped(int index) => setState(() => _selectedIndex = index);
+  void _select(int index) => setState(() {
+        _selectedIndex = index;
+        _visited.add(index);
+      });
 
   @override
   Widget build(BuildContext context) {
@@ -113,14 +138,20 @@ class _MainScreenState extends State<MainScreen> {
         ],
       ),
       endDrawer: const AppDrawer(),
-      body: IndexedStack(index: _selectedIndex, children: _pages),
+      body: IndexedStack(
+        index: _selectedIndex,
+        children: [
+          for (final (i, page) in _pages.indexed)
+            _visited.contains(i) ? page : const SizedBox.shrink(),
+        ],
+      ),
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(
           border: Border(top: BorderSide(color: context.colors.border)),
         ),
         child: BottomNavigationBar(
           currentIndex: _selectedIndex,
-          onTap: _onItemTapped,
+          onTap: _select,
           items: [
             for (final d in _destinations)
               BottomNavigationBarItem(
