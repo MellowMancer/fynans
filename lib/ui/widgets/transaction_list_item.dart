@@ -70,7 +70,10 @@ enum _Flow {
   outgoing('−'),
 
   /// Money moved between the user's own accounts: an outline, no fill.
-  moved('↔ ');
+  moved('↔ '),
+
+  /// A card bill paid: as [moved], in greyer ink and outline.
+  repaid('↔ ');
 
   const _Flow(this.sign);
 
@@ -80,12 +83,19 @@ enum _Flow {
   static _Flow of(TransactionKind kind) => switch (kind) {
         TransactionKind.income || TransactionKind.refund => incoming,
         TransactionKind.expense || TransactionKind.debt => outgoing,
-        TransactionKind.transfer || TransactionKind.repayment => moved,
+        TransactionKind.transfer => moved,
+        TransactionKind.repayment => repaid,
       };
 }
 
 /// The colours of one card form.
-typedef _Look = ({Color fill, Color ink, Color muted, BorderSide edge});
+typedef _Look = ({
+  Color fill,
+  Color ink,
+  Color muted,
+  Color icon,
+  BorderSide edge,
+});
 
 _Look _lookOf(BuildContext context, _Flow flow) {
   final colors = context.colors;
@@ -94,6 +104,7 @@ _Look _lookOf(BuildContext context, _Flow flow) {
         fill: colors.highlight,
         ink: colors.onFill,
         muted: colors.onFillMuted,
+        icon: colors.onFill,
         edge: BorderSide.none,
       ),
     // Paper grey on light, near-black on dark, with a thin mango outline,
@@ -102,18 +113,24 @@ _Look _lookOf(BuildContext context, _Flow flow) {
         fill: colors.outflowFill,
         ink: colors.onOutflow,
         muted: colors.onOutflow,
+        icon: colors.outflowIcon,
         edge: BorderSide(color: colors.highlight),
       ),
-    // Slightly grey and opaque, so that the swipe actions do not show
-    // through the card.
-    _Flow.moved => (
-        fill: colors.quietFill,
-        ink: colors.ink,
-        muted: colors.inkSecondary,
-        edge: BorderSide(color: colors.ink, width: _outlineWidth),
-      ),
+    // A repayment is a step greyer than a transfer.
+    _Flow.moved => _moved(colors, colors.ink),
+    _Flow.repaid => _moved(colors, colors.inkSecondary),
   };
 }
+
+/// A money-moved card in [ink]: its text, icon and outline. The fill is
+/// slightly grey and opaque, so that the swipe actions do not show through.
+_Look _moved(AppColors colors, Color ink) => (
+      fill: colors.quietFill,
+      ink: ink,
+      muted: colors.inkSecondary,
+      icon: ink,
+      edge: BorderSide(color: ink, width: _outlineWidth),
+    );
 
 /// The fill of the transaction card for [kind], so that a neighbour, such as
 /// the swipe row's edit action, can stand out from it.
@@ -251,7 +268,7 @@ class _TransactionListItemState extends State<TransactionListItem> {
                     curve: Curves.fastOutSlowIn,
                     turns: _isExpanded ? 0 : -_iconTiltTurns,
                     child: Icon(TagHelper.getIconForTag(tag),
-                        size: _iconSize, color: ink),
+                        size: _iconSize, color: look.icon),
                   ),
                 ),
               Padding(

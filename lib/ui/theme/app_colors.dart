@@ -13,6 +13,8 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.quietFill,
     required this.outflowFill,
     required this.onOutflow,
+    required this.outflowIcon,
+    required this.heroLine,
     required this.onFill,
     required this.onFillMuted,
     required this.border,
@@ -57,8 +59,17 @@ class AppColors extends ThemeExtension<AppColors> {
   /// A money-out transaction card: paper grey on light, near-black on dark.
   final Color outflowFill;
 
-  /// The text on [outflowFill]: ink on light, mango on dark.
+  /// The text on [outflowFill]: ink on light, off-white on dark.
   final Color onOutflow;
+
+  /// The large icon on [outflowFill]: ink on light, mango on dark, where the
+  /// text is off-white.
+  final Color outflowIcon;
+
+  /// The outline of a hero label's letters, and of its icon on light: ink on
+  /// light, where a thin mango line fades into the page, and off-white on
+  /// dark, where the icon is [highlight].
+  final Color heroLine;
 
   /// The strongest text on [highlight]. Also the inverted cards' fill.
   final Color onFill;
@@ -116,6 +127,8 @@ class AppColors extends ThemeExtension<AppColors> {
     quietFill: AppPalette.pageGreyDeep,
     outflowFill: AppPalette.paperGrey,
     onOutflow: AppPalette.neutral,
+    outflowIcon: AppPalette.neutral,
+    heroLine: AppPalette.neutral,
     onFill: AppPalette.neutral900,
     onFillMuted: AppPalette.neutral,
     border: AppPalette.lineGrey,
@@ -158,7 +171,10 @@ class AppColors extends ThemeExtension<AppColors> {
     highlight: AppPalette.mango,
     quietFill: AppPalette.neutral800,
     outflowFill: AppPalette.graphite,
-    onOutflow: AppPalette.mango,
+    // Off-white, the dark theme's ink; the mango stays in the edge.
+    onOutflow: AppPalette.background,
+    outflowIcon: AppPalette.mango,
+    heroLine: AppPalette.background,
     onFill: AppPalette.neutral900,
     onFillMuted: AppPalette.neutral,
     border: AppPalette.neutral600,
@@ -216,6 +232,8 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? quietFill,
     Color? outflowFill,
     Color? onOutflow,
+    Color? outflowIcon,
+    Color? heroLine,
     Color? onFill,
     Color? onFillMuted,
     Color? border,
@@ -247,6 +265,8 @@ class AppColors extends ThemeExtension<AppColors> {
       quietFill: quietFill ?? this.quietFill,
       outflowFill: outflowFill ?? this.outflowFill,
       onOutflow: onOutflow ?? this.onOutflow,
+      outflowIcon: outflowIcon ?? this.outflowIcon,
+      heroLine: heroLine ?? this.heroLine,
       onFill: onFill ?? this.onFill,
       onFillMuted: onFillMuted ?? this.onFillMuted,
       border: border ?? this.border,
@@ -284,6 +304,8 @@ class AppColors extends ThemeExtension<AppColors> {
       quietFill: mix(quietFill, other.quietFill),
       outflowFill: mix(outflowFill, other.outflowFill),
       onOutflow: mix(onOutflow, other.onOutflow),
+      outflowIcon: mix(outflowIcon, other.outflowIcon),
+      heroLine: mix(heroLine, other.heroLine),
       onFill: mix(onFill, other.onFill),
       onFillMuted: mix(onFillMuted, other.onFillMuted),
       border: mix(border, other.border),

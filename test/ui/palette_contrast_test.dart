@@ -111,6 +111,9 @@ void main() {
             greaterThanOrEqualTo(_kAaText));
         expect(contrast(colors.onOutflow, colors.outflowFill),
             greaterThanOrEqualTo(7.0));
+        // A large icon is a graphic: AA asks 3:1 of it.
+        expect(contrast(colors.outflowIcon, colors.outflowFill),
+            greaterThanOrEqualTo(3.0));
       });
 
       test('text on the quiet card clears AA', () {
