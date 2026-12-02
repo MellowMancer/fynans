@@ -177,21 +177,28 @@ class AppCard extends StatelessWidget {
     );
   }
 
-  /// A rounded card in the page's theme: near-black with a mango edge on the
-  /// dark page, paper grey on the light one.
+  /// The fill of an ink card on this page: near-black on the dark page,
+  /// paper grey on the light one.
+  static Color inkFillOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+          ? context.colors.onFill
+          : context.colors.surface;
+
+  /// A rounded card in the page's theme, with a mango edge: near-black on
+  /// the dark page, paper grey on the light one.
   Widget _inkCard(BuildContext context) {
     final colors = context.colors;
     final brightness = Theme.of(context).brightness;
-    final onDarkPage = brightness == Brightness.dark;
+    final fill = inkFillOf(context);
     return Theme(
       data: _inkTheme(context.fonts, brightness),
       child: Builder(
         builder: (context) => _card(
           context,
-          // Near-black on the dark page; a paper card on the light one.
-          onDarkPage ? colors.onFill : colors.surface,
+          fill,
           rounded: true,
-          edge: onDarkPage ? colors.highlight : null,
+          // A mango edge on both pages: the card's only outline.
+          edge: colors.highlight,
         ),
       ),
     );
@@ -217,22 +224,20 @@ class AppCard extends StatelessWidget {
       ),
     );
 
-    // A framed card: a thin border inset from the edge. A rounded card's
-    // frame is rounded too, by the radius less the gap, so the two curves
-    // stay parallel.
+    // A square card is framed: a thin border inset from the edge. A rounded
+    // card has none, so its own edge is its only outline.
     final radius = rounded ? AppRadius.smAll : null;
-    final framed = Padding(
-      padding: const EdgeInsets.all(_frameGap),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border.all(color: context.colors.border),
-          borderRadius: rounded
-              ? BorderRadius.circular(AppRadius.sm - _frameGap)
-              : null,
-        ),
-        child: content,
-      ),
-    );
+    final framed = rounded
+        ? content
+        : Padding(
+            padding: const EdgeInsets.all(_frameGap),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border.all(color: context.colors.border),
+              ),
+              child: content,
+            ),
+          );
 
     return Container(
       margin: margin,
