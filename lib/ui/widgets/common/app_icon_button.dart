@@ -43,7 +43,7 @@ class AppIconButton extends StatelessWidget {
               color: selected ? context.colors.accent : context.colors.borderStrong,
             ),
           ),
-          child: Icon(icon, size: 18, color: foreground),
+          child: Icon(icon, size: AppIconSize.md, color: foreground),
         ),
       ),
     );

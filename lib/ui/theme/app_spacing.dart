@@ -70,6 +70,31 @@ abstract final class AppRadius {
   static const BorderRadius pillAll = BorderRadius.all(Radius.circular(pill));
 }
 
+/// Icon sizes. Icons that sit beside text take the step nearest the text.
+abstract final class AppIconSize {
+  /// Beside a mono label or a chip.
+  static const double xs = 12;
+
+  /// Beside small text, and in compact buttons.
+  static const double sm = 14;
+
+  /// The default: beside body text, in fields and icon buttons.
+  static const double md = 18;
+
+  /// Leading icons in lists and empty states.
+  static const double lg = 22;
+
+  /// The app's frame: the app bar, the bottom bar and the add buttons.
+  static const double xl = 24;
+}
+
+/// Fixed sizes of shared parts.
+abstract final class AppSize {
+  /// The height of a tab that hangs on a card's edge: the transaction card's
+  /// kind tab and the recipient card's Edit tab.
+  static const double tab = 24;
+}
+
 /// Animation durations.
 abstract final class AppDuration {
   static const Duration fast = Duration(milliseconds: 150);

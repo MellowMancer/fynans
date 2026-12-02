@@ -84,7 +84,7 @@ class _TransactionTotalsState extends State<TransactionTotals> {
                 duration: AppDuration.fast,
                 child: Icon(
                   Icons.keyboard_arrow_down_rounded,
-                  size: 20,
+                  size: AppIconSize.lg,
                   color: context.colors.inkFaint,
                 ),
               ),

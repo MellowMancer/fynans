@@ -329,7 +329,7 @@ class _HierarchyEditorDialogState extends State<_HierarchyEditorDialog> {
                             index: i,
                             child: Icon(
                               Icons.drag_indicator_rounded,
-                              size: 18,
+                              size: AppIconSize.md,
                               color: context.colors.inkFaint,
                             ),
                           ),
@@ -344,7 +344,7 @@ class _HierarchyEditorDialogState extends State<_HierarchyEditorDialog> {
                           ),
                           if (_hierarchy.length > 1)
                             IconButton(
-                              icon: const Icon(Icons.close_rounded, size: 16),
+                              icon: const Icon(Icons.close_rounded, size: AppIconSize.sm),
                               onPressed: () =>
                                   setState(() => _hierarchy.removeAt(i)),
                               tooltip: 'Remove level',

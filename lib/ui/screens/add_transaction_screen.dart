@@ -351,14 +351,14 @@ class _AddTransactionFormState extends State<_AddTransactionForm> {
                     decoration: InputDecoration(
                       prefixIcon: Icon(
                         Icons.calendar_today_outlined,
-                        size: 16,
+                        size: AppIconSize.sm,
                         color: context.colors.inkMuted,
                       ),
                       suffixIcon: Icon(
                         _fromSms
                             ? Icons.lock_outline_rounded
                             : Icons.expand_more_rounded,
-                        size: 18,
+                        size: AppIconSize.md,
                         color: context.colors.inkFaint,
                       ),
                     ),
@@ -397,7 +397,7 @@ class _AddTransactionFormState extends State<_AddTransactionForm> {
                                   children: [
                                     Icon(
                                       Icons.add_rounded,
-                                      size: 16,
+                                      size: AppIconSize.sm,
                                       color: context.colors.inkMuted,
                                     ),
                                     AppSpacing.hGapSm,

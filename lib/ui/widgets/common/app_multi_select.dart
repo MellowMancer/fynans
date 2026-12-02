@@ -94,7 +94,7 @@ class AppMultiSelectField extends StatelessWidget {
                   AppSpacing.hGapSm,
                   Icon(
                     Icons.expand_more_rounded,
-                    size: 18,
+                    size: AppIconSize.md,
                     color: context.colors.inkFaint,
                   ),
                 ],
@@ -193,11 +193,11 @@ class _MultiSelectSheetState extends State<_MultiSelectSheet> {
                     onChanged: (value) => setState(() => _query = value.trim()),
                     decoration: InputDecoration(
                       hintText: 'Search ${widget.label.toLowerCase()}',
-                      prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                      prefixIcon: const Icon(Icons.search_rounded, size: AppIconSize.md),
                       suffixIcon: _query.isEmpty
                           ? null
                           : IconButton(
-                              icon: const Icon(Icons.close_rounded, size: 16),
+                              icon: const Icon(Icons.close_rounded, size: AppIconSize.sm),
                               onPressed: () {
                                 _search.clear();
                                 setState(() => _query = '');

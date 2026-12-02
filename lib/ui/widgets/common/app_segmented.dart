@@ -89,7 +89,7 @@ class AppSegmented<T> extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   if (segment.icon != null) ...[
-                    Icon(segment.icon, size: 13, color: foreground),
+                    Icon(segment.icon, size: AppIconSize.sm, color: foreground),
                     AppSpacing.hGapXs,
                   ],
                   Text(

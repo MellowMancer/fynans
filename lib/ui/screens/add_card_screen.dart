@@ -310,7 +310,7 @@ class _SweepingSmsView extends StatelessWidget {
                 color: colors.accent.withValues(alpha: 0.08),
                 shape: BoxShape.circle,
               ),
-              child: Icon(Icons.sms_outlined, size: 22, color: colors.accent),
+              child: Icon(Icons.sms_outlined, size: AppIconSize.lg, color: colors.accent),
             ),
             AppSpacing.gapLg,
             Text(
