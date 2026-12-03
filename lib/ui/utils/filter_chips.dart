@@ -39,7 +39,7 @@ List<FilterChipSpec> describeFilter(TransactionFilter filter) {
   }
   for (final party in filter.parties) {
     chips.add(FilterChipSpec(
-      label: 'Party: ${Fmt.capitalize(party)}',
+      label: 'Person: ${Fmt.capitalize(party)}',
       icon: Icons.person_outline,
       clear: (f) => f.copyWith(parties: {...f.parties}..remove(party)),
     ));

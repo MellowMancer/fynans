@@ -4,7 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What This Is
 
-**Fynans** is a Flutter personal finance tracker app for Android. It reads bank transaction SMS messages, parses them automatically, and lets users manually add/categorize transactions. Data is stored locally with Hive. Device-local only (no cloud auth).
+**Fynans** is a Flutter personal finance tracker app for Android. It reads bank transaction SMS messages, parses them automatically, and lets users manually add/categorize transactions. Data is stored locally in an encrypted SQLite database (Drift + SQLCipher). Device-local only: no cloud sync and no `INTERNET` permission.
+
+The code follows Clean Architecture, inner to outer: `lib/entities` (plain data) → `lib/use_cases` (pure Dart rules) → `lib/ports` (repository interfaces) → `lib/adapters` (Drift, SMS, and the cubits) → `lib/ui`. Inner layers never import outer ones. Tests swap the Drift repositories for fakes in `test/fakes/`.
 
 ## Common Commands
 
@@ -25,9 +27,9 @@ flutter analyze
 flutter test
 
 # Run a single test file
-flutter test test/widget_test.dart
+flutter test test/ui/people_screen_test.dart
 
-# Regenerate Hive adapters (required after editing any @HiveType model)
+# Regenerate the Drift code (required after editing a table in app_database.dart)
 dart run build_runner build --delete-conflicting-outputs
 ```
 
@@ -37,26 +39,32 @@ The `Dockerfile` sets up a full Android + Flutter build environment (Flutter 3.3
 ## Architecture
 
 ### Entry Point (`lib/main.dart`)
-Initializes Hive and registers the `Transaction` adapter, opens the `'transactions'` box, and launches directly to `MainScreen`. No authentication — device-local storage only.
+Opens the one encrypted database (`openEncryptedDatabase`), builds one Drift repository per port, and reads the theme, font and Developer Mode settings before the first frame. `MyApp` provides the repositories and the root cubits (`ThemeCubit`, `DeveloperModeCubit`, `FontCubit`, `PersonNamesCubit`) above `MaterialApp`, so pushed screens can read them. After the first frame, `SmsIntakeService.catchUp` reads new SMS from the inbox.
 
-### Navigation Shell (`lib/main_screen.dart`)
+### Navigation Shell (`lib/ui/main_screen.dart`)
 A `BottomNavigationBar` with 3 tabs hosted in an `IndexedStack`:
-1. **Expenses** — `TransactionsListScreen` (with `TransactionCubit` + `AdvancedViewBloc` provided)
-2. **Analytics** — `AnalyticsScreen`
-3. **Cards** — `CardsScreen`
+1. **Expenses** — `TransactionsListScreen` (with `AdvancedViewBloc` provided)
+2. **Cards** — `CardsScreen`
+3. **People** — `PeopleScreen`
 
-### State Management (`lib/blocs/`)
-Uses `flutter_bloc`:
-- **`TransactionCubit`** — Fetches transactions for the selected month using `HiveService.listenToTransactionsForMonth()` (stream-based, reacts to Hive box changes). Emits `MonthlySummary`.
-- **`AdvancedViewBloc`** — Handles filtering, hierarchical grouping of transactions into `HierarchyNode` trees. Grouping is done client-side after fetching. Events: `DataFetched`, `MonthChanged`, `HierarchyChanged`, `GroupFilterChanged`, `TagFilterChanged`, `PartyFilterChanged`.
+Cards and People are built on their first visit. The tabs have no app bar
+of their own: the main app bar names the open tab. Detail screens push on top
+with a back arrow. The drawer (`AppDrawer`) holds settings only: appearance,
+font and Developer Mode. Planned: a Home tab, so the bar goes back to four tabs.
 
-### Data Layer (`lib/services/hive_service.dart`)
-`HiveService` is the sole data access layer over the Hive `'transactions'` box. All filtering (by month, group, tag, party) happens in Dart since Hive has no query engine. Key methods: `saveTransaction`, `deleteTransaction`, `listenToTransactionsForMonth` (stream), `fetchTransactionsForMonth` (future), `getAdvancedViews`, `getAnalyticsForMonth`.
+### State Management (`lib/adapters/blocs/`)
+Uses `flutter_bloc`. A cubit holds one piece of screen state and is the only thing that changes it: widgets read `state` and call its methods, and it publishes a new state with `emit`. Screens create their own cubits with `BlocProvider`; the root ones are listed under Entry Point. A bloc (`AdvancedViewBloc`) does the same, but takes event objects instead of method calls. A cubit that follows one changing query (a month, a range) keeps it in a `LatestSubscription` (`lib/adapters/blocs/latest_subscription.dart`): `switchTo` cancels the old stream before it opens the new one, drops late events from the old one, and runs `onStart` (where the loading state is emitted) after the cancel. In a widget test, a fake repository's `cancel()` resumes on the real event loop, not in fake time: after a change that refetches, call `await tester.runAsync(() => Future<void>.delayed(Duration.zero))` before `pumpAndSettle`.
 
-### SMS Pipeline (`lib/services/`)
-- **`ReadSmsService`** — Requests SMS permission, fetches the last 200 inbox messages, filters by `last_read_timestamp` stored in `SharedPreferences`.
-- **`SmsParserService`** — Stateless parser. Checks sender against a whitelist of Indian bank sender IDs (ICICI, HDFC, SBI, etc.), applies inclusion/exclusion keyword rules, then extracts `amount`, `balance`, `accountNumber`, and `merchant` via regex. Returns a `ParsedTransactionDetails`.
-- **`ParsedTransaction`** — Data class with `TransactionType` enum (debit, credit, declined, unknown).
+- **`AdvancedViewBloc`** — Drives the Expenses tab: streams the chosen range's transactions, filters them, and groups them into `HierarchyNode` trees on the client. The grouping starts empty, and an empty grouping lists the transactions flat (`FlatTransactionList`). Each snapshot also gives the charts their figures (`analyseSpending`), and the grouping drives them, in its order: the first time level (Day, Week or Month) is the bar unit (without one: by day, or by month for a range longer than a month); the first other level that is a category, or a shorter time unit (a week in a month), splits each bar; the pie splits by that category, else by the first category level, else by tag. The chart colours are a mango ramp toward the card's fill, with grey for Others and Uncategorized. Events: `DataFetched`, `RangeChanged`, `HierarchyChanged`, `FilterChanged`. It also watches the `PayeeRepository` directory, so the People level groups a person's spellings under its name (`personNameByParty`).
+- **`PersonNamesCubit`** — provided at the root; maps each stored spelling to its person's name, so `TransactionListItem` shows the name (the details keep the party text). The lookup is nullable: without the cubit, a card shows the party text. In an expanded card, the party is a link (›): it opens a sheet (`showPartySheet`, `same_as_sheet.dart`) with the party's person, **Open in People**, and **Same as another…**, which merges the party into a picked person. The link shows only when a `PayeeRepository` is provided.
+
+### Data Layer (`lib/ports/`, `lib/adapters/data/`)
+The ports are interfaces: `TransactionRepository`, `CardRepository`, `CardStatementRepository`, `DetectedCardRepository`, `PayeeRepository` and `SettingsRepository`. The Drift classes implement them over one database (`AppDatabase`, `app_database.dart`; schema version 6). `encrypted_database.dart` opens it with SQLCipher and a key kept in the Android Keystore (`KeystoreSecretKeyStore`), and refuses to run if the connection is not encrypted. Settings use SharedPreferences. Every repository exposes `watch…`/`listen…` streams, so screens update when the database changes. Each migration step is repeatable (`_addColumnOnce`, `_createTableOnce`) and runs in a transaction. Only schema version 1 was ever released, so merge unreleased steps before a release.
+
+### SMS Pipeline (`lib/adapters/sms/`)
+- **`SmsIntakeService`** — Reads new inbox SMS (`ReadSmsService`) and hands each to the ingestor.
+- **`SmsParserService`** — Stateless parser. Uses the bank profiles in `profiles/banks/` to recognise senders, then extracts the amount, balance, account and card digits and the party.
+- **`TransactionSmsIngestor`** — Saves a transaction SMS as a `Transaction`, or a statement SMS as a `CardStatement`. It matches the SMS to a registered card, and records an unmatched card or account as a `DetectedCard` for the Cards screen to suggest.
 
 ### Theme (`lib/ui/theme/`)
 Two tiers, and the split is what makes light/dark work:
@@ -71,6 +79,21 @@ Field names describe a **role, never an appearance** — `ink` is "the strongest
 text colour", Gunmetal on light and Seashell on dark. There is deliberately no
 `onDark` (on a dark theme that text is itself dark); it is `onAccent`.
 
+Sizes are tokens too (`app_spacing.dart`): `AppSpacing` for gaps and
+insets, `AppRadius` for corners, `AppIconSize` (xs 12, sm 14, md 18, lg 22,
+xl 24 for the app bar, bottom bar and add buttons, set in their themes) for
+every icon, and `AppSize.tab` for the tabs that hang on a card's edge. Do
+not write a raw size in a widget; pick the nearest step. `AppTypography.hero`
+(44, bold) is the block-letter label over a hero card's top edge — one
+per screen, for a short known word. `HeroLabel`
+(`widgets/common/hero_label.dart`) draws it, with an icon, half over the top
+edge of the card it wraps; the card starts its content `HeroLabel.overlap`
+lower. Used on the person page (the type) and card detail (credit/debit).
+The letters are outlines filled with the card's colour, so they read as
+texture, and the card's own content leads (the person's name in `display`;
+the card's issuer and number, then its figures). Keep it that way — the
+largest solid text is what users read first.
+
 `AppTypography` carries **metrics only** — a `const` TextStyle cannot vary by
 theme, so colour comes from `context.type.h2`, which resolves against the active
 `AppColors`. `AppTheme._build` is one builder called twice, so the two themes
@@ -84,11 +107,14 @@ of their own (pass `background` to opt out). The accent is near-black with mango
 text on light, and the reverse on dark. Transaction cards show the direction of
 the money by form, not hue: yellow for money in, `outflowFill` with a thin mango
 outline for money out (paper grey on light, near-black on dark),
-an outlined `quietFill` card for money moved. Green and red stay reserved for
-success and danger. Analytics, Cards and card detail wrap their bodies in
+an outlined `quietFill` card for money moved. The notched shape and its
+bottom-right tab are one shared widget, `NotchedTabCard`
+(`widgets/common/notched_tab_card.dart`), also used for the person rows. Green and red stay reserved for
+success and danger. The Expenses charts, Cards and card detail wrap their bodies in
 `AppCardScope(tone: AppCardTone.ink)`: their `AppCard`s are rounded and follow
 the page's theme (near-black with mango accents on dark, paper grey on light),
-and so do the sheets and dialogs opened from them. Inside them, money in is
+and so do the sheets and dialogs opened from them. Each such card has a single
+mango edge on both themes and no inner frame. Inside them, money in is
 mango (a pale mango tile on light) and money out is plain ink.
 
 `test/ui/palette_contrast_test.dart` runs every rule against **both** themes: AA
@@ -116,15 +142,12 @@ giving ~420 KB per weight. To add a weight, repeat that extract-then-subset step
 rather than dropping in a stock file. `test/ui/font_assets_test.dart` guards the
 result: it fails if a declared asset goes missing or stops parsing as Iosevka.
 
-### Models (`lib/models/`)
-- **`Transaction`** (`@HiveType(typeId: 0)`) — Core model. Fields: `amount`, `date`, `tags` (List), `group` (List, comma-separated on input), `party`, `isCredit`, `note`. **Do not change `typeId` without a migration.**
-- `transaction.g.dart` — Code-generated Hive adapter. Regenerate with `build_runner` after any `@HiveField` changes.
-- **`GroupingOption`** (enum) — `group`, `tag`, `party`, `month`. Each value implements `getValues(Transaction)` for hierarchical grouping logic.
-- `MonthlySummary`, `MonthlyAnalytics`, `AdvancedViewSummary` — Computed aggregates.
+### Entities (`lib/entities/`)
+Plain data: `Transaction` (with `TransactionKind`: income, expense, refund, debt, transfer, repayment), `PaymentCard`, `CardStatement`, `DetectedCard`, `Payee` and `Person` (a stored payee, or one computed from the party texts; the UI calls them People, and a `PersonType` is individual, merchant or unsorted. The database keeps the older names: the `payees` table and the transactions' `party` column), `TransactionFilter`, `DateRange`, `GroupingOption`, and the computed summaries (`MonthlySummary`, `SpendingAnalytics`, `CardSummary`).
 
-### UI (`lib/screens/`, `lib/widgets/`)
-- `TransactionsListScreen` — Swipeable `PageView` of months (5-year range), toggles between **Simple** (flat list) and **Advanced** (hierarchical tree) view modes.
-- `AddTransactionScreen` — Form with autocomplete for group and party fields sourced from existing Hive data.
-- `AnalyticsScreen` — Bar chart (daily spending) + pie chart (spending by tag) using `fl_chart`.
-- `TagHelper` (`lib/utils/tag_helper.dart`) — Centralized map of predefined tag names → icons/colors. Add new tags here.
-
+### UI (`lib/ui/`)
+- `screens/` — one file per screen: the three tabs, plus add transaction, add card, card detail and person detail.
+- `widgets/common/` — the shared kit (`AppCard`, `AppButton`, `AppPill`, `AppSegmented`, `NotchedTabCard`, `HeroLabel`…); import it through `common.dart`. Build new UI from these before writing a new widget. Every bottom sheet lays out with `AppSheet` (title, optional header, scrolling body, `AppSheetActions`); the theme gives it its colour and drag handle, so a `showModalBottomSheet` call sets neither. Search boxes are `AppSearchField` (trimmed text, a clear button); yes-or-no prompts are `AppPromptCard`.
+- `widgets/` — feature widgets such as `TransactionListItem`, `CardTile` and the sheets.
+- `TransactionsListScreen` — the Expenses tab: a range card (preset spans, grouping, filters, and a List / Charts switch), then the range's transactions (flat or as a grouped tree) or its charts (`SpendingCharts`).
+- `TagHelper` (`lib/ui/utils/tag_helper.dart`) — the map of tag names to icons and colours. Add new tags here.

@@ -1,25 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fynans/adapters/blocs/advanced_view/advanced_view_bloc.dart';
-import 'package:fynans/adapters/blocs/transaction/transaction_cubit.dart';
-import 'package:fynans/adapters/blocs/transaction/transaction_state.dart';
 import 'package:fynans/entities/grouping_option.dart';
 import 'package:fynans/ui/screens/add_transaction_screen.dart';
 import 'package:fynans/ui/theme/app_colors.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
 import 'package:fynans/ui/theme/app_typography.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
-import 'package:fynans/ui/widgets/month_year_wheel_picker.dart';
+import 'package:fynans/ui/widgets/spending_charts.dart';
 import 'package:fynans/ui/widgets/transaction_list_widgets.dart';
+import 'package:fynans/ui/widgets/transaction_summary.dart';
 
-enum ViewMode { simple, advanced }
-
-/// How many years back the month pager reaches.
-const int _kMonthsHistoryYears = 5;
-
-/// Height of the month pager.
-const double _kMonthRowHeight = 52;
-
+/// The Expenses tab: a range card, then the range's transactions (flat or
+/// grouped) or its charts.
 class TransactionsListScreen extends StatefulWidget {
   const TransactionsListScreen({super.key});
 
@@ -28,41 +21,7 @@ class TransactionsListScreen extends StatefulWidget {
 }
 
 class _TransactionsListScreenState extends State<TransactionsListScreen> {
-  ViewMode _currentViewMode = ViewMode.simple;
-  late final PageController _pageController;
-  final List<DateTime> _months = [];
-  int _currentPageIndex = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _populateMonths();
-
-    _currentPageIndex = _months.isNotEmpty ? _months.length - 1 : 0;
-    _pageController = PageController(initialPage: _currentPageIndex);
-
-    if (_months.isNotEmpty) {
-      final initialMonth = _months[_currentPageIndex];
-      context.read<TransactionCubit>().fetchTransactionsForMonth(initialMonth);
-    }
-  }
-
-  @override
-  void dispose() {
-    _pageController.dispose();
-    super.dispose();
-  }
-
-  void _populateMonths() {
-    final now = DateTime.now();
-    final firstDate = DateTime(now.year - _kMonthsHistoryYears, now.month);
-    var monthIterator = DateTime(firstDate.year, firstDate.month, 1);
-    final lastMonth = DateTime(now.year, now.month, 1);
-    while (!monthIterator.isAfter(lastMonth)) {
-      _months.add(monthIterator);
-      monthIterator = DateTime(monthIterator.year, monthIterator.month + 1, 1);
-    }
-  }
+  ExpensesView _view = ExpensesView.list;
 
   Future<void> _editHierarchy(
     BuildContext context,
@@ -75,203 +34,67 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
       ),
     );
 
-    if (!context.mounted || newHierarchy == null || newHierarchy.isEmpty) return;
+    // An empty hierarchy is valid: it means no grouping.
+    if (!context.mounted || newHierarchy == null) return;
     context.read<AdvancedViewBloc>().add(
           AdvancedViewHierarchyChanged(newHierarchy),
         );
   }
 
-  Future<void> _selectMonth() async {
-    if (_months.isEmpty) return;
-
-    final result = await MonthYearWheelPicker.show(
-      context: context,
-      initialDate: _months[_currentPageIndex],
-      firstDate: _months.first,
-      lastDate: _months.last,
-    );
-    if (result == null || !mounted) return;
-
-    final targetIndex = _months.indexWhere(
-      (m) => m.year == result.year && m.month == result.month,
-    );
-    if (targetIndex != -1) _pageController.jumpToPage(targetIndex);
-  }
-
   @override
   Widget build(BuildContext context) {
-    final isSimple = _currentViewMode == ViewMode.simple;
-
     return Scaffold(
       floatingActionButton: FloatingActionButton(
         // No hero: MainScreen keeps every tab alive, so a shared tag clashes.
         heroTag: null,
-        onPressed: _openAddTransaction,
+        // No refresh on return: the bloc holds a live repository
+        // subscription, so the save already pushes a new snapshot.
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const AddTransactionScreen()),
+        ),
         tooltip: 'Add transaction',
         child: const Icon(Icons.add_rounded),
       ),
-      body: Column(
-        children: [
-          _ViewModeSwitcher(
-            mode: _currentViewMode,
-            onChanged: (mode) => setState(() => _currentViewMode = mode),
-          ),
-          Expanded(
-            // IndexedStack, not a conditional: a conditional destroyed the
-            // pager, which then rebuilt from its initialPage on the way back.
-            child: IndexedStack(
-              index: isSimple ? 0 : 1,
-              children: [
-                _buildSimpleList(),
-                _buildAdvancedList(),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+      body: BlocBuilder<AdvancedViewBloc, AdvancedViewState>(
+        builder: (context, state) {
+          if (state is AdvancedViewFailure) {
+            return AppErrorView(
+              title: 'Could not load transactions',
+              message: state.error,
+              onRetry: () => context
+                  .read<AdvancedViewBloc>()
+                  .add(AdvancedViewDataFetched()),
+            );
+          }
+          if (state is! AdvancedViewLoadSuccess) return const AppLoading();
 
-  // No refresh on return: both views hold live repository subscriptions, so the
-  // save already pushes a new snapshot.
-  void _openAddTransaction() => Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const AddTransactionScreen()),
-      );
-
-  /// The swipeable month row, plus the figures for the settled month.
-  Widget _buildSimpleHeader() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SizedBox(
-          height: _kMonthRowHeight,
-          child: PageView.builder(
-            controller: _pageController,
-            physics: const PageScrollPhysics(),
-            itemCount: _months.length,
-            // The pager drives the simple view only; the advanced view picks
-            // its own span with the range chips.
-            onPageChanged: (index) {
-              setState(() => _currentPageIndex = index);
-              context
-                  .read<TransactionCubit>()
-                  .fetchTransactionsForMonth(_months[index]);
-            },
-            itemBuilder: (context, index) => StatementPeriodRow(
-              month: _months[index],
-              onSelectMonth: _selectMonth,
-            ),
-          ),
-        ),
-        AppSpacing.gapMd,
-        const Divider(),
-        AppSpacing.gapMd,
-        BlocBuilder<TransactionCubit, TransactionState>(
-          builder: (context, state) => SummaryBody(
-            summary:
-                state is TransactionLoadSuccess ? state.summary : null,
-          ),
-        ),
-        AppSpacing.gapMd,
-        const Divider(),
-      ],
-    );
-  }
-
-  /// Advanced header: a range card instead of the month pager.
-  Widget _buildAdvancedHeader() {
-    return BlocBuilder<AdvancedViewBloc, AdvancedViewState>(
-      builder: (context, state) {
-        if (state is! AdvancedViewLoadSuccess) {
-          return const Padding(
-            padding: EdgeInsets.all(AppSpacing.xl),
-            child: AppLoading(),
-          );
-        }
-        return AdvancedSummaryCard(
-          state: state,
-          onEditHierarchy: _editHierarchy,
-          onRangeChanged: (range, preset) => context
-              .read<AdvancedViewBloc>()
-              .add(AdvancedViewRangeChanged(range, preset)),
-        );
-      },
-    );
-  }
-
-  Widget _buildSimpleList() {
-    // Failure is rendered inside the list (see SimpleTransactionListView) so
-    // the month pager stays mounted — it is the only control that can retrigger
-    // a fetch, and unmounting it left the screen permanently dead.
-    return SimpleTransactionListView(
-      currentMonth: _months[_currentPageIndex],
-      header: _buildSimpleHeader(),
-    );
-  }
-
-  Widget _buildAdvancedList() {
-    return BlocBuilder<AdvancedViewBloc, AdvancedViewState>(
-      builder: (context, state) {
-        if (state is AdvancedViewFailure) {
-          return AppErrorView(
-            title: 'Could not group transactions',
-            message: state.error,
-            onRetry: () =>
-                context.read<AdvancedViewBloc>().add(AdvancedViewDataFetched()),
-          );
-        }
-        if (state is AdvancedViewLoadSuccess) {
           // The header rides inside the list so it scrolls away with the
           // content instead of being pinned to the top.
-          return HierarchicalTransactionList(
-            nodes: state.hierarchicalData,
-            summary: state.summary,
-            header: _buildAdvancedHeader(),
+          final header = AdvancedSummaryCard(
+            state: state,
+            onEditHierarchy: _editHierarchy,
+            onRangeChanged: (range, preset) => context
+                .read<AdvancedViewBloc>()
+                .add(AdvancedViewRangeChanged(range, preset)),
+            view: _view,
+            onViewChanged: (view) => setState(() => _view = view),
           );
-        }
-        return const AppLoading();
-      },
-    );
-  }
-}
-
-/// Simple/Advanced toggle, built from [AppPill] so it needs no bespoke
-/// segmented-control widget.
-class _ViewModeSwitcher extends StatelessWidget {
-  const _ViewModeSwitcher({required this.mode, required this.onChanged});
-
-  final ViewMode mode;
-  final ValueChanged<ViewMode> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.gutter,
-        AppSpacing.sm,
-        AppSpacing.gutter,
-        AppSpacing.md,
-      ),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: AppSegmented<ViewMode>(
-          value: mode,
-          onChanged: onChanged,
-          segments: const [
-            AppSegment(
-              value: ViewMode.simple,
-              label: 'Simple',
-              icon: Icons.view_agenda_outlined,
-            ),
-            AppSegment(
-              value: ViewMode.advanced,
-              label: 'Advanced',
-              icon: Icons.account_tree_outlined,
-            ),
-          ],
-        ),
+          if (_view == ExpensesView.charts) {
+            return ListView(
+              padding: AppSpacing.pageInsets,
+              children: [
+                Padding(padding: AppSpacing.headerGapInsets, child: header),
+                SpendingCharts(analytics: state.analytics),
+              ],
+            );
+          }
+          return state.groupingHierarchy.isEmpty
+              ? FlatTransactionList(
+                  transactions: state.transactions, header: header)
+              : HierarchicalTransactionList(
+                  nodes: state.hierarchicalData, header: header);
+        },
       ),
     );
   }
@@ -305,7 +128,8 @@ class _HierarchyEditorDialogState extends State<_HierarchyEditorDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const AppSectionLabel('Drag to reorder'),
+            AppSectionLabel(
+                _hierarchy.isEmpty ? 'No grouping' : 'Drag to reorder'),
             AppSpacing.gapSm,
             Flexible(
               child: ReorderableListView(
@@ -329,7 +153,7 @@ class _HierarchyEditorDialogState extends State<_HierarchyEditorDialog> {
                             index: i,
                             child: Icon(
                               Icons.drag_indicator_rounded,
-                              size: 18,
+                              size: AppIconSize.md,
                               color: context.colors.inkFaint,
                             ),
                           ),
@@ -342,13 +166,13 @@ class _HierarchyEditorDialogState extends State<_HierarchyEditorDialog> {
                               style: context.type.bodyStrong,
                             ),
                           ),
-                          if (_hierarchy.length > 1)
-                            IconButton(
-                              icon: const Icon(Icons.close_rounded, size: 16),
-                              onPressed: () =>
-                                  setState(() => _hierarchy.removeAt(i)),
-                              tooltip: 'Remove level',
-                            ),
+                          IconButton(
+                            icon: const Icon(Icons.close_rounded,
+                                size: AppIconSize.sm),
+                            onPressed: () =>
+                                setState(() => _hierarchy.removeAt(i)),
+                            tooltip: 'Remove level',
+                          ),
                         ],
                       ),
                     ),
@@ -387,9 +211,7 @@ class _HierarchyEditorDialogState extends State<_HierarchyEditorDialog> {
           label: 'Apply',
           variant: AppButtonVariant.dark,
           size: AppButtonSize.sm,
-          onPressed: _hierarchy.isEmpty
-              ? null
-              : () => Navigator.pop(context, _hierarchy),
+          onPressed: () => Navigator.pop(context, _hierarchy),
         ),
       ],
     );

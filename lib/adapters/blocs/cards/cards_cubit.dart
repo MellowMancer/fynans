@@ -14,7 +14,7 @@ import 'cards_state.dart';
 /// Streams every card's summary, transactions, and latest statement, live:
 /// reacts to a card being added/deleted, to that card's own transactions
 /// changing (an SMS import, a manual entry), and to a new statement SMS
-/// arriving — same as [TransactionCubit] does for the month.
+/// arriving.
 ///
 /// Fans out two subscriptions per card on top of the cards subscription
 /// itself: [TransactionRepository.listenToTransactionsForCard] and
@@ -69,49 +69,40 @@ class CardsCubit extends Cubit<CardsState> {
 
   void _onCardsChanged(List<PaymentCard> cards, int generation) {
     _cards = cards;
-    final currentIds = cards.map((c) => c.id).whereType<int>().toSet();
-
-    for (final id in _txnSubscriptions.keys.toList()) {
-      if (!currentIds.contains(id)) {
-        _txnSubscriptions.remove(id)?.cancel();
-        _transactionsByCard.remove(id);
-      }
-    }
-    for (final id in _statementSubscriptions.keys.toList()) {
-      if (!currentIds.contains(id)) {
-        _statementSubscriptions.remove(id)?.cancel();
-        _statementByCard.remove(id);
-      }
-    }
-
-    for (final card in cards) {
-      final id = card.id;
-      if (id == null) continue;
-      if (!_txnSubscriptions.containsKey(id)) {
-        _txnSubscriptions[id] =
-            _repository.listenToTransactionsForCard(id).listen(
-          (transactions) {
-            if (isClosed || generation != _generation) return;
-            _transactionsByCard[id] = transactions;
-            _emitSummaries();
-          },
-          onError: (Object _) => _fail(generation),
-        );
-      }
-      if (!_statementSubscriptions.containsKey(id)) {
-        _statementSubscriptions[id] =
-            _statementRepository.watchLatestStatement(id).listen(
-          (statement) {
-            if (isClosed || generation != _generation) return;
-            _statementByCard[id] = statement;
-            _emitSummaries();
-          },
-          onError: (Object _) => _fail(generation),
-        );
-      }
-    }
-
+    final ids = cards.map((c) => c.id).whereType<int>().toSet();
+    _syncPerCard(_txnSubscriptions, _transactionsByCard, ids,
+        _repository.listenToTransactionsForCard, generation);
+    _syncPerCard(_statementSubscriptions, _statementByCard, ids,
+        _statementRepository.watchLatestStatement, generation);
     _emitSummaries();
+  }
+
+  /// Keeps one subscription in [subs] for each card in [ids]. It drops the
+  /// cards that are gone, with their values in [cache], and listens to
+  /// [watch] for each new card, caching each value before it emits.
+  void _syncPerCard<T>(
+    Map<int, StreamSubscription<T>> subs,
+    Map<int, T> cache,
+    Set<int> ids,
+    Stream<T> Function(int id) watch,
+    int generation,
+  ) {
+    for (final id in subs.keys.toList()) {
+      if (!ids.contains(id)) {
+        subs.remove(id)?.cancel();
+        cache.remove(id);
+      }
+    }
+    for (final id in ids) {
+      subs[id] ??= watch(id).listen(
+        (value) {
+          if (isClosed || generation != _generation) return;
+          cache[id] = value;
+          _emitSummaries();
+        },
+        onError: (Object _) => _fail(generation),
+      );
+    }
   }
 
   void _emitSummaries() {
@@ -142,16 +133,18 @@ class CardsCubit extends Cubit<CardsState> {
   Future<void> _cancelAll() async {
     await _cardsSubscription?.cancel();
     _cardsSubscription = null;
-    for (final sub in _txnSubscriptions.values) {
+    await _cancelEach(_txnSubscriptions, _transactionsByCard);
+    await _cancelEach(_statementSubscriptions, _statementByCard);
+  }
+
+  /// Cancels every subscription in [subs], and empties [subs] and [cache].
+  Future<void> _cancelEach<T>(
+      Map<int, StreamSubscription<T>> subs, Map<int, T> cache) async {
+    for (final sub in subs.values) {
       await sub.cancel();
     }
-    _txnSubscriptions.clear();
-    _transactionsByCard.clear();
-    for (final sub in _statementSubscriptions.values) {
-      await sub.cancel();
-    }
-    _statementSubscriptions.clear();
-    _statementByCard.clear();
+    subs.clear();
+    cache.clear();
   }
 
   @override

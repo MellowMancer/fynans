@@ -41,7 +41,6 @@ class MonthYearWheelPicker extends StatefulWidget {
 
     return showModalBottomSheet<DateTime>(
       context: context,
-      showDragHandle: true,
       builder: (context) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(

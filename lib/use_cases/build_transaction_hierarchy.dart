@@ -9,6 +9,25 @@ import 'package:intl/intl.dart';
 /// dimension.
 const String kUncategorizedBucket = 'Uncategorized';
 
+/// The buckets that [transaction] falls into at a category [level] (group,
+/// tag or party), with [kUncategorizedBucket] for a missing value. The party
+/// level uses the names in [partyNames] (party text → person name), else
+/// the party text.
+List<String> categoryKeysFor(GroupingOption level, Transaction transaction,
+        Map<String, String> partyNames) =>
+    switch (level) {
+      GroupingOption.group => transaction.group.isNotEmpty
+          ? transaction.group
+          : const [kUncategorizedBucket],
+      GroupingOption.tag => transaction.tags.isNotEmpty
+          ? transaction.tags
+          : const [kUncategorizedBucket],
+      GroupingOption.people => transaction.party.isNotEmpty
+          ? [partyNames[transaction.party.trim()] ?? transaction.party]
+          : const [kUncategorizedBucket],
+      _ => throw ArgumentError.value(level, 'level', 'not a category'),
+    };
+
 /// Folds a flat transaction list into a recursive [HierarchyNode] tree by
 /// applying [hierarchy] level by level.
 class BuildTransactionHierarchy {
@@ -21,11 +40,13 @@ class BuildTransactionHierarchy {
   const BuildTransactionHierarchy();
 
   /// Groups [transactions] by each [GroupingOption] in [hierarchy] in order,
-  /// summarising every node.
+  /// summarising every node. The party level groups by the names in
+  /// [partyNames] (party text → person name), else by the party text.
   List<HierarchyNode> call(
     List<Transaction> transactions,
-    List<GroupingOption> hierarchy,
-  ) {
+    List<GroupingOption> hierarchy, {
+    Map<String, String> partyNames = const {},
+  }) {
     if (hierarchy.isEmpty || transactions.isEmpty) return [];
 
     final currentLevel = hierarchy.first;
@@ -35,7 +56,7 @@ class BuildTransactionHierarchy {
     // Latest moment seen in each bucket, used to order time buckets.
     final Map<String, DateTime> bucketDates = {};
     for (final transaction in transactions) {
-      for (final key in _keysFor(currentLevel, transaction)) {
+      for (final key in _keysFor(currentLevel, transaction, partyNames)) {
         (groupedMap[key] ??= []).add(transaction);
         final seen = bucketDates[key];
         if (seen == null || transaction.date.isAfter(seen)) {
@@ -50,7 +71,8 @@ class BuildTransactionHierarchy {
         name: entry.key,
         summary: summariseTransactions(groupTransactions),
         transactionCount: groupTransactions.length,
-        children: call(groupTransactions, remainingHierarchy),
+        children: call(groupTransactions, remainingHierarchy,
+            partyNames: partyNames),
         transactions: remainingHierarchy.isEmpty ? groupTransactions : [],
       );
     }).toList();
@@ -80,17 +102,13 @@ class BuildTransactionHierarchy {
 
   /// Derives the bucket key(s) a [transaction] falls into for [option],
   /// substituting [kUncategorizedBucket] for missing values.
-  List<String> _keysFor(GroupingOption option, Transaction transaction) =>
+  List<String> _keysFor(GroupingOption option, Transaction transaction,
+          Map<String, String> partyNames) =>
       switch (option) {
-        GroupingOption.group => transaction.group.isNotEmpty
-            ? transaction.group
-            : const [kUncategorizedBucket],
-        GroupingOption.tag => transaction.tags.isNotEmpty
-            ? transaction.tags
-            : const [kUncategorizedBucket],
-        GroupingOption.party => transaction.party.isNotEmpty
-            ? [transaction.party]
-            : const [kUncategorizedBucket],
+        GroupingOption.group ||
+        GroupingOption.tag ||
+        GroupingOption.people =>
+          categoryKeysFor(option, transaction, partyNames),
         // e.g.
         GroupingOption.day => [_dayFormat.format(transaction.date)],
         GroupingOption.week => [_weekKey(transaction.date)],

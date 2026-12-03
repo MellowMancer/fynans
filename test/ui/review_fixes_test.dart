@@ -4,10 +4,10 @@ import 'package:fynans/entities/grouping_option.dart';
 import 'package:fynans/entities/monthly_summary.dart';
 import 'package:fynans/ui/theme/app_theme.dart';
 import 'package:fynans/ui/widgets/month_year_wheel_picker.dart';
-import 'package:fynans/ui/widgets/transaction_list_widgets.dart';
 import 'package:fynans/use_cases/build_transaction_hierarchy.dart';
 
 import '../support/builders.dart';
+import 'package:fynans/ui/widgets/transaction_summary.dart';
 
 void main() {
   group('time buckets are chronological, not ranked by total', () {
@@ -58,7 +58,7 @@ void main() {
       expect(GroupingOption.month.isChronological, isTrue);
       expect(GroupingOption.group.isChronological, isFalse);
       expect(GroupingOption.tag.isChronological, isFalse);
-      expect(GroupingOption.party.isChronological, isFalse);
+      expect(GroupingOption.people.isChronological, isFalse);
     });
   });
 
@@ -121,63 +121,6 @@ void main() {
     });
   });
 
-  group('SummaryCard', () {
-    testWidgets('fits the max top-N shape without overflow', (tester) async {
-      const summary = MonthlySummary(
-        total: -6500,
-        totalIncome: 5000,
-        totalExpenses: 11500,
-        topTags: {'food': 4000, 'travel': 2500, 'groceries': 1200},
-        topGroups: {'goa trip': 2500, 'office': 900, 'home': 400},
-      );
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light(),
-          home: Scaffold(
-            body: SizedBox(
-              width: 400,
-              // The height the month pager actually gives it.
-              height: 360,
-              child: SummaryBody(summary: summary),
-            ),
-          ),
-        ),
-      );
-
-      expect(tester.takeException(), isNull,
-          reason: 'the body sizes to its content, so it must never overflow');
-    });
-
-    testWidgets('shows its own month while the figures are still loading',
-        (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light(),
-          home: Scaffold(
-            body: SizedBox(
-              width: 400,
-              height: 360,
-              child: Column(
-                children: [
-                  StatementPeriodRow(
-                    month: DateTime(2026, 6),
-                    onSelectMonth: () {},
-                  ),
-                  const SummaryBody(summary: null),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-
-      // The row always shows its own month; the body loads separately.
-      expect(find.text('Jun 2026'), findsOneWidget);
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    });
-  });
-
   group('TransactionTotals disclosure', () {
     const summary = MonthlySummary(
       total: -1500,
@@ -197,7 +140,7 @@ void main() {
     testWidgets('the split is hidden until the net figure is tapped',
         (tester) async {
       await tester.pumpWidget(host(
-        const SummaryBody(summary: summary),
+        const TransactionTotals(summary: summary),
       ));
 
       expect(find.text('INCOME'), findsNothing);
@@ -209,7 +152,7 @@ void main() {
 
       expect(find.text('INCOME'), findsOneWidget);
       expect(find.text('SPENT'), findsOneWidget);
-      // Expanding must still fit the fixed-height month pager.
+      // Expanding must still fit the card.
       expect(tester.takeException(), isNull);
 
       await tester.tap(find.text('NET FOR THIS PERIOD'));

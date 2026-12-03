@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fynans/entities/transaction.dart';
-import 'package:fynans/use_cases/get_monthly_analytics.dart';
+import 'package:fynans/entities/date_range.dart';
+import 'package:fynans/use_cases/analyse_spending.dart';
 import 'package:fynans/use_cases/summarise_transactions.dart';
 
-import '../fakes/fake_transaction_repository.dart';
 import '../support/builders.dart';
 
 /// One month with every kind. Spending is 15,000 + 450 + 2,000 - 500 =
@@ -78,21 +78,24 @@ void main() {
   });
 
   test('the analytics fold agrees with the monthly summary', () {
-    final analytics = GetMonthlyAnalytics(FakeTransactionRepository())
-        .aggregate(_month(), 3);
+    final analytics = analyseSpending(
+        _month(), DateRange.month(DateTime(2026, 3)),
+        topN: 3);
 
     expect(analytics.totalSpending, 16950);
     expect(analytics.totalIncome, 62000);
-    expect(analytics.dailySpending, {2: 15000, 3: 450, 9: 1500});
+    expect({
+      for (final b in analytics.spendingOverTime)
+        if (b.amount != 0) b.start.day: b.amount
+    }, {2: 15000, 3: 450, 9: 1500});
     expect(
-      {for (final s in analytics.tagSlices) s.label: s.amount},
+      {for (final s in analytics.slices) s.label: s.amount},
       {'rent': 15000, 'shopping': 1500, 'food': 450},
     );
   });
 
   test('a tag that a refund takes to zero is not a pie slice', () {
-    final analytics = GetMonthlyAnalytics(FakeTransactionRepository())
-        .aggregate([
+    final analytics = analyseSpending([
       aTransaction(
         kind: TransactionKind.debt,
         amount: 300,
@@ -112,9 +115,9 @@ void main() {
         date: DateTime(2026, 3, 3),
         tags: ['food'],
       ),
-    ], 3);
+    ], DateRange.month(DateTime(2026, 3)), topN: 3);
 
-    expect(analytics.tagSlices.map((s) => s.label), ['food']);
+    expect(analytics.slices.map((s) => s.label), ['food']);
     expect(analytics.totalSpending, 100);
   });
 }

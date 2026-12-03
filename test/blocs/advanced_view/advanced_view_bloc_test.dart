@@ -3,10 +3,14 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fynans/adapters/blocs/advanced_view/advanced_view_bloc.dart';
 import 'package:fynans/entities/date_range.dart';
+import 'package:fynans/entities/grouping_option.dart';
+import 'package:fynans/entities/payee.dart';
 import 'package:fynans/entities/transaction.dart';
 import 'package:fynans/entities/transaction_filter.dart';
 import 'package:fynans/use_cases/date_range_presets.dart';
 import 'package:mocktail/mocktail.dart';
+import '../../fakes/fake_payee_repository.dart';
+import '../../fakes/fake_transaction_repository.dart';
 import '../../fakes/mock_transaction_repository.dart';
 import '../../support/builders.dart';
 
@@ -30,6 +34,8 @@ void main() {
       expect(state.range.contains(now), isTrue);
       expect(state.range.isSingleDay, isFalse,
           reason: 'should be the whole month, not just today');
+      expect(state.groupingHierarchy, isEmpty,
+          reason: 'no grouping: the transactions list flat');
     });
   });
 
@@ -120,7 +126,7 @@ void main() {
 
     setUp(() => repo = MockTransactionRepository());
 
-    test('re-emits grouped success state on each stream snapshot', () async {
+    test('re-emits success state on each stream snapshot', () async {
       final controller = StreamController<List<Transaction>>();
       addTearDown(controller.close);
       when(() => repo.listenToTransactionsInRange(
@@ -138,14 +144,10 @@ void main() {
           isA<AdvancedViewLoading>(),
           isA<AdvancedViewLoadSuccess>()
               .having((s) => s.summary.totalExpenses, 'totalExpenses', 100)
-              .having((s) => s.hierarchicalData.single.name, 'monthNode',
-                  'Jul 2026')
-              .having((s) => s.hierarchicalData.single.transactionCount,
-                  'count', 1),
+              .having((s) => s.transactions.length, 'count', 1),
           isA<AdvancedViewLoadSuccess>()
               .having((s) => s.summary.totalExpenses, 'totalExpenses', 300)
-              .having((s) => s.hierarchicalData.single.transactionCount,
-                  'count', 2),
+              .having((s) => s.transactions.length, 'count', 2),
         ]),
       );
 
@@ -222,5 +224,35 @@ void main() {
           reason: 'prior subscription cancelled on re-fetch');
       expect(controllers[1].hasListener, isTrue);
     });
+  });
+
+  test('the party level regroups under a person name after a merge',
+      () async {
+    final july = DateTime(2026, 7, 5);
+    final transactions = FakeTransactionRepository()
+      ..seed([
+        aTransaction(party: 'john@okhdfc', date: july),
+        aTransaction(party: 'JOHN BLOKE', date: july),
+      ]);
+    final payees = FakePayeeRepository();
+    final bloc = AdvancedViewBloc(transactions,
+        payees: payees, initialRange: DateRange.month(july));
+    addTearDown(bloc.close);
+
+    List<String> names() => (bloc.state as AdvancedViewLoadSuccess)
+        .hierarchicalData
+        .map((n) => n.name)
+        .toList();
+    Future<void> settle() => Future<void>.delayed(Duration.zero);
+
+    bloc.add(AdvancedViewHierarchyChanged([GroupingOption.people]));
+    await settle();
+    await settle();
+    expect(names(), unorderedEquals(['john@okhdfc', 'JOHN BLOKE']));
+
+    await payees.merge(Payee(id: 'p1', name: 'John', createdAt: july),
+        aliases: {'john@okhdfc', 'john bloke'});
+    await settle();
+    expect(names(), ['John']);
   });
 }

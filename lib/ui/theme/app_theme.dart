@@ -68,6 +68,10 @@ abstract final class AppTheme {
         scrolledUnderElevation: 0,
         centerTitle: false,
         titleTextStyle: styles.h1,
+        // With the colour, which a theme without one would drop.
+        iconTheme: IconThemeData(color: colors.ink, size: AppIconSize.xl),
+        actionsIconTheme:
+            IconThemeData(color: colors.ink, size: AppIconSize.xl),
       ),
       cardTheme: CardThemeData(
         color: colors.surface,
@@ -133,6 +137,10 @@ abstract final class AppTheme {
         // interactive anchors, so they carry the primary hue.
         selectedItemColor: colors.primary,
         unselectedItemColor: colors.inkMuted,
+        selectedIconTheme:
+            IconThemeData(color: colors.primary, size: AppIconSize.xl),
+        unselectedIconTheme:
+            IconThemeData(color: colors.inkMuted, size: AppIconSize.xl),
         selectedLabelStyle: styles.label,
         unselectedLabelStyle: styles.label,
         type: BottomNavigationBarType.fixed,
@@ -146,6 +154,7 @@ abstract final class AppTheme {
         focusElevation: 0,
         hoverElevation: 0,
         highlightElevation: 0,
+        iconSize: AppIconSize.xl,
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.lgAll),
       ),
       dialogTheme: DialogThemeData(
@@ -159,8 +168,10 @@ abstract final class AppTheme {
           side: BorderSide(color: colors.border),
         ),
       ),
+      // Every sheet: the surface colour and a drag handle.
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: colors.surface,
+        showDragHandle: true,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: const RoundedRectangleBorder(
@@ -196,7 +207,7 @@ abstract final class AppTheme {
         linearTrackColor: colors.surfaceMuted,
         circularTrackColor: colors.surfaceMuted,
       ),
-      iconTheme: IconThemeData(color: colors.inkMuted, size: 18),
+      iconTheme: IconThemeData(color: colors.inkMuted, size: AppIconSize.md),
       splashColor: colors.accentSoft.withValues(alpha: 0.4),
       highlightColor: colors.surfaceMuted,
     );

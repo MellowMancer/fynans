@@ -10,53 +10,63 @@ import 'package:fynans/ui/theme/app_spacing.dart';
 import 'package:fynans/ui/theme/app_typography.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
 
+/// The menu: settings only. The app's sections are in the bottom bar.
 class AppDrawer extends StatelessWidget {
   const AppDrawer({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Drawer(
+      // Fills the screen when it fits, so the footer sits at the bottom, and
+      // scrolls when it does not, on a short screen.
       child: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.xl,
-                AppSpacing.xxl,
-                AppSpacing.xl,
-                AppSpacing.lg,
-              ),
+        child: CustomScrollView(
+          slivers: [
+            SliverFillRemaining(
+              hasScrollBody: false,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
                 children: [
-                  AppSectionLabel('Menu', color: context.colors.accent),
-                  AppSpacing.gapXs,
-                  Text('Fynans', style: context.type.display),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.xl,
+                      AppSpacing.xxl,
+                      AppSpacing.xl,
+                      AppSpacing.lg,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AppSectionLabel('Menu', color: context.colors.accent),
+                        AppSpacing.gapXs,
+                        Text('Fynans', style: context.type.display),
+                      ],
+                    ),
+                  ),
+                  const Divider(),
+                  const _AppearanceToggle(),
+                  const _FontToggle(),
+                  const Divider(),
+                  const _DeveloperModeToggle(),
+                  const Divider(),
+                  _DrawerItem(
+                    icon: Icons.tune,
+                    label: 'Settings',
+                    onTap: () => Navigator.pop(context),
+                  ),
+                  _DrawerItem(
+                    icon: Icons.info_outline,
+                    label: 'About',
+                    onTap: () => Navigator.pop(context),
+                  ),
+                  const Spacer(),
+                  Padding(
+                    padding: const EdgeInsets.all(AppSpacing.xl),
+                    child: MonoText.small('Device-local · no cloud sync'),
+                  ),
                 ],
               ),
-            ),
-            const Divider(),
-            const _AppearanceToggle(),
-            const _FontToggle(),
-            const Divider(),
-            const _DeveloperModeToggle(),
-            const Divider(),
-            _DrawerItem(
-              icon: Icons.tune,
-              label: 'Settings',
-              onTap: () => Navigator.pop(context),
-            ),
-            _DrawerItem(
-              icon: Icons.info_outline,
-              label: 'About',
-              onTap: () => Navigator.pop(context),
-            ),
-            const Spacer(),
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.xl),
-              child: MonoText.small('Device-local · no cloud sync'),
             ),
           ],
         ),
@@ -195,7 +205,7 @@ class _DrawerItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      leading: Icon(icon, size: 20, color: context.colors.inkMuted),
+      leading: Icon(icon, size: AppIconSize.lg, color: context.colors.inkMuted),
       title: Text(label, style: context.type.bodyStrong),
       onTap: onTap,
       contentPadding: const EdgeInsets.symmetric(

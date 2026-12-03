@@ -4,6 +4,7 @@ import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fynans/entities/date_range.dart';
 import 'package:fynans/entities/transaction.dart';
+import 'package:fynans/ports/payee_repository.dart';
 import 'package:fynans/ports/transaction_repository.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
 import 'package:fynans/ui/theme/app_theme.dart';
@@ -13,6 +14,7 @@ import 'package:fynans/entities/hierarchy_node.dart';
 import 'package:fynans/ui/widgets/transaction_list_item.dart';
 import 'package:fynans/ui/widgets/transaction_swipe_row.dart';
 
+import '../fakes/fake_payee_repository.dart';
 import '../fakes/fake_transaction_repository.dart';
 import '../support/builders.dart';
 
@@ -35,8 +37,12 @@ void main() {
 
   Future<void> pumpRow(WidgetTester tester) async {
     await tester.pumpWidget(
-      RepositoryProvider<TransactionRepository>.value(
-        value: repository,
+      MultiRepositoryProvider(
+        providers: [
+          RepositoryProvider<TransactionRepository>.value(value: repository),
+          RepositoryProvider<PayeeRepository>.value(
+              value: FakePayeeRepository()),
+        ],
         child: MaterialApp(
           theme: AppTheme.light(),
           home: Scaffold(
@@ -135,13 +141,16 @@ void main() {
         topTags: {},
         topGroups: {});
     await tester.pumpWidget(
-      RepositoryProvider<TransactionRepository>.value(
-        value: repository,
+      MultiRepositoryProvider(
+        providers: [
+          RepositoryProvider<TransactionRepository>.value(value: repository),
+          RepositoryProvider<PayeeRepository>.value(
+              value: FakePayeeRepository()),
+        ],
         child: MaterialApp(
           theme: AppTheme.light(),
           home: Scaffold(
             body: HierarchicalTransactionList(
-              summary: summary,
               nodes: [
                 HierarchyNode(
                   name: 'food',

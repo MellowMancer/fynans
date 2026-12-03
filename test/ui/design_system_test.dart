@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fynans/adapters/blocs/developer_mode/developer_mode_cubit.dart';
+import 'package:fynans/adapters/blocs/people/person_names_cubit.dart';
+import 'package:fynans/entities/payee.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fynans/entities/date_range.dart';
 import 'package:fynans/ui/widgets/date_range_selector.dart';
 import 'package:fynans/use_cases/date_range_presets.dart';
-import 'package:fynans/entities/monthly_summary.dart';
 import 'package:fynans/entities/transaction.dart';
 import 'package:fynans/ui/theme/app_theme.dart';
 import 'package:fynans/ui/utils/formatters.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
 import 'package:fynans/ui/widgets/transaction_list_item.dart';
-import 'package:fynans/ui/widgets/transaction_list_widgets.dart';
 
+import '../fakes/fake_payee_repository.dart';
 import '../fakes/fake_settings_repository.dart';
 import '../support/builders.dart';
 
@@ -121,22 +122,67 @@ void main() {
       expect(pressed, isFalse);
     });
 
-    testWidgets('AppKeyValueGrid lays out without overflow', (tester) async {
+  });
+
+  group('shared sheet parts', () {
+    testWidgets('AppSearchField reports trimmed text and clears it',
+        (tester) async {
+      final seen = <String>[];
       await tester.pumpWidget(
-        _host(
-          const AppKeyValueGrid(
-            children: [
-              AppKeyValue(label: 'Party', value: 'Corner Cafe'),
-              AppKeyValue(label: 'Reference', value: '541511', mono: true),
-              AppKeyValue(label: 'Group', value: 'Goa trip'),
-            ],
+          _host(AppSearchField(hint: 'Search', onChanged: seen.add)));
+
+      await tester.enterText(find.byType(TextField), '  cafe ');
+      await tester.pump();
+      expect(seen.last, 'cafe');
+
+      await tester.tap(find.byTooltip('Clear'));
+      await tester.pump();
+      expect(seen.last, '');
+      expect(find.byTooltip('Clear'), findsNothing);
+    });
+
+    testWidgets('AppSheet shows its eyebrow, title, body and actions',
+        (tester) async {
+      await tester.pumpWidget(_host(
+        AppSheet(
+          eyebrow: 'Custom range',
+          title: 'Pick a date',
+          body: const Text('Body'),
+          actions: AppSheetActions(
+            secondaryLabel: 'Cancel',
+            onSecondary: () {},
+            primaryLabel: 'Apply',
+            onPrimary: () {},
           ),
         ),
-      );
+        height: 400,
+      ));
 
-      expect(find.text('PARTY'), findsOneWidget);
-      expect(find.text('541511'), findsOneWidget);
-      expect(tester.takeException(), isNull);
+      // Section labels are set in capitals.
+      expect(find.text('CUSTOM RANGE'), findsOneWidget);
+      expect(find.text('Pick a date'), findsOneWidget);
+      expect(find.text('Body'), findsOneWidget);
+      expect(find.text('Apply'), findsOneWidget);
+      expect(find.byType(Divider), findsNWidgets(2));
+    });
+
+    testWidgets('AppPromptCard calls the answer that was tapped',
+        (tester) async {
+      String? answer;
+      await tester.pumpWidget(_host(AppPromptCard(
+        label: 'Detected card',
+        question: 'Is this your card?',
+        detail: 'Seen 2 Jul',
+        noLabel: 'Not mine',
+        onNo: () => answer = 'no',
+        yesLabel: 'Add card',
+        onYes: () => answer = 'yes',
+      )));
+
+      await tester.tap(find.text('Not mine'));
+      expect(answer, 'no');
+      await tester.tap(find.text('Add card'));
+      expect(answer, 'yes');
     });
   });
 
@@ -173,7 +219,9 @@ void main() {
           accountLast4: '5678',
           cardLast4: '1234',
           balanceAfter: 9000,
-          sender: 'HDFCBK');
+          sender: 'HDFCBK')
+        // An inflow, so that the party row is also labelled "Sender".
+        ..isInflow = true;
       await tester.pumpWidget(_host(TransactionListItem(transaction: parsed)));
       await tester.tap(find.text('Corner Cafe').first);
       await tester.pumpAndSettle();
@@ -192,6 +240,29 @@ void main() {
           .set(true);
       await tester.pumpAndSettle();
       expect(find.text('HDFCBK'), findsOneWidget);
+      expect(find.text('SMS sender'), findsOneWidget);
+      expect(find.text('Sender'), findsOneWidget,
+          reason: 'one row for the party, one for the SMS sender');
+    });
+
+    testWidgets('the card shows the person name, the details the text',
+        (tester) async {
+      final payees = FakePayeeRepository();
+      await payees.merge(
+          Payee(id: 'p1', name: 'John', createdAt: DateTime(2026)),
+          aliases: {'john@okhdfc'});
+      await tester.pumpWidget(BlocProvider(
+        create: (_) => PersonNamesCubit(payees),
+        child: _host(TransactionListItem(
+            transaction: aTransaction(party: 'john@okhdfc'))),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('John'), findsOneWidget);
+      expect(find.text('john@okhdfc'), findsNothing);
+
+      await tester.tap(find.text('John'));
+      await tester.pumpAndSettle();
+      expect(find.text('john@okhdfc'), findsOneWidget);
     });
 
     testWidgets('a manual entry shows no parsed values', (tester) async {
@@ -229,7 +300,7 @@ void main() {
 
       expect(find.text('ORIGINAL SMS'), findsNothing);
       expect(find.text('Added manually'), findsOneWidget);
-      // An outflow's counterparty is the recipient.
+      // An outflow's counterparty is the person.
       expect(find.text('Recipient'), findsOneWidget);
       expect(find.text('Sender'), findsNothing);
     });
@@ -264,46 +335,6 @@ void main() {
 
       expect(find.text('ORIGINAL SMS'), findsNothing);
       expect(find.text('From SMS'), findsOneWidget);
-    });
-  });
-
-  group('SummaryCard', () {
-    testWidgets('renders month, top spending and the tap-revealed flows',
-        (tester) async {
-      const summary = MonthlySummary(
-        total: -1500,
-        totalIncome: 5000,
-        totalExpenses: 6500,
-        topTags: {'food': 4000, 'travel': 2500},
-        topGroups: {'goa trip': 2500},
-      );
-
-      await tester.pumpWidget(
-        _host(
-          Column(
-            children: [
-              StatementPeriodRow(
-                month: DateTime(2026, 7),
-                onSelectMonth: () {},
-              ),
-              const SummaryBody(summary: summary),
-            ],
-          ),
-          height: 700,
-        ),
-      );
-
-      expect(find.text('Jul 2026'), findsOneWidget);
-      expect(find.text('TOP TAGS'), findsOneWidget);
-
-      // The split is behind a tap on the net figure now.
-      expect(find.text('INCOME'), findsNothing);
-      await tester.tap(find.text('NET FOR THIS PERIOD'));
-      await tester.pumpAndSettle();
-      expect(find.text('INCOME'), findsOneWidget);
-      expect(find.text('SPENT'), findsOneWidget);
-      // A RenderFlex overflow would surface here.
-      expect(tester.takeException(), isNull);
     });
   });
 }

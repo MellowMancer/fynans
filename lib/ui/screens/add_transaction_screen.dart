@@ -5,6 +5,7 @@ import 'package:fynans/adapters/blocs/add_transaction/add_transaction_cubit.dart
 import 'package:fynans/adapters/blocs/add_transaction/add_transaction_state.dart';
 import 'package:fynans/entities/payment_card.dart';
 import 'package:fynans/entities/transaction.dart';
+import 'package:fynans/ports/payee_repository.dart';
 import 'package:fynans/ports/transaction_repository.dart';
 import 'package:fynans/ui/theme/app_colors.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
@@ -15,6 +16,8 @@ import 'package:fynans/ui/widgets/common/common.dart';
 import 'package:fynans/use_cases/amount_parser.dart';
 import 'package:fynans/use_cases/new_transaction_kind.dart';
 import 'package:fynans/use_cases/save_transaction.dart';
+import 'package:fynans/ui/widgets/suggesting_field.dart';
+import 'package:fynans/ui/widgets/tag_picker_sheet.dart';
 
 /// How far back a transaction may be dated.
 const int _kBackdateYears = 1;
@@ -42,8 +45,10 @@ class AddTransactionScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (context) =>
-          AddTransactionCubit(context.read<TransactionRepository>())
-            ..loadSuggestions(),
+          AddTransactionCubit(
+        context.read<TransactionRepository>(),
+        payees: context.read<PayeeRepository>(),
+      )..loadSuggestions(),
       child: _AddTransactionForm(editing: editing, card: card),
     );
   }
@@ -187,9 +192,8 @@ class _AddTransactionFormState extends State<_AddTransactionForm> {
   Future<void> _pickTags() async {
     final results = await showModalBottomSheet<List<String>>(
       context: context,
-      showDragHandle: true,
       isScrollControlled: true,
-      builder: (_) => _TagPickerSheet(
+      builder: (_) => TagPickerSheet(
         items: _allTags,
         initialSelection: _selectedTags,
       ),
@@ -241,7 +245,7 @@ class _AddTransactionFormState extends State<_AddTransactionForm> {
               AppSpacing.xxxl,
             ),
             children: [
-              _Section(
+              AppFormSection(
                 label: 'Amount',
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -337,7 +341,7 @@ class _AddTransactionFormState extends State<_AddTransactionForm> {
                   ],
                 ),
               ),
-              _Section(
+              AppFormSection(
                 label: 'Date',
                 // Drawn like the form's text fields, so the form reads as one
                 // set of fields.
@@ -348,14 +352,14 @@ class _AddTransactionFormState extends State<_AddTransactionForm> {
                     decoration: InputDecoration(
                       prefixIcon: Icon(
                         Icons.calendar_today_outlined,
-                        size: 16,
+                        size: AppIconSize.sm,
                         color: context.colors.inkMuted,
                       ),
                       suffixIcon: Icon(
                         _fromSms
                             ? Icons.lock_outline_rounded
                             : Icons.expand_more_rounded,
-                        size: 18,
+                        size: AppIconSize.md,
                         color: context.colors.inkFaint,
                       ),
                     ),
@@ -363,7 +367,7 @@ class _AddTransactionFormState extends State<_AddTransactionForm> {
                   ),
                 ),
               ),
-              _Section(
+              AppFormSection(
                 label: 'Tags',
                 child: FormField<List<String>>(
                   key: _tagFormFieldKey,
@@ -394,7 +398,7 @@ class _AddTransactionFormState extends State<_AddTransactionForm> {
                                   children: [
                                     Icon(
                                       Icons.add_rounded,
-                                      size: 16,
+                                      size: AppIconSize.sm,
                                       color: context.colors.inkMuted,
                                     ),
                                     AppSpacing.hGapSm,
@@ -440,10 +444,10 @@ class _AddTransactionFormState extends State<_AddTransactionForm> {
                   ),
                 ),
               ),
-              _Section(
+              AppFormSection(
                 // "Sender" for inflows, "Recipient" for outflows.
                 label: Fmt.partyLabel(isInflow: _creditFlag),
-                child: _SuggestingField(
+                child: SuggestingField(
                   controller: _partyController,
                   suggestions: state.parties,
                   hintText: _creditFlag ? 'Who paid you?' : 'Who did you pay?',
@@ -452,15 +456,15 @@ class _AddTransactionFormState extends State<_AddTransactionForm> {
                       : null,
                 ),
               ),
-              _Section(
+              AppFormSection(
                 label: 'Group (optional)',
-                child: _SuggestingField(
+                child: SuggestingField(
                   controller: _groupController,
                   suggestions: state.groups,
                   hintText: 'e.g. Trip to Goa',
                 ),
               ),
-              _Section(
+              AppFormSection(
                 label: 'Note (optional)',
                 child: TextFormField(
                   controller: _noteController,
@@ -489,7 +493,7 @@ class _AddTransactionFormState extends State<_AddTransactionForm> {
   }
 
   /// Switching direction only relabels the counterparty field (Sender vs
-  /// Recipient) — it deliberately does not prefill or clear what was typed.
+  /// Person) — it deliberately does not prefill or clear what was typed.
   /// Sets the direction. A picked kind whose fixed direction is the other
   /// direction no longer fits, so the form clears it.
   void _setCredit(bool isCredit) => setState(() {
@@ -509,161 +513,4 @@ class _AddTransactionFormState extends State<_AddTransactionForm> {
         _kind = kind;
         _creditFlag = fixedInflowOf(kind) ?? _creditFlag;
       });
-}
-
-/// A labelled block in the form — keeps every field's spacing identical.
-class _Section extends StatelessWidget {
-  const _Section({required this.label, required this.child});
-
-  final String label;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.xl),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AppSectionLabel(label),
-          AppSpacing.gapSm,
-          child,
-        ],
-      ),
-    );
-  }
-}
-
-/// Text field backed by autocomplete suggestions.
-class _SuggestingField extends StatelessWidget {
-  const _SuggestingField({
-    required this.controller,
-    required this.suggestions,
-    this.hintText,
-    this.validator,
-  });
-
-  final TextEditingController controller;
-  final List<String> suggestions;
-  final String? hintText;
-  final FormFieldValidator<String>? validator;
-
-  @override
-  Widget build(BuildContext context) {
-    return Autocomplete<String>(
-      optionsBuilder: (value) => value.text.isEmpty
-          ? const Iterable<String>.empty()
-          : suggestions.where(
-              (o) => o.toLowerCase().contains(value.text.toLowerCase()),
-            ),
-      onSelected: (selection) => controller.text = selection,
-      fieldViewBuilder: (context, _, focusNode, onFieldSubmitted) {
-        return TextFormField(
-          controller: controller,
-          focusNode: focusNode,
-          style: context.type.body.copyWith(color: context.colors.ink),
-          decoration: InputDecoration(hintText: hintText),
-          validator: validator,
-          onFieldSubmitted: (_) => onFieldSubmitted(),
-        );
-      },
-      optionsViewBuilder: (context, onSelected, options) => Align(
-        alignment: Alignment.topLeft,
-        child: Material(
-          elevation: 0,
-          borderRadius: AppRadius.mdAll,
-          child: Container(
-            constraints: const BoxConstraints(maxHeight: 200),
-            decoration: BoxDecoration(
-              color: context.colors.surface,
-              borderRadius: AppRadius.mdAll,
-              border: Border.all(color: context.colors.border),
-            ),
-            child: ListView(
-              padding: EdgeInsets.zero,
-              shrinkWrap: true,
-              children: [
-                for (final option in options)
-                  ListTile(
-                    dense: true,
-                    title: Text(option, style: context.type.body),
-                    onTap: () => onSelected(option),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Bottom sheet for choosing tags — pills instead of a checkbox list, so the
-/// picker matches how tags render everywhere else.
-class _TagPickerSheet extends StatefulWidget {
-  const _TagPickerSheet({required this.items, required this.initialSelection});
-
-  final List<String> items;
-  final List<String> initialSelection;
-
-  @override
-  State<_TagPickerSheet> createState() => _TagPickerSheetState();
-}
-
-class _TagPickerSheetState extends State<_TagPickerSheet> {
-  late final List<String> _selected = List.of(widget.initialSelection);
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.xl,
-          0,
-          AppSpacing.xl,
-          AppSpacing.xl,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Select tags', style: context.type.h2),
-            AppSpacing.gapXs,
-            Text(
-              'Tap to toggle. Tags drive your analytics breakdown.',
-              style: context.type.small,
-            ),
-            AppSpacing.gapLg,
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: [
-                for (final tag in widget.items)
-                  AppPill(
-                    Fmt.capitalize(tag),
-                    icon: TagHelper.getIconForTag(tag),
-                    color:
-                        _selected.contains(tag) ? context.tagColor(tag) : null,
-                    tone: AppPillTone.outline,
-                    onTap: () => setState(
-                      () => _selected.contains(tag)
-                          ? _selected.remove(tag)
-                          : _selected.add(tag),
-                    ),
-                  ),
-              ],
-            ),
-            AppSpacing.gapXl,
-            AppButton(
-              label: 'Done',
-              variant: AppButtonVariant.dark,
-              expand: true,
-              onPressed: () => Navigator.pop(context, _selected),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

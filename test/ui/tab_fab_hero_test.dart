@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fynans/adapters/blocs/advanced_view/advanced_view_bloc.dart';
-import 'package:fynans/adapters/blocs/transaction/transaction_cubit.dart';
 import 'package:fynans/ports/card_repository.dart';
 import 'package:fynans/ports/card_statement_repository.dart';
 import 'package:fynans/ports/detected_card_repository.dart';
+import 'package:fynans/ports/payee_repository.dart';
 import 'package:fynans/ports/transaction_repository.dart';
 import 'package:fynans/ui/screens/add_card_screen.dart';
 import 'package:fynans/ui/screens/add_transaction_screen.dart';
@@ -16,6 +16,7 @@ import 'package:fynans/ui/theme/app_theme.dart';
 import '../fakes/fake_card_repository.dart';
 import '../fakes/fake_card_statement_repository.dart';
 import '../fakes/fake_detected_card_repository.dart';
+import '../fakes/fake_payee_repository.dart';
 import '../fakes/fake_transaction_repository.dart';
 
 /// `MainScreen` keeps every tab alive in an [IndexedStack]. Two tabs have a
@@ -42,6 +43,8 @@ void main() {
           RepositoryProvider<CardRepository>.value(value: cards),
           RepositoryProvider<DetectedCardRepository>.value(value: detected),
           RepositoryProvider<CardStatementRepository>.value(value: statements),
+          RepositoryProvider<PayeeRepository>.value(
+              value: FakePayeeRepository()),
         ],
         child: MaterialApp(
           theme: AppTheme.light(),
@@ -49,15 +52,9 @@ void main() {
             body: IndexedStack(
               index: index,
               children: [
-                MultiBlocProvider(
-                  providers: [
-                    BlocProvider(
-                        create: (_) => TransactionCubit(transactions)),
-                    BlocProvider(
-                      create: (_) => AdvancedViewBloc(transactions)
-                        ..add(AdvancedViewDataFetched()),
-                    ),
-                  ],
+                BlocProvider(
+                  create: (_) => AdvancedViewBloc(transactions)
+                    ..add(AdvancedViewDataFetched()),
                   child: const TransactionsListScreen(),
                 ),
                 const CardsScreen(),

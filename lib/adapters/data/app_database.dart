@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:fynans/adapters/data/parsed_sms_backfill.dart';
 import 'package:fynans/entities/detected_card.dart';
+import 'package:fynans/entities/payee.dart';
 import 'package:fynans/entities/payment_card.dart';
 import 'package:fynans/entities/transaction.dart';
 
@@ -163,12 +164,57 @@ class CardStatements extends Table {
       ];
 }
 
-@DriftDatabase(tables: [Transactions, Cards, DetectedCards, CardStatements])
+/// A person the user acted on. See `Payee`. Added in version 6.
+@DataClassName('PayeeRow')
+class Payees extends Table {
+  /// A UUID, so that the row can sync between phones later.
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+
+  /// The type the user chose; null lets the app classify the person.
+  TextColumn get type => textEnum<PersonType>().nullable()();
+  BoolColumn get pinned => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// A normalised spelling of a party, and the payee it belongs to. Added in
+/// version 6.
+@DataClassName('PayeeAliasRow')
+class PayeeAliases extends Table {
+  TextColumn get alias => text()();
+  TextColumn get payeeId => text().references(Payees, #id)();
+
+  @override
+  Set<Column> get primaryKey => {alias};
+}
+
+/// A suggested merge that the user said is not the same, by `mergePairKey`.
+/// Added in version 6.
+@DataClassName('MergeDismissalRow')
+class MergeDismissals extends Table {
+  TextColumn get pairKey => text()();
+
+  @override
+  Set<Column> get primaryKey => {pairKey};
+}
+
+@DriftDatabase(tables: [
+  Transactions,
+  Cards,
+  DetectedCards,
+  CardStatements,
+  Payees,
+  PayeeAliases,
+  MergeDismissals,
+])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   /// Stores DateTime as ISO-8601 text rather than Drift's default unix
   /// *seconds*, which truncates. SMS timestamps carry sub-second precision and
@@ -242,6 +288,19 @@ class AppDatabase extends _$AppDatabase {
               ));
             });
           }
+          if (from < 6) {
+            // People: only the user's decisions are stored, so nothing
+            // is backfilled. Each table only once, as for columns.
+            await transaction(() async {
+              for (final table in <TableInfo<Table, dynamic>>[
+                payees,
+                payeeAliases,
+                mergeDismissals,
+              ]) {
+                await _createTableOnce(m, table);
+              }
+            });
+          }
         },
         beforeOpen: (details) async {
           // SQLite/SQLCipher default this off, which makes the `references`
@@ -251,6 +310,16 @@ class AppDatabase extends _$AppDatabase {
           await customStatement('PRAGMA foreign_keys = ON');
         },
       );
+
+  /// Creates [table] unless it already exists.
+  Future<void> _createTableOnce(
+      Migrator m, TableInfo<Table, dynamic> table) async {
+    final existing = await customSelect(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+      variables: [Variable.withString(table.actualTableName)],
+    ).get();
+    if (existing.isEmpty) await m.createTable(table);
+  }
 
   /// Adds [column] to [table] unless the table already has it.
   Future<void> _addColumnOnce(

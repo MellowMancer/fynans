@@ -11,7 +11,6 @@ import 'package:fynans/ports/transaction_repository.dart';
 import 'package:fynans/ui/screens/add_transaction_screen.dart';
 import 'package:fynans/ui/theme/app_colors.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
-import 'package:fynans/ui/theme/app_typography.dart';
 import 'package:fynans/ui/utils/card_status_text.dart';
 import 'package:fynans/ui/utils/formatters.dart';
 import 'package:fynans/ui/widgets/card_tile.dart';
@@ -21,10 +20,10 @@ import 'package:fynans/ui/widgets/payment_due_banner.dart';
 import 'package:fynans/ui/widgets/remove_card_dialog.dart';
 import 'package:fynans/ui/widgets/retired_card_banner.dart';
 import 'package:fynans/ui/widgets/transaction_list_item.dart';
-import 'package:fynans/ui/widgets/transaction_list_widgets.dart';
 import 'package:fynans/use_cases/payment_due_status.dart';
 import 'package:fynans/use_cases/remove_card.dart';
 import 'package:fynans/use_cases/summarise_transactions.dart';
+import 'package:fynans/ui/widgets/transaction_summary.dart';
 
 /// How far back the month picker reaches — matches Expenses' own pager.
 const int _kMonthsHistoryYears = 5;
@@ -126,6 +125,8 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
+            style: TextButton.styleFrom(
+                foregroundColor: dialogContext.colors.danger),
             child: const Text('Delete'),
           ),
         ],
@@ -190,23 +191,9 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
           final isActive = entry?.summary.card.status == CardStatus.active;
 
           return Scaffold(
+            // No title: the card's issuer and number are on the card,
+            // under its type.
             appBar: AppBar(
-              toolbarHeight: 68,
-              title: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AppSectionLabel(
-                    entry?.summary.card.issuer ?? 'Card',
-                    color: context.colors.accent,
-                  ),
-                  AppSpacing.gapXxs,
-                  Text(
-                    entry == null ? '' : '•••• ${entry.summary.card.last4}',
-                    style: context.type.h1,
-                  ),
-                ],
-              ),
               actions: entry == null || !isActive
                   ? null
                   : [
@@ -284,7 +271,19 @@ class _CardDetailBody extends StatelessWidget {
             onRestore: onRestore,
           )
         else ...[
-          CardTile(summary: entry.summary),
+          // The card's type in block letters over the card, as on a
+          // person's page.
+          HeroLabel(
+            label: entry.summary.card.type.name,
+            icon: Icons.credit_card,
+            cardColor: AppCard.inkFillOf(context),
+            child: CardTile(
+              summary: entry.summary,
+              // The card's own inset already clears part of the label.
+              topInset: HeroLabel.overlap - AppSpacing.sm,
+              showType: false,
+            ),
+          ),
           if (entry.latestStatement case final statement?) ...[
             AppSpacing.gapMd,
             PaymentDueBanner(

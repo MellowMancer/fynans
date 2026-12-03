@@ -5,6 +5,8 @@ import 'package:fynans/ui/theme/app_typography.dart';
 import 'package:fynans/ui/widgets/common/app_labels.dart';
 import 'package:fynans/ui/widgets/common/app_pill.dart';
 import 'package:fynans/ui/widgets/common/app_state_views.dart';
+import 'package:fynans/ui/widgets/common/app_search_field.dart';
+import 'package:fynans/ui/widgets/common/app_sheet.dart';
 
 /// Below this many options the search box is pointless, so it is hidden.
 const int _kSearchThreshold = 6;
@@ -94,7 +96,7 @@ class AppMultiSelectField extends StatelessWidget {
                   AppSpacing.hGapSm,
                   Icon(
                     Icons.expand_more_rounded,
-                    size: 18,
+                    size: AppIconSize.md,
                     color: context.colors.inkFaint,
                   ),
                 ],
@@ -110,8 +112,6 @@ class AppMultiSelectField extends StatelessWidget {
     final result = await showModalBottomSheet<Set<String>>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: context.colors.surface,
       constraints: const BoxConstraints(maxHeight: 560),
       builder: (_) => _MultiSelectSheet(
         label: label,
@@ -143,15 +143,7 @@ class _MultiSelectSheet extends StatefulWidget {
 
 class _MultiSelectSheetState extends State<_MultiSelectSheet> {
   late final Set<String> _draft = {...widget.selected};
-  final _search = TextEditingController();
   String _query = '';
-
-  @override
-  void dispose() {
-    _search.dispose();
-    super.dispose();
-  }
-
 
   List<String> get _visible {
     if (_query.isEmpty) return widget.options;
@@ -166,91 +158,54 @@ class _MultiSelectSheetState extends State<_MultiSelectSheet> {
     final visible = _visible;
     final showSearch = widget.options.length >= _kSearchThreshold;
 
-    return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.xl,
-              0,
-              AppSpacing.xl,
-              AppSpacing.md,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('Select ${widget.label.toLowerCase()}',
-                    style: context.type.h2),
-                if (showSearch) ...[
-                  AppSpacing.gapMd,
-                  TextField(
-                    controller: _search,
-                    autofocus: false,
-                    style: context.type.body.copyWith(color: context.colors.ink),
-                    onChanged: (value) => setState(() => _query = value.trim()),
-                    decoration: InputDecoration(
-                      hintText: 'Search ${widget.label.toLowerCase()}',
-                      prefixIcon: const Icon(Icons.search_rounded, size: 18),
-                      suffixIcon: _query.isEmpty
-                          ? null
-                          : IconButton(
-                              icon: const Icon(Icons.close_rounded, size: 16),
-                              onPressed: () {
-                                _search.clear();
-                                setState(() => _query = '');
-                              },
-                            ),
-                    ),
+    return AppSheet(
+      title: 'Select ${widget.label.toLowerCase()}',
+      header: showSearch
+          ? Padding(
+              padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.md),
+              child: AppSearchField(
+                hint: 'Search ${widget.label.toLowerCase()}',
+                onChanged: (q) => setState(() => _query = q),
+              ),
+            )
+          : null,
+      body: visible.isEmpty
+          ? Padding(
+              padding: const EdgeInsets.all(AppSpacing.xl),
+              child: Text(
+                'Nothing matches “$_query”',
+                style: context.type.small,
+              ),
+            )
+          : ListView.builder(
+              padding: EdgeInsets.zero,
+              itemCount: visible.length,
+              itemBuilder: (context, index) {
+                final option = visible[index];
+                final checked = _draft.contains(option);
+                return CheckboxListTile(
+                  value: checked,
+                  dense: true,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  activeColor: context.colors.accent,
+                  title: Text(
+                    _display(option, widget.formatOption),
+                    style: context.type.bodyStrong,
                   ),
-                ],
-              ],
-            ),
-          ),
-          const Divider(),
-          Flexible(
-            child: visible.isEmpty
-                ? Padding(
-                    padding: const EdgeInsets.all(AppSpacing.xl),
-                    child: Text(
-                      'Nothing matches “$_query”',
-                      style: context.type.small,
-                    ),
-                  )
-                : ListView.builder(
-                    padding: EdgeInsets.zero,
-                    itemCount: visible.length,
-                    itemBuilder: (context, index) {
-                      final option = visible[index];
-                      final checked = _draft.contains(option);
-                      return CheckboxListTile(
-                        value: checked,
-                        dense: true,
-                        controlAffinity: ListTileControlAffinity.leading,
-                        activeColor: context.colors.accent,
-                        title: Text(
-                          _display(option, widget.formatOption),
-                          style: context.type.bodyStrong,
-                        ),
-                        onChanged: (_) => setState(
-                          () => checked
-                              ? _draft.remove(option)
-                              : _draft.add(option),
-                        ),
-                      );
-                    },
+                  onChanged: (_) => setState(
+                    () => checked
+                        ? _draft.remove(option)
+                        : _draft.add(option),
                   ),
-          ),
-          const Divider(),
-          AppSheetActions(
-            secondaryLabel: 'Clear',
-            onSecondary: () => Navigator.pop(context, <String>{}),
-            primaryLabel: _draft.isEmpty ? 'Done' : 'Done (${_draft.length})',
-            onPrimary: () => Navigator.pop(context, _draft),
-          ),
-        ],
+                );
+              },
+            ),
+      actions: AppSheetActions(
+        secondaryLabel: 'Clear',
+        onSecondary: () => Navigator.pop(context, <String>{}),
+        primaryLabel: _draft.isEmpty ? 'Done' : 'Done (${_draft.length})',
+        onPrimary: () => Navigator.pop(context, _draft),
       ),
     );
   }

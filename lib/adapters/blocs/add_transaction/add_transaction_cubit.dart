@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fynans/entities/payment_card.dart';
 import 'package:fynans/entities/transaction.dart';
+import 'package:fynans/ports/payee_repository.dart';
 import 'package:fynans/ports/transaction_repository.dart';
 import 'package:fynans/use_cases/save_transaction.dart';
 import 'add_transaction_state.dart';
@@ -10,10 +11,13 @@ import 'add_transaction_state.dart';
 /// failure states.
 class AddTransactionCubit extends Cubit<AddTransactionState> {
   final TransactionRepository _repository;
+  final PayeeRepository? _payees;
   final SaveTransaction _saveTransaction;
 
-  AddTransactionCubit(TransactionRepository repository)
+  AddTransactionCubit(TransactionRepository repository,
+      {PayeeRepository? payees})
       : _repository = repository,
+        _payees = payees,
         _saveTransaction = SaveTransaction(repository),
         super(const AddTransactionState());
 
@@ -21,10 +25,13 @@ class AddTransactionCubit extends Cubit<AddTransactionState> {
   static const saveFailedMessage =
       'The transaction could not be saved. Try again.';
 
-  /// Loads group/party autocomplete suggestions from the repository.
+  /// Loads group/party autocomplete suggestions from the repository. The
+  /// people' names come first, then the party texts seen so far.
   Future<void> loadSuggestions() async {
     final groups = await _repository.getAllGroups();
-    final parties = await _repository.getAllParties();
+    final directory = await _payees?.watchDirectory().first;
+    final names = directory?.payees.map((p) => p.name) ?? const <String>[];
+    final parties = {...names, ...await _repository.getAllParties()}.toList();
     emit(state.copyWith(groups: groups, parties: parties));
   }
 

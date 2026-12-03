@@ -10,6 +10,20 @@ void main() {
   const build = BuildTransactionHierarchy();
 
   group('BuildTransactionHierarchy', () {
+    test('the party level groups spellings under their person name', () {
+      final nodes = build(
+        [
+          aTransaction(amount: 10, party: 'john@okhdfc'),
+          aTransaction(amount: 5, party: 'JOHN BLOKE'),
+          aTransaction(amount: 1, party: 'Cafe'),
+        ],
+        [GroupingOption.people],
+        partyNames: const {'john@okhdfc': 'John', 'JOHN BLOKE': 'John'},
+      );
+      expect(nodes.map((n) => n.name), unorderedEquals(['John', 'Cafe']));
+      expect(nodes.firstWhere((n) => n.name == 'John').transactionCount, 2);
+    });
+
     test('returns empty list for empty transactions or empty hierarchy', () {
       expect(build([], [GroupingOption.group]), isEmpty);
       expect(
@@ -37,7 +51,7 @@ void main() {
             party: 'A'),
       ];
 
-      final nodes = build(txns, [GroupingOption.group, GroupingOption.party]);
+      final nodes = build(txns, [GroupingOption.group, GroupingOption.people]);
 
       expect(nodes, hasLength(2));
       final food = nodes.firstWhere((n) => n.name == 'Food');

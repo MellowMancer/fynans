@@ -1,36 +1,34 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
+import 'package:fynans/adapters/blocs/people/person_names_cubit.dart';
 import 'package:fynans/adapters/blocs/developer_mode/developer_mode_cubit.dart';
 import 'package:fynans/entities/transaction.dart';
+import 'package:fynans/ports/payee_repository.dart';
 import 'package:fynans/ui/theme/app_colors.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
 import 'package:fynans/ui/theme/app_typography.dart';
 import 'package:fynans/ui/utils/formatters.dart';
 import 'package:fynans/ui/utils/tag_helper.dart';
+import 'package:fynans/ui/widgets/same_as_sheet.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
 
 /// The size of the amount on the card.
 const _figureSize = 28.0;
 
-/// The size of the tag icon at the card's right end.
-const _iconSize = 84.0;
+/// The tag icon at the card's right end, shared with the other notched cards.
+const _iconSize = NotchedTabCard.iconSize;
+const _iconBleed = NotchedTabCard.iconBleed;
+const _iconTop = NotchedTabCard.iconTop;
 
-/// How far the tag icon runs past the card's right edge.
-const _iconBleed = 14.0;
-
-/// The tag icon's distance from the card's top edge.
-const _iconTop = 4.0;
-
-/// How far the closed card's tag icon turns counter-clockwise, in turns
-/// (1/24 of a turn is 15°).
-const _iconTiltTurns = 1 / 24;
+/// How far the closed card's tag icon turns counter-clockwise.
+const _iconTiltTurns = NotchedTabCard.iconTiltTurns;
 
 /// The height of the kind tab in the card's bottom-right notch.
-const _tabHeight = 24.0;
+const _tabHeight = AppSize.tab;
 
 /// The gap between the kind tab and the card around it.
-const _tabGap = 4.0;
+const _tabGap = NotchedTabCard.tabGap;
 
 /// How far a row slides, as a fraction of its width, before the card's right
 /// edge is fully straight and the tab's gap is closed: the swipe row's full
@@ -67,7 +65,10 @@ enum _Flow {
   outgoing('−'),
 
   /// Money moved between the user's own accounts: an outline, no fill.
-  moved('↔ ');
+  moved('↔ '),
+
+  /// A card bill paid: as [moved], in greyer ink and outline.
+  repaid('↔ ');
 
   const _Flow(this.sign);
 
@@ -77,12 +78,19 @@ enum _Flow {
   static _Flow of(TransactionKind kind) => switch (kind) {
         TransactionKind.income || TransactionKind.refund => incoming,
         TransactionKind.expense || TransactionKind.debt => outgoing,
-        TransactionKind.transfer || TransactionKind.repayment => moved,
+        TransactionKind.transfer => moved,
+        TransactionKind.repayment => repaid,
       };
 }
 
 /// The colours of one card form.
-typedef _Look = ({Color fill, Color ink, Color muted, BorderSide edge});
+typedef _Look = ({
+  Color fill,
+  Color ink,
+  Color muted,
+  Color icon,
+  BorderSide edge,
+});
 
 _Look _lookOf(BuildContext context, _Flow flow) {
   final colors = context.colors;
@@ -91,6 +99,7 @@ _Look _lookOf(BuildContext context, _Flow flow) {
         fill: colors.highlight,
         ink: colors.onFill,
         muted: colors.onFillMuted,
+        icon: colors.onFill,
         edge: BorderSide.none,
       ),
     // Paper grey on light, near-black on dark, with a thin mango outline,
@@ -99,18 +108,24 @@ _Look _lookOf(BuildContext context, _Flow flow) {
         fill: colors.outflowFill,
         ink: colors.onOutflow,
         muted: colors.onOutflow,
+        icon: colors.outflowIcon,
         edge: BorderSide(color: colors.highlight),
       ),
-    // Slightly grey and opaque, so that the swipe actions do not show
-    // through the card.
-    _Flow.moved => (
-        fill: colors.quietFill,
-        ink: colors.ink,
-        muted: colors.inkSecondary,
-        edge: BorderSide(color: colors.ink, width: _outlineWidth),
-      ),
+    // A repayment is a step greyer than a transfer.
+    _Flow.moved => _moved(colors, colors.ink),
+    _Flow.repaid => _moved(colors, colors.inkSecondary),
   };
 }
+
+/// A money-moved card in [ink]: its text, icon and outline. The fill is
+/// slightly grey and opaque, so that the swipe actions do not show through.
+_Look _moved(AppColors colors, Color ink) => (
+      fill: colors.quietFill,
+      ink: ink,
+      muted: colors.inkSecondary,
+      icon: ink,
+      edge: BorderSide(color: ink, width: _outlineWidth),
+    );
 
 /// The fill of the transaction card for [kind], so that a neighbour, such as
 /// the swipe row's edit action, can stand out from it.
@@ -126,10 +141,15 @@ class TransactionListItem extends StatefulWidget {
     super.key,
     required this.transaction,
     this.margin,
+    this.canOpenPerson = true,
   });
 
   final Transaction transaction;
   final EdgeInsetsGeometry? margin;
+
+  /// Whether the party's sheet offers to open its person. Off on the
+  /// person's own page.
+  final bool canOpenPerson;
 
   @override
   State<TransactionListItem> createState() => _TransactionListItemState();
@@ -140,8 +160,15 @@ class _TransactionListItemState extends State<TransactionListItem> {
 
   Transaction get _txn => widget.transaction;
 
-  String get _title {
-    if (_txn.party.trim().isNotEmpty) return _txn.party;
+  /// The person's name, or the party text when the user has not named or
+  /// merged that spelling. The details keep the party text.
+  String _title(BuildContext context) {
+    final party = _txn.party;
+    if (party.trim().isNotEmpty) {
+      // Nullable, so that a card without the cubit above it shows the text.
+      return context.select<PersonNamesCubit?, String>(
+          (names) => names?.nameFor(party) ?? party);
+    }
     if (_txn.tags.isNotEmpty) return Fmt.capitalizeAll(_txn.tags);
     return 'Untagged';
   }
@@ -156,7 +183,7 @@ class _TransactionListItemState extends State<TransactionListItem> {
     final kindLabel = _txn.kind.name.toUpperCase();
     final kindStyle =
         type.label.copyWith(color: ink, fontWeight: FontWeight.w700);
-    final tabWidth = _textWidth(kindLabel, kindStyle) + 2 * AppSpacing.md;
+    final tabWidth = NotchedTabCard.tabWidthFor(kindLabel, kindStyle);
     // The width that the notch takes from the card's padded content.
     final notchReach = tabWidth + _tabGap - AppSpacing.lg + AppSpacing.sm;
 
@@ -178,7 +205,7 @@ class _TransactionListItemState extends State<TransactionListItem> {
             children: [
               Flexible(
                 child: Text(
-                  _title,
+                  _title(context),
                   style: type.small
                       .copyWith(color: ink, fontWeight: FontWeight.w700),
                   maxLines: 1,
@@ -241,7 +268,7 @@ class _TransactionListItemState extends State<TransactionListItem> {
                     curve: Curves.fastOutSlowIn,
                     turns: _isExpanded ? 0 : -_iconTiltTurns,
                     child: Icon(TagHelper.getIconForTag(tag),
-                        size: _iconSize, color: ink),
+                        size: _iconSize, color: look.icon),
                   ),
                 ),
               Padding(
@@ -260,7 +287,11 @@ class _TransactionListItemState extends State<TransactionListItem> {
                           ? Padding(
                               padding: const EdgeInsets.only(
                                   bottom: _tabHeight + _tabGap),
-                              child: _Details(transaction: _txn, look: look),
+                              child: _Details(
+                                transaction: _txn,
+                                look: look,
+                                canOpenPerson: widget.canOpenPerson,
+                              ),
                             )
                           : const SizedBox(width: double.infinity),
                     ),
@@ -271,57 +302,17 @@ class _TransactionListItemState extends State<TransactionListItem> {
           ),
         );
 
-    final tabContent = InkWell(
-      onTap: toggle,
-      child: SizedBox(
-        width: tabWidth,
-        height: _tabHeight,
-        child: Center(child: Text(kindLabel, style: kindStyle)),
-      ),
-    );
-
-    // The card and, in its notch, the tab, in the card's colours. The tab's
-    // corners on the card's outer edges are square, like the notch's. As the
-    // row is swiped open ([open] goes from 0 to 1), the right-hand corners
-    // straighten and the tab's gap closes, so the card meets the edit action
-    // in one straight edge. At no gap, the notch's curved inner corner and the
-    // tab's rounded corner share a centre, so the two fit with no seam.
-    Widget shell({required double open}) {
-      const radius = Radius.circular(AppRadius.sm);
-      final closing = 1 - open;
-      final gap = _tabGap * closing;
-      final edgeRadius = Radius.circular(AppRadius.sm * closing);
-      return Stack(
-        children: [
-          Material(
-            color: look.fill,
-            shape: _NotchedCard(
-              notch: Size(tabWidth + gap, _tabHeight + gap),
-              side: look.edge,
-              topRightRadius: edgeRadius.x,
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: cardContent,
-          ),
-          Positioned(
-            right: 0,
-            bottom: 0,
-            child: Material(
-              color: look.fill,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.only(
-                  topLeft: radius,
-                  bottomRight: edgeRadius,
-                ),
-                side: look.edge,
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: tabContent,
-            ),
-          ),
-        ],
-      );
-    }
+    // The card, with the kind in the notch's tab. [open] follows the swipe
+    // row, from 0 to 1.
+    Widget shell({required double open}) => NotchedTabCard(
+          fill: look.fill,
+          edge: look.edge,
+          label: kindLabel,
+          labelStyle: kindStyle,
+          onTapTab: toggle,
+          open: open,
+          child: cardContent,
+        );
 
     // Outside a swipe row (for example on the card detail screen) there is
     // no slide to follow.
@@ -338,99 +329,20 @@ class _TransactionListItemState extends State<TransactionListItem> {
             ),
     );
   }
-
-  /// The width of [text] in [style] on one line.
-  static double _textWidth(String text, TextStyle style) {
-    final painter = TextPainter(
-      text: TextSpan(text: text, style: style),
-      maxLines: 1,
-      textDirection: TextDirection.ltr,
-    )..layout();
-    final width = painter.width;
-    painter.dispose();
-    return width;
-  }
-}
-
-/// A rounded rectangle with a notch cut from its bottom-right corner. The
-/// notch's inner corner curves inward, so the card flows around the tab that
-/// sits in the notch. Where the notch meets the outer edges, the corners are
-/// square, so the notch reads as a clean cut through the edge.
-class _NotchedCard extends ShapeBorder {
-  const _NotchedCard({
-    required this.notch,
-    this.side = BorderSide.none,
-    this.topRightRadius = _radius,
-  });
-
-  /// The notch's width and height, measured from the card's corner.
-  final Size notch;
-
-  /// The outline. None for a filled card.
-  final BorderSide side;
-
-  /// The radius of the top-right corner. It shrinks to 0 while the row is
-  /// swiped open.
-  final double topRightRadius;
-
-  /// The radius of every corner, outer and inner.
-  static const _radius = AppRadius.sm;
-
-  @override
-  EdgeInsetsGeometry get dimensions => EdgeInsets.all(side.width);
-
-  Path _path(Rect rect) {
-    const r = Radius.circular(_radius);
-    final l = rect.left, t = rect.top, rt = rect.right, b = rect.bottom;
-    final nx = rt - notch.width;
-    final ny = b - notch.height;
-    final tr = topRightRadius;
-    return Path()
-      ..moveTo(l + _radius, t)
-      ..lineTo(rt - tr, t)
-      ..arcToPoint(Offset(rt, t + tr), radius: Radius.circular(tr))
-      // Square where the notch meets the right edge.
-      ..lineTo(rt, ny)
-      ..lineTo(nx + _radius, ny)
-      // The inner corner turns the other way, so the curve fills the corner.
-      ..arcToPoint(Offset(nx, ny + _radius), radius: r, clockwise: false)
-      // Square where the notch meets the bottom edge.
-      ..lineTo(nx, b)
-      ..lineTo(l + _radius, b)
-      ..arcToPoint(Offset(l, b - _radius), radius: r)
-      ..lineTo(l, t + _radius)
-      ..arcToPoint(Offset(l + _radius, t), radius: r)
-      ..close();
-  }
-
-  @override
-  Path getOuterPath(Rect rect, {TextDirection? textDirection}) => _path(rect);
-
-  @override
-  Path getInnerPath(Rect rect, {TextDirection? textDirection}) =>
-      _path(rect.deflate(side.width));
-
-  @override
-  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {
-    if (side.style == BorderStyle.none || side.width == 0) return;
-    // The stroke sits inside the edge, as a RoundedRectangleBorder's does.
-    canvas.drawPath(_path(rect.deflate(side.width / 2)), side.toPaint());
-  }
-
-  @override
-  ShapeBorder scale(double t) => _NotchedCard(
-      notch: notch * t,
-      side: side.scale(t),
-      topRightRadius: topRightRadius * t);
 }
 
 /// A "DETAILS" label, then label and value rows split by hairlines, then the
 /// original SMS.
 class _Details extends StatelessWidget {
-  const _Details({required this.transaction, required this.look});
+  const _Details({
+    required this.transaction,
+    required this.look,
+    required this.canOpenPerson,
+  });
 
   final Transaction transaction;
   final _Look look;
+  final bool canOpenPerson;
 
   @override
   Widget build(BuildContext context) {
@@ -440,9 +352,13 @@ class _Details extends StatelessWidget {
     final note = t.note?.trim() ?? '';
     final sms = t.smsBody?.trim() ?? '';
     final showSms = context.watch<DeveloperModeCubit>().state;
+    final partyLabel = Fmt.partyLabel(isInflow: t.isInflow);
+    // Only where the people can be read: the app, not every test.
+    final canMatch =
+        party.isNotEmpty && context.read<PayeeRepository?>() != null;
     final rows = <(String, String)>[
       ('Date', Fmt.fullDateTime(t.date)),
-      if (party.isNotEmpty) (Fmt.partyLabel(isInflow: t.isInflow), party),
+      if (party.isNotEmpty) (partyLabel, party),
       if (t.tags.isNotEmpty) ('Tags', Fmt.capitalizeAll(t.tags)),
       if (t.group.isNotEmpty) ('Group', Fmt.capitalizeAll(t.group)),
       ('Source', t.isAutoImported ? 'From SMS' : 'Added manually'),
@@ -451,10 +367,17 @@ class _Details extends StatelessWidget {
       if (t.accountLast4 != null) ('Account', '$_masked${t.accountLast4}'),
       if (t.cardLast4 != null) ('Card', '$_masked${t.cardLast4}'),
       if (t.balanceAfter != null) ('Balance after', Fmt.money(t.balanceAfter!)),
-      if (showSms && t.sender != null) ('Sender', t.sender!),
+      // Not "Sender": on an inflow, that labels the party row.
+      if (showSms && t.sender != null) ('SMS sender', t.sender!),
       if (note.isNotEmpty) ('Note', note),
     ];
     final label = type.label.copyWith(color: look.muted);
+    Text valueText(String value) => Text(
+          value,
+          textAlign: TextAlign.right,
+          style:
+              type.body.copyWith(color: look.ink, fontWeight: FontWeight.w600),
+        );
     final hairline = AppHairline(
       height: AppSpacing.md,
       color: look.ink.withValues(alpha: _hairlineAlpha),
@@ -478,12 +401,22 @@ class _Details extends StatelessWidget {
                       style: type.small.copyWith(color: look.muted)),
                 ),
                 Expanded(
-                  child: Text(
-                    value,
-                    textAlign: TextAlign.right,
-                    style: type.body.copyWith(
-                        color: look.ink, fontWeight: FontWeight.w600),
-                  ),
+                  // The party is a link to its person.
+                  child: canMatch && name == partyLabel
+                      ? InkWell(
+                          onTap: () => showPartySheet(context, party,
+                              canOpen: canOpenPerson),
+                          borderRadius: AppRadius.smAll,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              Flexible(child: valueText(value)),
+                              Icon(Icons.chevron_right,
+                                  size: AppIconSize.md, color: look.muted),
+                            ],
+                          ),
+                        )
+                      : valueText(value),
                 ),
               ],
             ),

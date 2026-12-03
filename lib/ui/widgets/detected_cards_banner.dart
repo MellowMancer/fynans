@@ -3,9 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fynans/entities/detected_card.dart';
 import 'package:fynans/ports/detected_card_repository.dart';
 import 'package:fynans/ui/screens/add_card_screen.dart';
-import 'package:fynans/ui/theme/app_colors.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
-import 'package:fynans/ui/theme/app_typography.dart';
 import 'package:fynans/ui/utils/formatters.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
 
@@ -64,52 +62,23 @@ class _DetectedCardCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppCard(
-      background: context.colors.accentSoft,
+    return AppPromptCard(
       label: card.type == SightingType.account
           ? 'Detected account'
           : 'Detected card',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(_question(card), style: context.type.body),
-          AppSpacing.gapXs,
-          MonoText.small(
-            card.sightingCount > 1
-                ? 'Seen ${card.sightingCount} times, most recently '
-                    '${Fmt.dayMonth(card.lastSeen)}'
-                : 'Seen ${Fmt.dayMonth(card.lastSeen)}',
-          ),
-          AppSpacing.gapMd,
-          Row(
-            children: [
-              Expanded(
-                child: AppButton(
-                  label: 'Not mine',
-                  variant: AppButtonVariant.secondary,
-                  size: AppButtonSize.sm,
-                  onPressed: () =>
-                      context.read<DetectedCardRepository>().dismiss(card),
-                ),
-              ),
-              AppSpacing.hGapSm,
-              Expanded(
-                child: AppButton(
-                  label: 'Add card',
-                  variant: AppButtonVariant.dark,
-                  size: AppButtonSize.sm,
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => AddCardScreen(fromDetection: card),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
+      question: _question(card),
+      detail: card.sightingCount > 1
+          ? 'Seen ${card.sightingCount} times, most recently '
+              '${Fmt.dayMonth(card.lastSeen)}'
+          : 'Seen ${Fmt.dayMonth(card.lastSeen)}',
+      noLabel: 'Not mine',
+      onNo: () => context.read<DetectedCardRepository>().dismiss(card),
+      yesLabel: 'Add card',
+      onYes: () => Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => AddCardScreen(fromDetection: card),
+        ),
       ),
     );
   }

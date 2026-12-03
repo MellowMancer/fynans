@@ -2,8 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fynans/entities/date_range.dart';
 import 'package:fynans/adapters/blocs/add_transaction/add_transaction_cubit.dart';
 import 'package:fynans/adapters/blocs/add_transaction/add_transaction_state.dart';
+import 'package:fynans/entities/payee.dart';
 import 'package:fynans/entities/transaction.dart';
 
+import '../../fakes/fake_payee_repository.dart';
 import '../../fakes/fake_transaction_repository.dart';
 import '../../support/builders.dart';
 
@@ -107,6 +109,18 @@ void main() {
 
       expect(cubit.state.groups, containsAll(['Food', 'Rent']));
       expect(cubit.state.parties, containsAll(['Cafe', 'Landlord']));
+    });
+
+    test('person names come first in the party suggestions', () async {
+      repo.seed([aTransaction(party: 'john@okhdfc')]);
+      final payees = FakePayeeRepository();
+      await payees.save(Payee(id: 'p1', name: 'John', createdAt: DateTime(2026)));
+      final cubit = AddTransactionCubit(repo, payees: payees);
+      addTearDown(cubit.close);
+
+      await cubit.loadSuggestions();
+
+      expect(cubit.state.parties, ['John', 'john@okhdfc']);
     });
 
     test('an invalid amount is rejected and nothing is saved', () async {

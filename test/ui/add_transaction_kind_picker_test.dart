@@ -3,10 +3,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fynans/entities/date_range.dart';
 import 'package:fynans/entities/transaction.dart';
+import 'package:fynans/ports/payee_repository.dart';
 import 'package:fynans/ports/transaction_repository.dart';
 import 'package:fynans/ui/screens/add_transaction_screen.dart';
 import 'package:fynans/ui/theme/app_theme.dart';
 
+import '../fakes/fake_payee_repository.dart';
 import '../fakes/fake_transaction_repository.dart';
 
 /// The extra kinds stay collapsed under "More", and a picked kind is saved.
@@ -22,8 +24,12 @@ void main() {
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      RepositoryProvider<TransactionRepository>.value(
-        value: repository,
+      MultiRepositoryProvider(
+        providers: [
+          RepositoryProvider<TransactionRepository>.value(value: repository),
+          RepositoryProvider<PayeeRepository>.value(
+              value: FakePayeeRepository()),
+        ],
         child: MaterialApp(
           theme: AppTheme.light(),
           home: const AddTransactionScreen(),

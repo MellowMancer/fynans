@@ -78,7 +78,7 @@ class AppSectionLabel extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (icon != null) ...[
-          Icon(icon, size: 12, color: color ?? context.colors.inkMuted),
+          Icon(icon, size: AppIconSize.xs, color: color ?? context.colors.inkMuted),
           AppSpacing.hGapXs,
         ],
         Flexible(

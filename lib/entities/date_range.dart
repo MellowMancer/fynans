@@ -26,6 +26,10 @@ class DateRange {
     );
   }
 
+  /// Every date the app can hold: for all-time views such as people.
+  factory DateRange.allTime() =>
+      DateRange(start: DateTime(1970), end: DateTime(9999, 12, 31));
+
   final DateTime start;
   final DateTime end;
 

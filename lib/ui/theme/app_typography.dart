@@ -18,6 +18,18 @@ abstract final class AppTypography {
   static const List<String> fallback = [symbols];
 
   // --- Headings ---
+  /// Block letters over a hero card's top edge, such as a person's type.
+  /// One per screen, for a short known word.
+  static const TextStyle hero = TextStyle(
+    fontFamilyFallback: fallback,
+    fontSize: 44,
+    // The heaviest weight bundled. A heavier one is synthesised by
+    // thickening the strokes, which thickens the outline too.
+    fontWeight: FontWeight.w700,
+    height: 1,
+    letterSpacing: -1,
+  );
+
   static const TextStyle display = TextStyle(
     fontFamilyFallback: fallback,
     fontSize: 28,
@@ -197,6 +209,7 @@ class AppTextStyles {
   TextStyle _mono(TextStyle style, Color color) =>
       style.copyWith(fontFamily: _fonts.mono, color: color);
 
+  TextStyle get hero => _sans(AppTypography.hero, _colors.ink);
   TextStyle get display => _sans(AppTypography.display, _colors.ink);
   TextStyle get h1 => _sans(AppTypography.h1, _colors.ink);
   TextStyle get h2 => _sans(AppTypography.h2, _colors.ink);

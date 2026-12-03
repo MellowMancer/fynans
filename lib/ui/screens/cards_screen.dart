@@ -15,9 +15,8 @@ import 'package:fynans/ui/widgets/retired_card_row.dart';
 
 /// List of registered cards with their live spend summaries.
 ///
-/// Builds its own [Scaffold] to host the add-card FAB — the same choice
-/// `TransactionsListScreen` makes, as opposed to `AnalyticsScreen`, which
-/// inherits `MainScreen`'s single Scaffold.
+/// Opened from the drawer. It builds its own [Scaffold], with a bar and the
+/// add-card button.
 class CardsScreen extends StatelessWidget {
   const CardsScreen({super.key});
 
@@ -86,8 +85,9 @@ class _CardsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // Opened from the drawer, so it has its own bar and back button.
       floatingActionButton: FloatingActionButton(
-        // No hero: MainScreen keeps every tab alive, so a shared tag clashes.
+        // No hero: a shared tag clashes with another screen's button.
         heroTag: null,
         onPressed: () => _openAddCard(context),
         tooltip: 'Add card',

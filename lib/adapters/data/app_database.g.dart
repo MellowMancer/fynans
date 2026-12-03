@@ -2308,6 +2308,669 @@ class CardStatementsCompanion extends UpdateCompanion<CardStatementRow> {
   }
 }
 
+class $PayeesTable extends Payees with TableInfo<$PayeesTable, PayeeRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PayeesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+      'name', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  @override
+  late final GeneratedColumnWithTypeConverter<PersonType?, String> type =
+      GeneratedColumn<String>('type', aliasedName, true,
+              type: DriftSqlType.string, requiredDuringInsert: false)
+          .withConverter<PersonType?>($PayeesTable.$convertertypen);
+  static const VerificationMeta _pinnedMeta = const VerificationMeta('pinned');
+  @override
+  late final GeneratedColumn<bool> pinned = GeneratedColumn<bool>(
+      'pinned', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("pinned" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [id, name, type, pinned, createdAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'payees';
+  @override
+  VerificationContext validateIntegrity(Insertable<PayeeRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+          _nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('pinned')) {
+      context.handle(_pinnedMeta,
+          pinned.isAcceptableOrUnknown(data['pinned']!, _pinnedMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PayeeRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PayeeRow(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      name: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
+      type: $PayeesTable.$convertertypen.fromSql(attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}type'])),
+      pinned: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}pinned'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+    );
+  }
+
+  @override
+  $PayeesTable createAlias(String alias) {
+    return $PayeesTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<PersonType, String, String> $convertertype =
+      const EnumNameConverter<PersonType>(PersonType.values);
+  static JsonTypeConverter2<PersonType?, String?, String?> $convertertypen =
+      JsonTypeConverter2.asNullable($convertertype);
+}
+
+class PayeeRow extends DataClass implements Insertable<PayeeRow> {
+  /// A UUID, so that the row can sync between phones later.
+  final String id;
+  final String name;
+
+  /// The type the user chose; null lets the app classify the person.
+  final PersonType? type;
+  final bool pinned;
+  final DateTime createdAt;
+  const PayeeRow(
+      {required this.id,
+      required this.name,
+      this.type,
+      required this.pinned,
+      required this.createdAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || type != null) {
+      map['type'] = Variable<String>($PayeesTable.$convertertypen.toSql(type));
+    }
+    map['pinned'] = Variable<bool>(pinned);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  PayeesCompanion toCompanion(bool nullToAbsent) {
+    return PayeesCompanion(
+      id: Value(id),
+      name: Value(name),
+      type: type == null && nullToAbsent ? const Value.absent() : Value(type),
+      pinned: Value(pinned),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory PayeeRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PayeeRow(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      type: $PayeesTable.$convertertypen
+          .fromJson(serializer.fromJson<String?>(json['type'])),
+      pinned: serializer.fromJson<bool>(json['pinned']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'type':
+          serializer.toJson<String?>($PayeesTable.$convertertypen.toJson(type)),
+      'pinned': serializer.toJson<bool>(pinned),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  PayeeRow copyWith(
+          {String? id,
+          String? name,
+          Value<PersonType?> type = const Value.absent(),
+          bool? pinned,
+          DateTime? createdAt}) =>
+      PayeeRow(
+        id: id ?? this.id,
+        name: name ?? this.name,
+        type: type.present ? type.value : this.type,
+        pinned: pinned ?? this.pinned,
+        createdAt: createdAt ?? this.createdAt,
+      );
+  PayeeRow copyWithCompanion(PayeesCompanion data) {
+    return PayeeRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      type: data.type.present ? data.type.value : this.type,
+      pinned: data.pinned.present ? data.pinned.value : this.pinned,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PayeeRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('type: $type, ')
+          ..write('pinned: $pinned, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, type, pinned, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PayeeRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.type == this.type &&
+          other.pinned == this.pinned &&
+          other.createdAt == this.createdAt);
+}
+
+class PayeesCompanion extends UpdateCompanion<PayeeRow> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<PersonType?> type;
+  final Value<bool> pinned;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const PayeesCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.type = const Value.absent(),
+    this.pinned = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PayeesCompanion.insert({
+    required String id,
+    required String name,
+    this.type = const Value.absent(),
+    this.pinned = const Value.absent(),
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        name = Value(name),
+        createdAt = Value(createdAt);
+  static Insertable<PayeeRow> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? type,
+    Expression<bool>? pinned,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (type != null) 'type': type,
+      if (pinned != null) 'pinned': pinned,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PayeesCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? name,
+      Value<PersonType?>? type,
+      Value<bool>? pinned,
+      Value<DateTime>? createdAt,
+      Value<int>? rowid}) {
+    return PayeesCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      type: type ?? this.type,
+      pinned: pinned ?? this.pinned,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (type.present) {
+      map['type'] =
+          Variable<String>($PayeesTable.$convertertypen.toSql(type.value));
+    }
+    if (pinned.present) {
+      map['pinned'] = Variable<bool>(pinned.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PayeesCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('type: $type, ')
+          ..write('pinned: $pinned, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PayeeAliasesTable extends PayeeAliases
+    with TableInfo<$PayeeAliasesTable, PayeeAliasRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PayeeAliasesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _aliasMeta = const VerificationMeta('alias');
+  @override
+  late final GeneratedColumn<String> alias = GeneratedColumn<String>(
+      'alias', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _payeeIdMeta =
+      const VerificationMeta('payeeId');
+  @override
+  late final GeneratedColumn<String> payeeId = GeneratedColumn<String>(
+      'payee_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('REFERENCES payees (id)'));
+  @override
+  List<GeneratedColumn> get $columns => [alias, payeeId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'payee_aliases';
+  @override
+  VerificationContext validateIntegrity(Insertable<PayeeAliasRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('alias')) {
+      context.handle(
+          _aliasMeta, alias.isAcceptableOrUnknown(data['alias']!, _aliasMeta));
+    } else if (isInserting) {
+      context.missing(_aliasMeta);
+    }
+    if (data.containsKey('payee_id')) {
+      context.handle(_payeeIdMeta,
+          payeeId.isAcceptableOrUnknown(data['payee_id']!, _payeeIdMeta));
+    } else if (isInserting) {
+      context.missing(_payeeIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {alias};
+  @override
+  PayeeAliasRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PayeeAliasRow(
+      alias: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}alias'])!,
+      payeeId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}payee_id'])!,
+    );
+  }
+
+  @override
+  $PayeeAliasesTable createAlias(String alias) {
+    return $PayeeAliasesTable(attachedDatabase, alias);
+  }
+}
+
+class PayeeAliasRow extends DataClass implements Insertable<PayeeAliasRow> {
+  final String alias;
+  final String payeeId;
+  const PayeeAliasRow({required this.alias, required this.payeeId});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['alias'] = Variable<String>(alias);
+    map['payee_id'] = Variable<String>(payeeId);
+    return map;
+  }
+
+  PayeeAliasesCompanion toCompanion(bool nullToAbsent) {
+    return PayeeAliasesCompanion(
+      alias: Value(alias),
+      payeeId: Value(payeeId),
+    );
+  }
+
+  factory PayeeAliasRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PayeeAliasRow(
+      alias: serializer.fromJson<String>(json['alias']),
+      payeeId: serializer.fromJson<String>(json['payeeId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'alias': serializer.toJson<String>(alias),
+      'payeeId': serializer.toJson<String>(payeeId),
+    };
+  }
+
+  PayeeAliasRow copyWith({String? alias, String? payeeId}) => PayeeAliasRow(
+        alias: alias ?? this.alias,
+        payeeId: payeeId ?? this.payeeId,
+      );
+  PayeeAliasRow copyWithCompanion(PayeeAliasesCompanion data) {
+    return PayeeAliasRow(
+      alias: data.alias.present ? data.alias.value : this.alias,
+      payeeId: data.payeeId.present ? data.payeeId.value : this.payeeId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PayeeAliasRow(')
+          ..write('alias: $alias, ')
+          ..write('payeeId: $payeeId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(alias, payeeId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PayeeAliasRow &&
+          other.alias == this.alias &&
+          other.payeeId == this.payeeId);
+}
+
+class PayeeAliasesCompanion extends UpdateCompanion<PayeeAliasRow> {
+  final Value<String> alias;
+  final Value<String> payeeId;
+  final Value<int> rowid;
+  const PayeeAliasesCompanion({
+    this.alias = const Value.absent(),
+    this.payeeId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PayeeAliasesCompanion.insert({
+    required String alias,
+    required String payeeId,
+    this.rowid = const Value.absent(),
+  })  : alias = Value(alias),
+        payeeId = Value(payeeId);
+  static Insertable<PayeeAliasRow> custom({
+    Expression<String>? alias,
+    Expression<String>? payeeId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (alias != null) 'alias': alias,
+      if (payeeId != null) 'payee_id': payeeId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PayeeAliasesCompanion copyWith(
+      {Value<String>? alias, Value<String>? payeeId, Value<int>? rowid}) {
+    return PayeeAliasesCompanion(
+      alias: alias ?? this.alias,
+      payeeId: payeeId ?? this.payeeId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (alias.present) {
+      map['alias'] = Variable<String>(alias.value);
+    }
+    if (payeeId.present) {
+      map['payee_id'] = Variable<String>(payeeId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PayeeAliasesCompanion(')
+          ..write('alias: $alias, ')
+          ..write('payeeId: $payeeId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MergeDismissalsTable extends MergeDismissals
+    with TableInfo<$MergeDismissalsTable, MergeDismissalRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MergeDismissalsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _pairKeyMeta =
+      const VerificationMeta('pairKey');
+  @override
+  late final GeneratedColumn<String> pairKey = GeneratedColumn<String>(
+      'pair_key', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [pairKey];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'merge_dismissals';
+  @override
+  VerificationContext validateIntegrity(Insertable<MergeDismissalRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('pair_key')) {
+      context.handle(_pairKeyMeta,
+          pairKey.isAcceptableOrUnknown(data['pair_key']!, _pairKeyMeta));
+    } else if (isInserting) {
+      context.missing(_pairKeyMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {pairKey};
+  @override
+  MergeDismissalRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MergeDismissalRow(
+      pairKey: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}pair_key'])!,
+    );
+  }
+
+  @override
+  $MergeDismissalsTable createAlias(String alias) {
+    return $MergeDismissalsTable(attachedDatabase, alias);
+  }
+}
+
+class MergeDismissalRow extends DataClass
+    implements Insertable<MergeDismissalRow> {
+  final String pairKey;
+  const MergeDismissalRow({required this.pairKey});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['pair_key'] = Variable<String>(pairKey);
+    return map;
+  }
+
+  MergeDismissalsCompanion toCompanion(bool nullToAbsent) {
+    return MergeDismissalsCompanion(
+      pairKey: Value(pairKey),
+    );
+  }
+
+  factory MergeDismissalRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MergeDismissalRow(
+      pairKey: serializer.fromJson<String>(json['pairKey']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'pairKey': serializer.toJson<String>(pairKey),
+    };
+  }
+
+  MergeDismissalRow copyWith({String? pairKey}) => MergeDismissalRow(
+        pairKey: pairKey ?? this.pairKey,
+      );
+  MergeDismissalRow copyWithCompanion(MergeDismissalsCompanion data) {
+    return MergeDismissalRow(
+      pairKey: data.pairKey.present ? data.pairKey.value : this.pairKey,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MergeDismissalRow(')
+          ..write('pairKey: $pairKey')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => pairKey.hashCode;
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MergeDismissalRow && other.pairKey == this.pairKey);
+}
+
+class MergeDismissalsCompanion extends UpdateCompanion<MergeDismissalRow> {
+  final Value<String> pairKey;
+  final Value<int> rowid;
+  const MergeDismissalsCompanion({
+    this.pairKey = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MergeDismissalsCompanion.insert({
+    required String pairKey,
+    this.rowid = const Value.absent(),
+  }) : pairKey = Value(pairKey);
+  static Insertable<MergeDismissalRow> custom({
+    Expression<String>? pairKey,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (pairKey != null) 'pair_key': pairKey,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MergeDismissalsCompanion copyWith(
+      {Value<String>? pairKey, Value<int>? rowid}) {
+    return MergeDismissalsCompanion(
+      pairKey: pairKey ?? this.pairKey,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (pairKey.present) {
+      map['pair_key'] = Variable<String>(pairKey.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MergeDismissalsCompanion(')
+          ..write('pairKey: $pairKey, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2315,12 +2978,23 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $TransactionsTable transactions = $TransactionsTable(this);
   late final $DetectedCardsTable detectedCards = $DetectedCardsTable(this);
   late final $CardStatementsTable cardStatements = $CardStatementsTable(this);
+  late final $PayeesTable payees = $PayeesTable(this);
+  late final $PayeeAliasesTable payeeAliases = $PayeeAliasesTable(this);
+  late final $MergeDismissalsTable mergeDismissals =
+      $MergeDismissalsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities =>
-      [cards, transactions, detectedCards, cardStatements];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [
+        cards,
+        transactions,
+        detectedCards,
+        cardStatements,
+        payees,
+        payeeAliases,
+        mergeDismissals
+      ];
 }
 
 typedef $$CardsTableCreateCompanionBuilder = CardsCompanion Function({
@@ -3739,6 +4413,601 @@ typedef $$CardStatementsTableProcessedTableManager = ProcessedTableManager<
     (CardStatementRow, $$CardStatementsTableReferences),
     CardStatementRow,
     PrefetchHooks Function({bool cardId})>;
+typedef $$PayeesTableCreateCompanionBuilder = PayeesCompanion Function({
+  required String id,
+  required String name,
+  Value<PersonType?> type,
+  Value<bool> pinned,
+  required DateTime createdAt,
+  Value<int> rowid,
+});
+typedef $$PayeesTableUpdateCompanionBuilder = PayeesCompanion Function({
+  Value<String> id,
+  Value<String> name,
+  Value<PersonType?> type,
+  Value<bool> pinned,
+  Value<DateTime> createdAt,
+  Value<int> rowid,
+});
+
+final class $$PayeesTableReferences
+    extends BaseReferences<_$AppDatabase, $PayeesTable, PayeeRow> {
+  $$PayeesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$PayeeAliasesTable, List<PayeeAliasRow>>
+      _payeeAliasesRefsTable(_$AppDatabase db) =>
+          MultiTypedResultKey.fromTable(db.payeeAliases,
+              aliasName: 'payees__id__payee_aliases__payee_id');
+
+  $$PayeeAliasesTableProcessedTableManager get payeeAliasesRefs {
+    final manager = $$PayeeAliasesTableTableManager($_db, $_db.payeeAliases)
+        .filter((f) => f.payeeId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_payeeAliasesRefsTable($_db));
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: cache));
+  }
+}
+
+class $$PayeesTableFilterComposer
+    extends Composer<_$AppDatabase, $PayeesTable> {
+  $$PayeesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get name => $composableBuilder(
+      column: $table.name, builder: (column) => ColumnFilters(column));
+
+  ColumnWithTypeConverterFilters<PersonType?, PersonType, String>
+      get type => $composableBuilder(
+          column: $table.type,
+          builder: (column) => ColumnWithTypeConverterFilters(column));
+
+  ColumnFilters<bool> get pinned => $composableBuilder(
+      column: $table.pinned, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+
+  Expression<bool> payeeAliasesRefs(
+      Expression<bool> Function($$PayeeAliasesTableFilterComposer f) f) {
+    final $$PayeeAliasesTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.payeeAliases,
+        getReferencedColumn: (t) => t.payeeId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$PayeeAliasesTableFilterComposer(
+              $db: $db,
+              $table: $db.payeeAliases,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+}
+
+class $$PayeesTableOrderingComposer
+    extends Composer<_$AppDatabase, $PayeesTable> {
+  $$PayeesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get name => $composableBuilder(
+      column: $table.name, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get type => $composableBuilder(
+      column: $table.type, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get pinned => $composableBuilder(
+      column: $table.pinned, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$PayeesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PayeesTable> {
+  $$PayeesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<PersonType?, String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<bool> get pinned =>
+      $composableBuilder(column: $table.pinned, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  Expression<T> payeeAliasesRefs<T extends Object>(
+      Expression<T> Function($$PayeeAliasesTableAnnotationComposer a) f) {
+    final $$PayeeAliasesTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.payeeAliases,
+        getReferencedColumn: (t) => t.payeeId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$PayeeAliasesTableAnnotationComposer(
+              $db: $db,
+              $table: $db.payeeAliases,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+}
+
+class $$PayeesTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $PayeesTable,
+    PayeeRow,
+    $$PayeesTableFilterComposer,
+    $$PayeesTableOrderingComposer,
+    $$PayeesTableAnnotationComposer,
+    $$PayeesTableCreateCompanionBuilder,
+    $$PayeesTableUpdateCompanionBuilder,
+    (PayeeRow, $$PayeesTableReferences),
+    PayeeRow,
+    PrefetchHooks Function({bool payeeAliasesRefs})> {
+  $$PayeesTableTableManager(_$AppDatabase db, $PayeesTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PayeesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PayeesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PayeesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> name = const Value.absent(),
+            Value<PersonType?> type = const Value.absent(),
+            Value<bool> pinned = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              PayeesCompanion(
+            id: id,
+            name: name,
+            type: type,
+            pinned: pinned,
+            createdAt: createdAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String name,
+            Value<PersonType?> type = const Value.absent(),
+            Value<bool> pinned = const Value.absent(),
+            required DateTime createdAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              PayeesCompanion.insert(
+            id: id,
+            name: name,
+            type: type,
+            pinned: pinned,
+            createdAt: createdAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) =>
+                  (e.readTable(table), $$PayeesTableReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: ({payeeAliasesRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (payeeAliasesRefs) db.payeeAliases],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (payeeAliasesRefs)
+                    await $_getPrefetchedData<PayeeRow, $PayeesTable,
+                            PayeeAliasRow>(
+                        currentTable: table,
+                        referencedTable:
+                            $$PayeesTableReferences._payeeAliasesRefsTable(db),
+                        managerFromTypedResult: (p0) =>
+                            $$PayeesTableReferences(db, table, p0)
+                                .payeeAliasesRefs,
+                        referencedItemsForCurrentItem: (item,
+                                referencedItems) =>
+                            referencedItems.where((e) => e.payeeId == item.id),
+                        typedResults: items)
+                ];
+              },
+            );
+          },
+        ));
+}
+
+typedef $$PayeesTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $PayeesTable,
+    PayeeRow,
+    $$PayeesTableFilterComposer,
+    $$PayeesTableOrderingComposer,
+    $$PayeesTableAnnotationComposer,
+    $$PayeesTableCreateCompanionBuilder,
+    $$PayeesTableUpdateCompanionBuilder,
+    (PayeeRow, $$PayeesTableReferences),
+    PayeeRow,
+    PrefetchHooks Function({bool payeeAliasesRefs})>;
+typedef $$PayeeAliasesTableCreateCompanionBuilder = PayeeAliasesCompanion
+    Function({
+  required String alias,
+  required String payeeId,
+  Value<int> rowid,
+});
+typedef $$PayeeAliasesTableUpdateCompanionBuilder = PayeeAliasesCompanion
+    Function({
+  Value<String> alias,
+  Value<String> payeeId,
+  Value<int> rowid,
+});
+
+final class $$PayeeAliasesTableReferences
+    extends BaseReferences<_$AppDatabase, $PayeeAliasesTable, PayeeAliasRow> {
+  $$PayeeAliasesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $PayeesTable _payeeIdTable(_$AppDatabase db) =>
+      db.payees.createAlias('payee_aliases__payee_id__payees__id');
+
+  $$PayeesTableProcessedTableManager get payeeId {
+    final $_column = $_itemColumn<String>('payee_id')!;
+
+    final manager = $$PayeesTableTableManager($_db, $_db.payees)
+        .filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_payeeIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+}
+
+class $$PayeeAliasesTableFilterComposer
+    extends Composer<_$AppDatabase, $PayeeAliasesTable> {
+  $$PayeeAliasesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get alias => $composableBuilder(
+      column: $table.alias, builder: (column) => ColumnFilters(column));
+
+  $$PayeesTableFilterComposer get payeeId {
+    final $$PayeesTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.payeeId,
+        referencedTable: $db.payees,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$PayeesTableFilterComposer(
+              $db: $db,
+              $table: $db.payees,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$PayeeAliasesTableOrderingComposer
+    extends Composer<_$AppDatabase, $PayeeAliasesTable> {
+  $$PayeeAliasesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get alias => $composableBuilder(
+      column: $table.alias, builder: (column) => ColumnOrderings(column));
+
+  $$PayeesTableOrderingComposer get payeeId {
+    final $$PayeesTableOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.payeeId,
+        referencedTable: $db.payees,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$PayeesTableOrderingComposer(
+              $db: $db,
+              $table: $db.payees,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$PayeeAliasesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PayeeAliasesTable> {
+  $$PayeeAliasesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get alias =>
+      $composableBuilder(column: $table.alias, builder: (column) => column);
+
+  $$PayeesTableAnnotationComposer get payeeId {
+    final $$PayeesTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.payeeId,
+        referencedTable: $db.payees,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$PayeesTableAnnotationComposer(
+              $db: $db,
+              $table: $db.payees,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$PayeeAliasesTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $PayeeAliasesTable,
+    PayeeAliasRow,
+    $$PayeeAliasesTableFilterComposer,
+    $$PayeeAliasesTableOrderingComposer,
+    $$PayeeAliasesTableAnnotationComposer,
+    $$PayeeAliasesTableCreateCompanionBuilder,
+    $$PayeeAliasesTableUpdateCompanionBuilder,
+    (PayeeAliasRow, $$PayeeAliasesTableReferences),
+    PayeeAliasRow,
+    PrefetchHooks Function({bool payeeId})> {
+  $$PayeeAliasesTableTableManager(_$AppDatabase db, $PayeeAliasesTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PayeeAliasesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PayeeAliasesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PayeeAliasesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> alias = const Value.absent(),
+            Value<String> payeeId = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              PayeeAliasesCompanion(
+            alias: alias,
+            payeeId: payeeId,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String alias,
+            required String payeeId,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              PayeeAliasesCompanion.insert(
+            alias: alias,
+            payeeId: payeeId,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (
+                    e.readTable(table),
+                    $$PayeeAliasesTableReferences(db, table, e)
+                  ))
+              .toList(),
+          prefetchHooksCallback: ({payeeId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins: <
+                  T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic>>(state) {
+                if (payeeId) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.payeeId,
+                    referencedTable:
+                        $$PayeeAliasesTableReferences._payeeIdTable(db),
+                    referencedColumn:
+                        $$PayeeAliasesTableReferences._payeeIdTable(db).id,
+                  ) as T;
+                }
+
+                return state;
+              },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ));
+}
+
+typedef $$PayeeAliasesTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $PayeeAliasesTable,
+    PayeeAliasRow,
+    $$PayeeAliasesTableFilterComposer,
+    $$PayeeAliasesTableOrderingComposer,
+    $$PayeeAliasesTableAnnotationComposer,
+    $$PayeeAliasesTableCreateCompanionBuilder,
+    $$PayeeAliasesTableUpdateCompanionBuilder,
+    (PayeeAliasRow, $$PayeeAliasesTableReferences),
+    PayeeAliasRow,
+    PrefetchHooks Function({bool payeeId})>;
+typedef $$MergeDismissalsTableCreateCompanionBuilder = MergeDismissalsCompanion
+    Function({
+  required String pairKey,
+  Value<int> rowid,
+});
+typedef $$MergeDismissalsTableUpdateCompanionBuilder = MergeDismissalsCompanion
+    Function({
+  Value<String> pairKey,
+  Value<int> rowid,
+});
+
+class $$MergeDismissalsTableFilterComposer
+    extends Composer<_$AppDatabase, $MergeDismissalsTable> {
+  $$MergeDismissalsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get pairKey => $composableBuilder(
+      column: $table.pairKey, builder: (column) => ColumnFilters(column));
+}
+
+class $$MergeDismissalsTableOrderingComposer
+    extends Composer<_$AppDatabase, $MergeDismissalsTable> {
+  $$MergeDismissalsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get pairKey => $composableBuilder(
+      column: $table.pairKey, builder: (column) => ColumnOrderings(column));
+}
+
+class $$MergeDismissalsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MergeDismissalsTable> {
+  $$MergeDismissalsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get pairKey =>
+      $composableBuilder(column: $table.pairKey, builder: (column) => column);
+}
+
+class $$MergeDismissalsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $MergeDismissalsTable,
+    MergeDismissalRow,
+    $$MergeDismissalsTableFilterComposer,
+    $$MergeDismissalsTableOrderingComposer,
+    $$MergeDismissalsTableAnnotationComposer,
+    $$MergeDismissalsTableCreateCompanionBuilder,
+    $$MergeDismissalsTableUpdateCompanionBuilder,
+    (
+      MergeDismissalRow,
+      BaseReferences<_$AppDatabase, $MergeDismissalsTable, MergeDismissalRow>
+    ),
+    MergeDismissalRow,
+    PrefetchHooks Function()> {
+  $$MergeDismissalsTableTableManager(
+      _$AppDatabase db, $MergeDismissalsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MergeDismissalsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MergeDismissalsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MergeDismissalsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> pairKey = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              MergeDismissalsCompanion(
+            pairKey: pairKey,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String pairKey,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              MergeDismissalsCompanion.insert(
+            pairKey: pairKey,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$MergeDismissalsTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $MergeDismissalsTable,
+    MergeDismissalRow,
+    $$MergeDismissalsTableFilterComposer,
+    $$MergeDismissalsTableOrderingComposer,
+    $$MergeDismissalsTableAnnotationComposer,
+    $$MergeDismissalsTableCreateCompanionBuilder,
+    $$MergeDismissalsTableUpdateCompanionBuilder,
+    (
+      MergeDismissalRow,
+      BaseReferences<_$AppDatabase, $MergeDismissalsTable, MergeDismissalRow>
+    ),
+    MergeDismissalRow,
+    PrefetchHooks Function()>;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -3751,4 +5020,10 @@ class $AppDatabaseManager {
       $$DetectedCardsTableTableManager(_db, _db.detectedCards);
   $$CardStatementsTableTableManager get cardStatements =>
       $$CardStatementsTableTableManager(_db, _db.cardStatements);
+  $$PayeesTableTableManager get payees =>
+      $$PayeesTableTableManager(_db, _db.payees);
+  $$PayeeAliasesTableTableManager get payeeAliases =>
+      $$PayeeAliasesTableTableManager(_db, _db.payeeAliases);
+  $$MergeDismissalsTableTableManager get mergeDismissals =>
+      $$MergeDismissalsTableTableManager(_db, _db.mergeDismissals);
 }

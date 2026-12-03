@@ -47,11 +47,15 @@ abstract final class Fmt {
   /// `Jul 2026` — the canonical month label.
   static final DateFormat _monthYear = DateFormat.yMMM();
   static final DateFormat _dayMonth = DateFormat('d MMM');
+  static final DateFormat _month = DateFormat('MMM');
   static final DateFormat _fullDate = DateFormat('d MMM yyyy');
   static final DateFormat _dayMonthTime = DateFormat('d MMM, h:mm a');
   static final DateFormat _fullDateTime = DateFormat('d MMM yyyy, h:mm a');
 
   static String monthYear(DateTime date) => _monthYear.format(date);
+
+  /// `Jul` — the month alone, for a chart axis.
+  static String month(DateTime date) => _month.format(date);
 
   /// `12 Jul` — date only, for aggregates where a clock time is meaningless.
   static String dayMonth(DateTime date) => _dayMonth.format(date);

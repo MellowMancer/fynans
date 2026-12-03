@@ -6,7 +6,9 @@ import 'package:fynans/ui/main_screen.dart';
 import 'package:fynans/ports/card_repository.dart';
 import 'package:fynans/ports/card_statement_repository.dart';
 import 'package:fynans/ports/detected_card_repository.dart';
+import 'package:fynans/ports/payee_repository.dart';
 import 'package:fynans/ports/settings_repository.dart';
+import 'package:fynans/adapters/blocs/people/person_names_cubit.dart';
 import 'package:fynans/adapters/blocs/developer_mode/developer_mode_cubit.dart';
 import 'package:fynans/adapters/blocs/font/font_cubit.dart';
 import 'package:fynans/entities/font_preference.dart';
@@ -19,6 +21,7 @@ import 'package:fynans/adapters/data/drift_detected_card_repository.dart';
 import 'package:fynans/adapters/data/drift_transaction_repository.dart';
 import 'package:fynans/adapters/data/encrypted_database.dart';
 import 'package:fynans/adapters/data/keystore_secret_key_store.dart';
+import 'package:fynans/adapters/data/drift_payee_repository.dart';
 import 'package:fynans/adapters/data/shared_prefs_settings_repository.dart';
 import 'package:fynans/adapters/sms/sms_intake_service.dart';
 import 'package:fynans/ui/theme/app_theme.dart';
@@ -36,6 +39,7 @@ Future<void> main() async {
       DriftDetectedCardRepository(database);
   final CardStatementRepository statementRepository =
       DriftCardStatementRepository(database);
+  final PayeeRepository payeeRepository = DriftPayeeRepository(database);
   final settings = SharedPrefsSettingsRepository();
   // Read before the first frame, or the app paints once in the wrong theme.
   final themePreference = await settings.readThemePreference();
@@ -47,6 +51,7 @@ Future<void> main() async {
     cardRepository: cardRepository,
     detectedCardRepository: detectedCardRepository,
     statementRepository: statementRepository,
+    payeeRepository: payeeRepository,
     settings: settings,
     themePreference: themePreference,
     developerMode: developerMode,
@@ -68,6 +73,7 @@ class MyApp extends StatelessWidget {
     required this.cardRepository,
     required this.detectedCardRepository,
     required this.statementRepository,
+    required this.payeeRepository,
     required this.settings,
     this.themePreference = ThemePreference.system,
     this.developerMode = false,
@@ -78,6 +84,7 @@ class MyApp extends StatelessWidget {
   final CardRepository cardRepository;
   final DetectedCardRepository detectedCardRepository;
   final CardStatementRepository statementRepository;
+  final PayeeRepository payeeRepository;
   final SettingsRepository settings;
   final ThemePreference themePreference;
 
@@ -99,6 +106,7 @@ class MyApp extends StatelessWidget {
             value: detectedCardRepository),
         RepositoryProvider<CardStatementRepository>.value(
             value: statementRepository),
+        RepositoryProvider<PayeeRepository>.value(value: payeeRepository),
         RepositoryProvider<SettingsRepository>.value(value: settings),
       ],
       // Above MaterialApp, so selecting a theme rebuilds the app itself.
@@ -113,6 +121,9 @@ class MyApp extends StatelessWidget {
           ),
           BlocProvider<FontCubit>(
             create: (_) => FontCubit(settings, initial: fontPreference),
+          ),
+          BlocProvider<PersonNamesCubit>(
+            create: (_) => PersonNamesCubit(payeeRepository),
           ),
         ],
         child: BlocBuilder<ThemeCubit, ThemePreference>(
