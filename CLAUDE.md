@@ -150,7 +150,7 @@ Plain data: `Transaction` (with `TransactionKind`: income, expense, refund, debt
 
 ### UI (`lib/ui/`)
 - `screens/` — one file per screen: the four tabs, plus add transaction, add card, card detail and recipient detail.
-- `widgets/common/` — the shared kit (`AppCard`, `AppButton`, `AppPill`, `AppSegmented`, `NotchedTabCard`, `HeroLabel`…); import it through `common.dart`. Build new UI from these before writing a new widget.
+- `widgets/common/` — the shared kit (`AppCard`, `AppButton`, `AppPill`, `AppSegmented`, `NotchedTabCard`, `HeroLabel`…); import it through `common.dart`. Build new UI from these before writing a new widget. Every bottom sheet lays out with `AppSheet` (title, optional header, scrolling body, `AppSheetActions`); the theme gives it its colour and drag handle, so a `showModalBottomSheet` call sets neither. Search boxes are `AppSearchField` (trimmed text, a clear button); yes-or-no prompts are `AppPromptCard`.
 - `widgets/` — feature widgets such as `TransactionListItem`, `CardTile` and the sheets.
 - `TransactionsListScreen` — a swipeable `PageView` of months, with **Simple** (flat list) and **Advanced** (grouped tree) views.
 - `TagHelper` (`lib/ui/utils/tag_helper.dart`) — the map of tag names to icons and colours. Add new tags here.
