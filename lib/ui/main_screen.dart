@@ -10,19 +10,16 @@ import 'package:fynans/ports/transaction_repository.dart';
 import 'package:fynans/ui/theme/app_colors.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
 import 'package:fynans/ui/theme/app_typography.dart';
-import 'package:fynans/ui/widgets/common/common.dart';
 
 /// A section of the main screen, in the bottom bar.
 class _Destination {
   const _Destination({
-    required this.eyebrow,
     required this.title,
     required this.icon,
     required this.activeIcon,
     required this.label,
   });
 
-  final String eyebrow;
   final String title;
   final IconData icon;
   final IconData activeIcon;
@@ -41,21 +38,18 @@ class _MainScreenState extends State<MainScreen> {
 
   static const List<_Destination> _destinations = <_Destination>[
     _Destination(
-      eyebrow: 'Your Money',
       title: 'Expenses',
       icon: Icons.receipt_long_outlined,
       activeIcon: Icons.receipt_long,
       label: 'EXPENSES',
     ),
     _Destination(
-      eyebrow: 'Plastic',
       title: 'Cards',
       icon: Icons.credit_card_outlined,
       activeIcon: Icons.credit_card,
       label: 'CARDS',
     ),
     _Destination(
-      eyebrow: "Who's who",
       title: 'People',
       icon: Icons.people_outline,
       activeIcon: Icons.people,
@@ -96,17 +90,8 @@ class _MainScreenState extends State<MainScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        toolbarHeight: 68,
         titleSpacing: AppSpacing.gutter,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AppSectionLabel(destination.eyebrow, color: context.colors.accent),
-            AppSpacing.gapXxs,
-            Text(destination.title, style: context.type.h1),
-          ],
-        ),
+        title: Text(destination.title, style: context.type.h1),
         actions: [
           Builder(
             builder: (context) => IconButton(
