@@ -13,11 +13,11 @@ import 'package:fynans/ui/theme/app_theme.dart';
 import 'package:fynans/ui/utils/formatters.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
 import 'package:fynans/ui/widgets/transaction_list_item.dart';
-import 'package:fynans/ui/widgets/transaction_list_widgets.dart';
 
 import '../fakes/fake_payee_repository.dart';
 import '../fakes/fake_settings_repository.dart';
 import '../support/builders.dart';
+import 'package:fynans/ui/widgets/transaction_summary.dart';
 
 Widget _host(Widget child, {double? height, bool developerMode = false}) {
   return BlocProvider(

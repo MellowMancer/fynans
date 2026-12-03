@@ -11,6 +11,7 @@ import 'package:fynans/ui/theme/app_typography.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
 import 'package:fynans/ui/widgets/month_year_wheel_picker.dart';
 import 'package:fynans/ui/widgets/transaction_list_widgets.dart';
+import 'package:fynans/ui/widgets/transaction_summary.dart';
 
 enum ViewMode { simple, advanced }
 

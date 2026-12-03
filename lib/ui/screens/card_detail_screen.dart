@@ -20,10 +20,10 @@ import 'package:fynans/ui/widgets/payment_due_banner.dart';
 import 'package:fynans/ui/widgets/remove_card_dialog.dart';
 import 'package:fynans/ui/widgets/retired_card_banner.dart';
 import 'package:fynans/ui/widgets/transaction_list_item.dart';
-import 'package:fynans/ui/widgets/transaction_list_widgets.dart';
 import 'package:fynans/use_cases/payment_due_status.dart';
 import 'package:fynans/use_cases/remove_card.dart';
 import 'package:fynans/use_cases/summarise_transactions.dart';
+import 'package:fynans/ui/widgets/transaction_summary.dart';
 
 /// How far back the month picker reaches — matches Expenses' own pager.
 const int _kMonthsHistoryYears = 5;

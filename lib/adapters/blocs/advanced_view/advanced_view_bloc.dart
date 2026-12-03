@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bloc/bloc.dart';
+import 'package:fynans/adapters/blocs/latest_subscription.dart';
 import 'package:fynans/entities/date_range.dart';
 import 'package:fynans/entities/grouping_option.dart';
 import 'package:fynans/entities/hierarchy_node.dart';
@@ -22,7 +23,7 @@ part 'advanced_view_state.dart';
 class AdvancedViewBloc extends Bloc<AdvancedViewEvent, AdvancedViewState> {
   final TransactionRepository _repository;
   final BuildTransactionHierarchy _buildHierarchy;
-  StreamSubscription<List<Transaction>>? _subscription;
+  final _range = LatestSubscription<List<Transaction>>();
   StreamSubscription<PayeeDirectory>? _directorySubscription;
 
   /// The user's recipient decisions, so that the party level groups the
@@ -31,10 +32,6 @@ class AdvancedViewBloc extends Bloc<AdvancedViewEvent, AdvancedViewState> {
 
   /// The latest snapshot, kept to regroup when [_directory] changes.
   List<Transaction>? _transactions;
-
-  /// Bumped per re-subscribe so a late event from a superseded subscription can
-  /// be discarded instead of overwriting the newly selected month.
-  int _generation = 0;
 
   /// The last good view configuration (range, filter, grouping).
   AdvancedViewLoadSuccess? _lastSuccess;
@@ -112,28 +109,18 @@ class AdvancedViewBloc extends Bloc<AdvancedViewEvent, AdvancedViewState> {
     final currentState = _lastSuccess;
     if (currentState == null) return;
 
-    final generation = ++_generation;
-
-    // Safe to await now that the repository stream is controller-backed, so the
-    // previous box watcher is torn down before the next one starts.
-    await _subscription?.cancel();
-    _transactions = null; // the old range's snapshot
-    emit(AdvancedViewLoading());
-
-    _subscription = _repository
-        .listenToTransactionsInRange(
-      range: currentState.range,
-      filter: currentState.filter,
-    )
-        .listen(
-      (transactions) {
-        if (isClosed || generation != _generation) return;
-        add(_AdvancedViewTransactionsUpdated(transactions));
+    await _range.switchTo(
+      () => _repository.listenToTransactionsInRange(
+        range: currentState.range,
+        filter: currentState.filter,
+      ),
+      onStart: () {
+        _transactions = null; // the old range's snapshot
+        emit(AdvancedViewLoading());
       },
-      onError: (Object error) {
-        if (isClosed || generation != _generation) return;
-        add(_AdvancedViewStreamFailed(error.toString()));
-      },
+      onData: (transactions) =>
+          add(_AdvancedViewTransactionsUpdated(transactions)),
+      onError: (error) => add(_AdvancedViewStreamFailed(error.toString())),
     );
   }
 
@@ -185,8 +172,7 @@ class AdvancedViewBloc extends Bloc<AdvancedViewEvent, AdvancedViewState> {
 
   @override
   Future<void> close() async {
-    _generation++; // invalidate any in-flight events
-    await _subscription?.cancel();
+    await _range.dispose();
     await _directorySubscription?.cancel();
     return super.close();
   }

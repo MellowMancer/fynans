@@ -4,10 +4,10 @@ import 'package:fynans/entities/grouping_option.dart';
 import 'package:fynans/entities/monthly_summary.dart';
 import 'package:fynans/ui/theme/app_theme.dart';
 import 'package:fynans/ui/widgets/month_year_wheel_picker.dart';
-import 'package:fynans/ui/widgets/transaction_list_widgets.dart';
 import 'package:fynans/use_cases/build_transaction_hierarchy.dart';
 
 import '../support/builders.dart';
+import 'package:fynans/ui/widgets/transaction_summary.dart';
 
 void main() {
   group('time buckets are chronological, not ranked by total', () {

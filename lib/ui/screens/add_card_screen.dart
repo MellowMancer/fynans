@@ -155,7 +155,7 @@ class _AddCardFormState extends State<_AddCardForm> {
                 AppSpacing.xxxl,
               ),
               children: [
-                _Section(
+                AppFormSection(
                   label: 'Card type',
                   child: AppSegmented<CardType>(
                     segments: const [
@@ -166,7 +166,7 @@ class _AddCardFormState extends State<_AddCardForm> {
                     onChanged: (type) => setState(() => _type = type),
                   ),
                 ),
-                _Section(
+                AppFormSection(
                   label: 'Issuer',
                   child: TextFormField(
                     controller: _issuerController,
@@ -179,7 +179,7 @@ class _AddCardFormState extends State<_AddCardForm> {
                             : null,
                   ),
                 ),
-                _Section(
+                AppFormSection(
                   label: 'Last 2-4 digits',
                   child: TextFormField(
                     controller: _last4Controller,
@@ -200,7 +200,7 @@ class _AddCardFormState extends State<_AddCardForm> {
                   ),
                 ),
                 if (_type == CardType.credit)
-                  _Section(
+                  AppFormSection(
                     label: 'Credit limit',
                     child: TextFormField(
                       controller: _limitController,
@@ -233,7 +233,7 @@ class _AddCardFormState extends State<_AddCardForm> {
                     ),
                   ),
                 if (_type == CardType.debit)
-                  _Section(
+                  AppFormSection(
                     label: 'Bank account last 3-4 digits (optional)',
                     child: TextFormField(
                       controller: _accountController,
@@ -253,7 +253,7 @@ class _AddCardFormState extends State<_AddCardForm> {
                       },
                     ),
                   ),
-                _Section(
+                AppFormSection(
                   label: 'Nickname (optional)',
                   child: TextFormField(
                     controller: _nicknameController,
@@ -335,31 +335,6 @@ class _SweepingSmsView extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// A labelled block in the form — keeps every field's spacing identical.
-/// Same shape as `add_transaction_screen.dart`'s private `_Section`.
-class _Section extends StatelessWidget {
-  const _Section({required this.label, required this.child});
-
-  final String label;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.xl),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AppSectionLabel(label),
-          AppSpacing.gapSm,
-          child,
-        ],
       ),
     );
   }
