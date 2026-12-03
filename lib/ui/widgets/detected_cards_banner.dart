@@ -52,19 +52,28 @@ class _DetectedCardCard extends StatelessWidget {
 
   final DetectedCard card;
 
+  /// What the prompt asks, by what the SMS named.
+  static String _question(DetectedCard c) => switch (c.type) {
+        SightingType.creditCard =>
+          'Is this your ${c.issuerGuess} credit card ending ${c.last4}?',
+        SightingType.debitCard =>
+          'Is this your ${c.issuerGuess} debit card ending ${c.last4}?',
+        SightingType.account => 'Add the debit card for your '
+            '${c.issuerGuess} account ending ${c.accountLast4}?',
+      };
+
   @override
   Widget build(BuildContext context) {
     return AppCard(
       background: context.colors.accentSoft,
-      label: 'Detected card',
+      label: card.type == SightingType.account
+          ? 'Detected account'
+          : 'Detected card',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            'Is this your ${card.issuerGuess} card ending ${card.last4}?',
-            style: context.type.body,
-          ),
+          Text(_question(card), style: context.type.body),
           AppSpacing.gapXs,
           MonoText.small(
             card.sightingCount > 1

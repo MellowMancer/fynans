@@ -208,7 +208,7 @@ void main() {
     });
 
     group('sightings that the new card matches', () {
-      Future<List<String>> pendingDigits() async =>
+      Future<List<String?>> pendingDigits() async =>
           (await detectedCardRepository.watchPending().first)
               .map((d) => d.last4)
               .toList();

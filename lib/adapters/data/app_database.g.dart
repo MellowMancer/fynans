@@ -1367,11 +1367,24 @@ class $DetectedCardsTable extends DetectedCards
   late final GeneratedColumn<String> sender = GeneratedColumn<String>(
       'sender', aliasedName, false,
       type: DriftSqlType.string, requiredDuringInsert: true);
+  @override
+  late final GeneratedColumnWithTypeConverter<SightingType, String> type =
+      GeneratedColumn<String>('type', aliasedName, false,
+              type: DriftSqlType.string,
+              requiredDuringInsert: false,
+              defaultValue: Constant(SightingType.creditCard.name))
+          .withConverter<SightingType>($DetectedCardsTable.$convertertype);
   static const VerificationMeta _last4Meta = const VerificationMeta('last4');
   @override
   late final GeneratedColumn<String> last4 = GeneratedColumn<String>(
-      'last4', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
+      'last4', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _accountLast4Meta =
+      const VerificationMeta('accountLast4');
+  @override
+  late final GeneratedColumn<String> accountLast4 = GeneratedColumn<String>(
+      'account_last4', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _firstSeenMeta =
       const VerificationMeta('firstSeen');
   @override
@@ -1407,7 +1420,9 @@ class $DetectedCardsTable extends DetectedCards
         id,
         issuerGuess,
         sender,
+        type,
         last4,
+        accountLast4,
         firstSeen,
         lastSeen,
         sightingCount,
@@ -1443,8 +1458,12 @@ class $DetectedCardsTable extends DetectedCards
     if (data.containsKey('last4')) {
       context.handle(
           _last4Meta, last4.isAcceptableOrUnknown(data['last4']!, _last4Meta));
-    } else if (isInserting) {
-      context.missing(_last4Meta);
+    }
+    if (data.containsKey('account_last4')) {
+      context.handle(
+          _accountLast4Meta,
+          accountLast4.isAcceptableOrUnknown(
+              data['account_last4']!, _accountLast4Meta));
     }
     if (data.containsKey('first_seen')) {
       context.handle(_firstSeenMeta,
@@ -1475,7 +1494,7 @@ class $DetectedCardsTable extends DetectedCards
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
   List<Set<GeneratedColumn>> get uniqueKeys => [
-        {issuerGuess, last4},
+        {issuerGuess, type, last4, accountLast4},
       ];
   @override
   DetectedCardRow map(Map<String, dynamic> data, {String? tablePrefix}) {
@@ -1487,8 +1506,13 @@ class $DetectedCardsTable extends DetectedCards
           .read(DriftSqlType.string, data['${effectivePrefix}issuer_guess'])!,
       sender: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}sender'])!,
+      type: $DetectedCardsTable.$convertertype.fromSql(attachedDatabase
+          .typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}type'])!),
       last4: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}last4'])!,
+          .read(DriftSqlType.string, data['${effectivePrefix}last4']),
+      accountLast4: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}account_last4']),
       firstSeen: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}first_seen'])!,
       lastSeen: attachedDatabase.typeMapping
@@ -1504,6 +1528,9 @@ class $DetectedCardsTable extends DetectedCards
   $DetectedCardsTable createAlias(String alias) {
     return $DetectedCardsTable(attachedDatabase, alias);
   }
+
+  static JsonTypeConverter2<SightingType, String, String> $convertertype =
+      const EnumNameConverter<SightingType>(SightingType.values);
 }
 
 class DetectedCardRow extends DataClass implements Insertable<DetectedCardRow> {
@@ -1514,7 +1541,17 @@ class DetectedCardRow extends DataClass implements Insertable<DetectedCardRow> {
   /// can retype it when confirming.
   final String issuerGuess;
   final String sender;
-  final String last4;
+
+  /// What was found. Version 5; every older sighting was a credit card.
+  final SightingType type;
+
+  /// The card digits. Null for an account sighting (nullable since
+  /// version 5).
+  final String? last4;
+
+  /// The bank account digits that the SMS also named, if any. Added in
+  /// version 4.
+  final String? accountLast4;
   final DateTime firstSeen;
   final DateTime lastSeen;
   final int sightingCount;
@@ -1526,7 +1563,9 @@ class DetectedCardRow extends DataClass implements Insertable<DetectedCardRow> {
       {required this.id,
       required this.issuerGuess,
       required this.sender,
-      required this.last4,
+      required this.type,
+      this.last4,
+      this.accountLast4,
       required this.firstSeen,
       required this.lastSeen,
       required this.sightingCount,
@@ -1537,7 +1576,16 @@ class DetectedCardRow extends DataClass implements Insertable<DetectedCardRow> {
     map['id'] = Variable<int>(id);
     map['issuer_guess'] = Variable<String>(issuerGuess);
     map['sender'] = Variable<String>(sender);
-    map['last4'] = Variable<String>(last4);
+    {
+      map['type'] =
+          Variable<String>($DetectedCardsTable.$convertertype.toSql(type));
+    }
+    if (!nullToAbsent || last4 != null) {
+      map['last4'] = Variable<String>(last4);
+    }
+    if (!nullToAbsent || accountLast4 != null) {
+      map['account_last4'] = Variable<String>(accountLast4);
+    }
     map['first_seen'] = Variable<DateTime>(firstSeen);
     map['last_seen'] = Variable<DateTime>(lastSeen);
     map['sighting_count'] = Variable<int>(sightingCount);
@@ -1550,7 +1598,12 @@ class DetectedCardRow extends DataClass implements Insertable<DetectedCardRow> {
       id: Value(id),
       issuerGuess: Value(issuerGuess),
       sender: Value(sender),
-      last4: Value(last4),
+      type: Value(type),
+      last4:
+          last4 == null && nullToAbsent ? const Value.absent() : Value(last4),
+      accountLast4: accountLast4 == null && nullToAbsent
+          ? const Value.absent()
+          : Value(accountLast4),
       firstSeen: Value(firstSeen),
       lastSeen: Value(lastSeen),
       sightingCount: Value(sightingCount),
@@ -1565,7 +1618,10 @@ class DetectedCardRow extends DataClass implements Insertable<DetectedCardRow> {
       id: serializer.fromJson<int>(json['id']),
       issuerGuess: serializer.fromJson<String>(json['issuerGuess']),
       sender: serializer.fromJson<String>(json['sender']),
-      last4: serializer.fromJson<String>(json['last4']),
+      type: $DetectedCardsTable.$convertertype
+          .fromJson(serializer.fromJson<String>(json['type'])),
+      last4: serializer.fromJson<String?>(json['last4']),
+      accountLast4: serializer.fromJson<String?>(json['accountLast4']),
       firstSeen: serializer.fromJson<DateTime>(json['firstSeen']),
       lastSeen: serializer.fromJson<DateTime>(json['lastSeen']),
       sightingCount: serializer.fromJson<int>(json['sightingCount']),
@@ -1579,7 +1635,10 @@ class DetectedCardRow extends DataClass implements Insertable<DetectedCardRow> {
       'id': serializer.toJson<int>(id),
       'issuerGuess': serializer.toJson<String>(issuerGuess),
       'sender': serializer.toJson<String>(sender),
-      'last4': serializer.toJson<String>(last4),
+      'type': serializer
+          .toJson<String>($DetectedCardsTable.$convertertype.toJson(type)),
+      'last4': serializer.toJson<String?>(last4),
+      'accountLast4': serializer.toJson<String?>(accountLast4),
       'firstSeen': serializer.toJson<DateTime>(firstSeen),
       'lastSeen': serializer.toJson<DateTime>(lastSeen),
       'sightingCount': serializer.toJson<int>(sightingCount),
@@ -1591,7 +1650,9 @@ class DetectedCardRow extends DataClass implements Insertable<DetectedCardRow> {
           {int? id,
           String? issuerGuess,
           String? sender,
-          String? last4,
+          SightingType? type,
+          Value<String?> last4 = const Value.absent(),
+          Value<String?> accountLast4 = const Value.absent(),
           DateTime? firstSeen,
           DateTime? lastSeen,
           int? sightingCount,
@@ -1600,7 +1661,10 @@ class DetectedCardRow extends DataClass implements Insertable<DetectedCardRow> {
         id: id ?? this.id,
         issuerGuess: issuerGuess ?? this.issuerGuess,
         sender: sender ?? this.sender,
-        last4: last4 ?? this.last4,
+        type: type ?? this.type,
+        last4: last4.present ? last4.value : this.last4,
+        accountLast4:
+            accountLast4.present ? accountLast4.value : this.accountLast4,
         firstSeen: firstSeen ?? this.firstSeen,
         lastSeen: lastSeen ?? this.lastSeen,
         sightingCount: sightingCount ?? this.sightingCount,
@@ -1612,7 +1676,11 @@ class DetectedCardRow extends DataClass implements Insertable<DetectedCardRow> {
       issuerGuess:
           data.issuerGuess.present ? data.issuerGuess.value : this.issuerGuess,
       sender: data.sender.present ? data.sender.value : this.sender,
+      type: data.type.present ? data.type.value : this.type,
       last4: data.last4.present ? data.last4.value : this.last4,
+      accountLast4: data.accountLast4.present
+          ? data.accountLast4.value
+          : this.accountLast4,
       firstSeen: data.firstSeen.present ? data.firstSeen.value : this.firstSeen,
       lastSeen: data.lastSeen.present ? data.lastSeen.value : this.lastSeen,
       sightingCount: data.sightingCount.present
@@ -1628,7 +1696,9 @@ class DetectedCardRow extends DataClass implements Insertable<DetectedCardRow> {
           ..write('id: $id, ')
           ..write('issuerGuess: $issuerGuess, ')
           ..write('sender: $sender, ')
+          ..write('type: $type, ')
           ..write('last4: $last4, ')
+          ..write('accountLast4: $accountLast4, ')
           ..write('firstSeen: $firstSeen, ')
           ..write('lastSeen: $lastSeen, ')
           ..write('sightingCount: $sightingCount, ')
@@ -1638,8 +1708,8 @@ class DetectedCardRow extends DataClass implements Insertable<DetectedCardRow> {
   }
 
   @override
-  int get hashCode => Object.hash(id, issuerGuess, sender, last4, firstSeen,
-      lastSeen, sightingCount, dismissed);
+  int get hashCode => Object.hash(id, issuerGuess, sender, type, last4,
+      accountLast4, firstSeen, lastSeen, sightingCount, dismissed);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1647,7 +1717,9 @@ class DetectedCardRow extends DataClass implements Insertable<DetectedCardRow> {
           other.id == this.id &&
           other.issuerGuess == this.issuerGuess &&
           other.sender == this.sender &&
+          other.type == this.type &&
           other.last4 == this.last4 &&
+          other.accountLast4 == this.accountLast4 &&
           other.firstSeen == this.firstSeen &&
           other.lastSeen == this.lastSeen &&
           other.sightingCount == this.sightingCount &&
@@ -1658,7 +1730,9 @@ class DetectedCardsCompanion extends UpdateCompanion<DetectedCardRow> {
   final Value<int> id;
   final Value<String> issuerGuess;
   final Value<String> sender;
-  final Value<String> last4;
+  final Value<SightingType> type;
+  final Value<String?> last4;
+  final Value<String?> accountLast4;
   final Value<DateTime> firstSeen;
   final Value<DateTime> lastSeen;
   final Value<int> sightingCount;
@@ -1667,7 +1741,9 @@ class DetectedCardsCompanion extends UpdateCompanion<DetectedCardRow> {
     this.id = const Value.absent(),
     this.issuerGuess = const Value.absent(),
     this.sender = const Value.absent(),
+    this.type = const Value.absent(),
     this.last4 = const Value.absent(),
+    this.accountLast4 = const Value.absent(),
     this.firstSeen = const Value.absent(),
     this.lastSeen = const Value.absent(),
     this.sightingCount = const Value.absent(),
@@ -1677,21 +1753,24 @@ class DetectedCardsCompanion extends UpdateCompanion<DetectedCardRow> {
     this.id = const Value.absent(),
     required String issuerGuess,
     required String sender,
-    required String last4,
+    this.type = const Value.absent(),
+    this.last4 = const Value.absent(),
+    this.accountLast4 = const Value.absent(),
     required DateTime firstSeen,
     required DateTime lastSeen,
     this.sightingCount = const Value.absent(),
     this.dismissed = const Value.absent(),
   })  : issuerGuess = Value(issuerGuess),
         sender = Value(sender),
-        last4 = Value(last4),
         firstSeen = Value(firstSeen),
         lastSeen = Value(lastSeen);
   static Insertable<DetectedCardRow> custom({
     Expression<int>? id,
     Expression<String>? issuerGuess,
     Expression<String>? sender,
+    Expression<String>? type,
     Expression<String>? last4,
+    Expression<String>? accountLast4,
     Expression<DateTime>? firstSeen,
     Expression<DateTime>? lastSeen,
     Expression<int>? sightingCount,
@@ -1701,7 +1780,9 @@ class DetectedCardsCompanion extends UpdateCompanion<DetectedCardRow> {
       if (id != null) 'id': id,
       if (issuerGuess != null) 'issuer_guess': issuerGuess,
       if (sender != null) 'sender': sender,
+      if (type != null) 'type': type,
       if (last4 != null) 'last4': last4,
+      if (accountLast4 != null) 'account_last4': accountLast4,
       if (firstSeen != null) 'first_seen': firstSeen,
       if (lastSeen != null) 'last_seen': lastSeen,
       if (sightingCount != null) 'sighting_count': sightingCount,
@@ -1713,7 +1794,9 @@ class DetectedCardsCompanion extends UpdateCompanion<DetectedCardRow> {
       {Value<int>? id,
       Value<String>? issuerGuess,
       Value<String>? sender,
-      Value<String>? last4,
+      Value<SightingType>? type,
+      Value<String?>? last4,
+      Value<String?>? accountLast4,
       Value<DateTime>? firstSeen,
       Value<DateTime>? lastSeen,
       Value<int>? sightingCount,
@@ -1722,7 +1805,9 @@ class DetectedCardsCompanion extends UpdateCompanion<DetectedCardRow> {
       id: id ?? this.id,
       issuerGuess: issuerGuess ?? this.issuerGuess,
       sender: sender ?? this.sender,
+      type: type ?? this.type,
       last4: last4 ?? this.last4,
+      accountLast4: accountLast4 ?? this.accountLast4,
       firstSeen: firstSeen ?? this.firstSeen,
       lastSeen: lastSeen ?? this.lastSeen,
       sightingCount: sightingCount ?? this.sightingCount,
@@ -1742,8 +1827,15 @@ class DetectedCardsCompanion extends UpdateCompanion<DetectedCardRow> {
     if (sender.present) {
       map['sender'] = Variable<String>(sender.value);
     }
+    if (type.present) {
+      map['type'] = Variable<String>(
+          $DetectedCardsTable.$convertertype.toSql(type.value));
+    }
     if (last4.present) {
       map['last4'] = Variable<String>(last4.value);
+    }
+    if (accountLast4.present) {
+      map['account_last4'] = Variable<String>(accountLast4.value);
     }
     if (firstSeen.present) {
       map['first_seen'] = Variable<DateTime>(firstSeen.value);
@@ -1766,7 +1858,9 @@ class DetectedCardsCompanion extends UpdateCompanion<DetectedCardRow> {
           ..write('id: $id, ')
           ..write('issuerGuess: $issuerGuess, ')
           ..write('sender: $sender, ')
+          ..write('type: $type, ')
           ..write('last4: $last4, ')
+          ..write('accountLast4: $accountLast4, ')
           ..write('firstSeen: $firstSeen, ')
           ..write('lastSeen: $lastSeen, ')
           ..write('sightingCount: $sightingCount, ')
@@ -3088,7 +3182,9 @@ typedef $$DetectedCardsTableCreateCompanionBuilder = DetectedCardsCompanion
   Value<int> id,
   required String issuerGuess,
   required String sender,
-  required String last4,
+  Value<SightingType> type,
+  Value<String?> last4,
+  Value<String?> accountLast4,
   required DateTime firstSeen,
   required DateTime lastSeen,
   Value<int> sightingCount,
@@ -3099,7 +3195,9 @@ typedef $$DetectedCardsTableUpdateCompanionBuilder = DetectedCardsCompanion
   Value<int> id,
   Value<String> issuerGuess,
   Value<String> sender,
-  Value<String> last4,
+  Value<SightingType> type,
+  Value<String?> last4,
+  Value<String?> accountLast4,
   Value<DateTime> firstSeen,
   Value<DateTime> lastSeen,
   Value<int> sightingCount,
@@ -3124,8 +3222,16 @@ class $$DetectedCardsTableFilterComposer
   ColumnFilters<String> get sender => $composableBuilder(
       column: $table.sender, builder: (column) => ColumnFilters(column));
 
+  ColumnWithTypeConverterFilters<SightingType, SightingType, String> get type =>
+      $composableBuilder(
+          column: $table.type,
+          builder: (column) => ColumnWithTypeConverterFilters(column));
+
   ColumnFilters<String> get last4 => $composableBuilder(
       column: $table.last4, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get accountLast4 => $composableBuilder(
+      column: $table.accountLast4, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<DateTime> get firstSeen => $composableBuilder(
       column: $table.firstSeen, builder: (column) => ColumnFilters(column));
@@ -3158,8 +3264,15 @@ class $$DetectedCardsTableOrderingComposer
   ColumnOrderings<String> get sender => $composableBuilder(
       column: $table.sender, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get type => $composableBuilder(
+      column: $table.type, builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<String> get last4 => $composableBuilder(
       column: $table.last4, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get accountLast4 => $composableBuilder(
+      column: $table.accountLast4,
+      builder: (column) => ColumnOrderings(column));
 
   ColumnOrderings<DateTime> get firstSeen => $composableBuilder(
       column: $table.firstSeen, builder: (column) => ColumnOrderings(column));
@@ -3193,8 +3306,14 @@ class $$DetectedCardsTableAnnotationComposer
   GeneratedColumn<String> get sender =>
       $composableBuilder(column: $table.sender, builder: (column) => column);
 
+  GeneratedColumnWithTypeConverter<SightingType, String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
   GeneratedColumn<String> get last4 =>
       $composableBuilder(column: $table.last4, builder: (column) => column);
+
+  GeneratedColumn<String> get accountLast4 => $composableBuilder(
+      column: $table.accountLast4, builder: (column) => column);
 
   GeneratedColumn<DateTime> get firstSeen =>
       $composableBuilder(column: $table.firstSeen, builder: (column) => column);
@@ -3238,7 +3357,9 @@ class $$DetectedCardsTableTableManager extends RootTableManager<
             Value<int> id = const Value.absent(),
             Value<String> issuerGuess = const Value.absent(),
             Value<String> sender = const Value.absent(),
-            Value<String> last4 = const Value.absent(),
+            Value<SightingType> type = const Value.absent(),
+            Value<String?> last4 = const Value.absent(),
+            Value<String?> accountLast4 = const Value.absent(),
             Value<DateTime> firstSeen = const Value.absent(),
             Value<DateTime> lastSeen = const Value.absent(),
             Value<int> sightingCount = const Value.absent(),
@@ -3248,7 +3369,9 @@ class $$DetectedCardsTableTableManager extends RootTableManager<
             id: id,
             issuerGuess: issuerGuess,
             sender: sender,
+            type: type,
             last4: last4,
+            accountLast4: accountLast4,
             firstSeen: firstSeen,
             lastSeen: lastSeen,
             sightingCount: sightingCount,
@@ -3258,7 +3381,9 @@ class $$DetectedCardsTableTableManager extends RootTableManager<
             Value<int> id = const Value.absent(),
             required String issuerGuess,
             required String sender,
-            required String last4,
+            Value<SightingType> type = const Value.absent(),
+            Value<String?> last4 = const Value.absent(),
+            Value<String?> accountLast4 = const Value.absent(),
             required DateTime firstSeen,
             required DateTime lastSeen,
             Value<int> sightingCount = const Value.absent(),
@@ -3268,7 +3393,9 @@ class $$DetectedCardsTableTableManager extends RootTableManager<
             id: id,
             issuerGuess: issuerGuess,
             sender: sender,
+            type: type,
             last4: last4,
+            accountLast4: accountLast4,
             firstSeen: firstSeen,
             lastSeen: lastSeen,
             sightingCount: sightingCount,

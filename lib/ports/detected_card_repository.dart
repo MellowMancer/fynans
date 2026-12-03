@@ -2,13 +2,16 @@ import 'package:fynans/entities/detected_card.dart';
 
 /// Abstract seam for "cards seen in SMS but not registered" candidates.
 abstract class DetectedCardRepository {
-  /// Records or updates a sighting for (issuerGuess, last4). No-ops if a
-  /// dismissed sighting already exists for that pair — dismissal is sticky.
+  /// Records or updates a sighting, identified by issuer, [type] and digits:
+  /// [last4] for a card, [accountLast4] for an account. No-ops if a
+  /// dismissed sighting already exists for it: dismissal is sticky.
   Future<void> recordSighting({
     required String sender,
     required String issuerGuess,
-    required String last4,
     required DateTime seenAt,
+    SightingType type = SightingType.creditCard,
+    String? last4,
+    String? accountLast4,
   });
 
   /// Live, non-dismissed sightings, most recently seen first.

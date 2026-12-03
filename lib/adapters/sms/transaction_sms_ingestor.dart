@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:fynans/entities/card_statement.dart';
+import 'package:fynans/entities/detected_card.dart';
 import 'package:fynans/entities/payment_card.dart';
 import 'package:fynans/entities/transaction.dart';
 import 'package:fynans/ports/card_repository.dart';
@@ -107,13 +108,11 @@ class TransactionSmsIngestor {
     }
 
     final card = await _cardFor(details, sender);
-    // An unmatched credit card SMS is not saved: real money is never
-    // guess-attributed to a card. A debit card spend, matched or not, is
-    // money out of the account, so it is saved either way.
-    if (details.isCreditCard && card == null) {
-      await _recordSighting(details, sender, date);
-      return false;
-    }
+    // Every money-moving SMS is saved, matched to a card or not. Real money
+    // is never guess-attributed to a card: an unmatched card SMS is saved
+    // with no card, so it counts at once. Its digits are kept, and a
+    // sighting of the card or account asks the user to register it;
+    // registering it links the row (see relinkTransactionToCard below).
     final cardId = card?.id;
     final cardAvailableLimit =
         card?.type == CardType.credit ? details.availableLimit : null;
@@ -131,7 +130,11 @@ class TransactionSmsIngestor {
         ? TransactionKind.repayment
         : details.isRefund
             ? TransactionKind.refund
-            : newTransactionKind(isInflow: isInflow, card: card);
+            : newTransactionKind(
+                isInflow: isInflow,
+                card: card,
+                onCreditCard: details.isCreditCard,
+              );
 
     final t = Transaction()
       ..amount = details.amount
@@ -147,6 +150,7 @@ class TransactionSmsIngestor {
       ..cardId = cardId
       ..cardAvailableLimit = cardAvailableLimit;
     applyParsedSmsFields(t, details, sender: sender, cardIssuer: card?.issuer);
+    if (card == null) await _recordSighting(t, details, date);
 
     final imported = await _repository.importTransaction(t);
     if (imported) return true;
@@ -190,16 +194,26 @@ class TransactionSmsIngestor {
     return matchCard(candidates, last4: details.cardLast4, sender: sender);
   }
 
-  /// Records an unmatched credit card, so that the user is prompted to
-  /// register it instead of the SMS silently vanishing.
+  /// Records the card or bank account that an unmatched SMS names, so that
+  /// the user is prompted to register it. [t] carries the digits that the
+  /// SMS gave: a credit card, a debit card, or only a bank account.
   Future<void> _recordSighting(
-      ParsedTransactionDetails details, String sender, DateTime date) async {
-    final last4 = details.cardLast4;
-    if (last4 == null) return;
+      Transaction t, ParsedTransactionDetails details, DateTime date) async {
+    final type = details.isCreditCard
+        ? SightingType.creditCard
+        : t.cardLast4 != null
+            ? SightingType.debitCard
+            : SightingType.account;
+    final digits =
+        type == SightingType.account ? t.accountLast4 : t.cardLast4;
+    if (digits == null) return;
+    final sender = t.sender!;
     await _detectedCardRepository.recordSighting(
       sender: sender,
       issuerGuess: guessCardIssuer(sender),
-      last4: last4,
+      type: type,
+      last4: t.cardLast4,
+      accountLast4: t.accountLast4,
       seenAt: date,
     );
   }

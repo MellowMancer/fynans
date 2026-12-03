@@ -20,10 +20,11 @@ import 'package:fynans/ui/widgets/common/common.dart';
 /// an optional bank account for a debit card, and an optional nickname. No
 /// full card numbers, ever.
 ///
-/// [fromDetection], when set, pre-fills issuer + last4 from a "is this your
-/// card?" prompt (`DetectedCardsBanner`), which only ever detects credit
-/// cards — the credit limit still has to be typed in, since a spend SMS only
-/// ever reports what's currently *available*, never the card's total limit.
+/// [fromDetection], when set, pre-fills the form from an "is this your card?"
+/// prompt (`DetectedCardsBanner`): the issuer, the type (credit, or debit for
+/// a debit card or bank account sighting), the card digits and the account
+/// digits it knows. A credit limit still has to be typed in, since a spend
+/// SMS only reports what is *available*, never the card's total limit.
 class AddCardScreen extends StatelessWidget {
   const AddCardScreen({super.key, this.fromDetection});
 
@@ -58,10 +59,15 @@ class _AddCardFormState extends State<_AddCardForm> {
       TextEditingController(text: widget.fromDetection?.issuerGuess);
   late final _last4Controller =
       TextEditingController(text: widget.fromDetection?.last4);
+  late final _accountController =
+      TextEditingController(text: widget.fromDetection?.accountLast4);
   final _limitController = TextEditingController();
-  final _accountController = TextEditingController();
   final _nicknameController = TextEditingController();
-  CardType _type = CardType.credit;
+  // A debit card or account sighting opens the form as a debit card.
+  late CardType _type = switch (widget.fromDetection?.type) {
+    null || SightingType.creditCard => CardType.credit,
+    SightingType.debitCard || SightingType.account => CardType.debit,
+  };
 
   @override
   void dispose() {

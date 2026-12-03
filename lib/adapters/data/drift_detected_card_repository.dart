@@ -13,13 +13,23 @@ class DriftDetectedCardRepository implements DetectedCardRepository {
   Future<void> recordSighting({
     required String sender,
     required String issuerGuess,
-    required String last4,
     required DateTime seenAt,
+    SightingType type = SightingType.creditCard,
+    String? last4,
+    String? accountLast4,
   }) async {
+    final isAccount = type == SightingType.account;
     await _db.transaction(() async {
+      // A card is found by its card digits, an account by its account
+      // digits. Checked here because SQLite's unique key treats two nulls as
+      // different.
       final existing = await (_db.select(_db.detectedCards)
             ..where((d) =>
-                d.issuerGuess.equals(issuerGuess) & d.last4.equals(last4)))
+                d.issuerGuess.equals(issuerGuess) &
+                d.type.equalsValue(type) &
+                (isAccount
+                    ? d.accountLast4.equalsNullable(accountLast4)
+                    : d.last4.equalsNullable(last4))))
           .getSingleOrNull();
 
       if (existing == null) {
@@ -27,7 +37,9 @@ class DriftDetectedCardRepository implements DetectedCardRepository {
               DetectedCardsCompanion.insert(
                 issuerGuess: issuerGuess,
                 sender: sender,
-                last4: last4,
+                type: Value(type),
+                last4: Value(last4),
+                accountLast4: Value(accountLast4),
                 firstSeen: seenAt,
                 lastSeen: seenAt,
               ),
@@ -44,6 +56,8 @@ class DriftDetectedCardRepository implements DetectedCardRepository {
         sender: Value(sender),
         lastSeen: Value(seenAt),
         sightingCount: Value(existing.sightingCount + 1),
+        // A later SMS may name the account that an earlier one did not.
+        accountLast4: Value(accountLast4 ?? existing.accountLast4),
       ));
     });
   }
@@ -74,7 +88,9 @@ class DriftDetectedCardRepository implements DetectedCardRepository {
     ..id = row.id
     ..issuerGuess = row.issuerGuess
     ..sender = row.sender
+    ..type = row.type
     ..last4 = row.last4
+    ..accountLast4 = row.accountLast4
     ..firstSeen = row.firstSeen
     ..lastSeen = row.lastSeen
     ..sightingCount = row.sightingCount

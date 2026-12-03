@@ -1,7 +1,8 @@
-import 'package:drift/drift.dart' show OrderingTerm;
+import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fynans/adapters/data/app_database.dart';
+import 'package:fynans/entities/detected_card.dart';
 import 'package:fynans/entities/payment_card.dart';
 import 'package:fynans/entities/transaction.dart';
 import 'package:sqlite3/sqlite3.dart';
@@ -161,16 +162,67 @@ void main() {
     addTearDown(db.close);
 
     expect(await db.select(db.transactions).get(), isEmpty);
+    // Reading the table selects every column, so a missing column throws.
+    expect(await db.select(db.detectedCards).get(), isEmpty);
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data['user_version'], 3);
+    expect(version.data['user_version'], 5);
   });
 
-  test('a fresh install lands directly on schema 3, with every index',
+  test('the upgrade to v5 rebuilds detected_cards and keeps every sighting',
+      () async {
+    // detected_cards exactly as version 4 left it.
+    final raw = sqlite3.openInMemory();
+    raw.execute(_v1TransactionsTable);
+    raw.execute('''
+      CREATE TABLE "detected_cards" (
+        "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+        "issuer_guess" TEXT NOT NULL,
+        "sender" TEXT NOT NULL,
+        "last4" TEXT NOT NULL,
+        "first_seen" TEXT NOT NULL,
+        "last_seen" TEXT NOT NULL,
+        "sighting_count" INTEGER NOT NULL DEFAULT 1,
+        "dismissed" INTEGER NOT NULL DEFAULT 0 CHECK ("dismissed" IN (0, 1)),
+        "account_last4" TEXT NULL,
+        UNIQUE ("issuer_guess", "last4")
+      );
+    ''');
+    raw.execute('''
+      INSERT INTO "detected_cards"
+        (issuer_guess, sender, last4, first_seen, last_seen, sighting_count)
+      VALUES ('SBI Card', 'SBICRD', '1234', '2026-01-15T09:00:00.000',
+              '2026-01-20T09:00:00.000', 3);
+    ''');
+    raw.execute('PRAGMA user_version = 4');
+
+    final db = AppDatabase(NativeDatabase.opened(raw));
+    addTearDown(db.close);
+
+    final sighting = (await db.select(db.detectedCards).get()).single;
+    expect(sighting.issuerGuess, 'SBI Card');
+    expect(sighting.last4, '1234');
+    expect(sighting.sightingCount, 3);
+    expect(sighting.type, SightingType.creditCard,
+        reason: 'every sighting before version 5 was a credit card');
+
+    // An account sighting, with no card digits, now fits.
+    await db.into(db.detectedCards).insert(DetectedCardsCompanion.insert(
+          issuerGuess: 'HDFC',
+          sender: 'HDFCBK',
+          type: const Value(SightingType.account),
+          accountLast4: const Value('5678'),
+          firstSeen: DateTime(2026, 2, 1),
+          lastSeen: DateTime(2026, 2, 1),
+        ));
+    expect(await db.select(db.detectedCards).get(), hasLength(2));
+  });
+
+  test('a fresh install lands directly on schema 5, with every index',
       () async {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 3);
+    expect(db.schemaVersion, 5);
     expect(await db.select(db.cards).get(), isEmpty);
     expect(await db.select(db.transactions).get(), isEmpty);
     expect(await db.select(db.detectedCards).get(), isEmpty);

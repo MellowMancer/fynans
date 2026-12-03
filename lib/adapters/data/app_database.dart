@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:fynans/adapters/data/parsed_sms_backfill.dart';
+import 'package:fynans/entities/detected_card.dart';
 import 'package:fynans/entities/payment_card.dart';
 import 'package:fynans/entities/transaction.dart';
 
@@ -114,7 +115,17 @@ class DetectedCards extends Table {
   /// can retype it when confirming.
   TextColumn get issuerGuess => text()();
   TextColumn get sender => text()();
-  TextColumn get last4 => text()();
+  /// What was found. Version 5; every older sighting was a credit card.
+  TextColumn get type => textEnum<SightingType>()
+      .withDefault(Constant(SightingType.creditCard.name))();
+
+  /// The card digits. Null for an account sighting (nullable since
+  /// version 5).
+  TextColumn get last4 => text().nullable()();
+
+  /// The bank account digits that the SMS also named, if any. Added in
+  /// version 4.
+  TextColumn get accountLast4 => text().nullable()();
   DateTimeColumn get firstSeen => dateTime()();
   DateTimeColumn get lastSeen => dateTime()();
   IntColumn get sightingCount => integer().withDefault(const Constant(1))();
@@ -125,7 +136,7 @@ class DetectedCards extends Table {
 
   @override
   List<Set<Column>> get uniqueKeys => [
-        {issuerGuess, last4},
+        {issuerGuess, type, last4, accountLast4},
       ];
 }
 
@@ -157,7 +168,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 5;
 
   /// Stores DateTime as ISO-8601 text rather than Drift's default unix
   /// *seconds*, which truncates. SMS timestamps carry sub-second precision and
@@ -211,6 +222,24 @@ class AppDatabase extends _$AppDatabase {
                 await _addColumnOnce(m, transactions, column);
               }
               await backfillParsedSmsFields(this);
+            });
+          }
+          if (from < 4) {
+            await transaction(() async {
+              await _addColumnOnce(
+                  m, detectedCards, detectedCards.accountLast4);
+            });
+          }
+          if (from < 5) {
+            // Sightings of debit cards and bank accounts too. SQLite cannot
+            // relax NOT NULL on last4 or change the unique key in place, so
+            // the table is rebuilt, keeping every row; old rows are credit
+            // card sightings, which is the new type column's default.
+            await transaction(() async {
+              await m.alterTable(TableMigration(
+                detectedCards,
+                newColumns: [detectedCards.type],
+              ));
             });
           }
         },

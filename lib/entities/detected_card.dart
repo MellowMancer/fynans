@@ -1,5 +1,18 @@
-/// A card sighted in SMS that doesn't match any registered [CreditCard] —
-/// a "we noticed this, is it yours?" candidate, never a saved spend.
+/// What an SMS sighting found.
+enum SightingType {
+  /// A credit card, by its card digits.
+  creditCard,
+
+  /// A debit card, by its card digits.
+  debitCard,
+
+  /// A bank account, by its account digits, with no card named.
+  account,
+}
+
+/// A card or bank account sighted in SMS that matches no registered card:
+/// a "we noticed this, is it yours?" candidate. The SMS's spend is saved on
+/// its own; a sighting only prompts the user to register the card.
 class DetectedCard {
   /// Storage-assigned row identity, null until the record has been saved.
   int? id;
@@ -11,12 +24,21 @@ class DetectedCard {
   /// The raw SMS sender that produced this sighting.
   late String sender;
 
-  late String last4;
+  /// What was found: a credit card, a debit card or a bank account.
+  SightingType type = SightingType.creditCard;
+
+  /// The card's last digits. Null for an [SightingType.account] sighting.
+  String? last4;
+
+  /// The bank account's last digits, if the SMS named them. Always set for
+  /// an [SightingType.account] sighting. It fills the account field when
+  /// the user registers the card.
+  String? accountLast4;
 
   late DateTime firstSeen;
   late DateTime lastSeen;
 
-  /// How many SMS have matched this (issuerGuess, last4) pair so far.
+  /// How many SMS have matched this sighting so far.
   int sightingCount = 1;
 
   /// True once the user says "not mine" — the sighting stays around (so a

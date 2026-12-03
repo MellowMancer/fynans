@@ -6,13 +6,16 @@ import 'package:fynans/entities/transaction.dart';
 ///
 /// A spend on a credit card is debt, and money back onto a credit card is a
 /// refund. Every other row is income or an expense, by its direction.
+/// [onCreditCard] says the money moved on a credit card even when [card] is
+/// not known, for example on a card the user has not registered yet.
 TransactionKind newTransactionKind({
   required bool isInflow,
   PaymentCard? card,
   TransactionKind? chosen,
+  bool onCreditCard = false,
 }) {
   if (chosen != null) return chosen;
-  if (card?.type == CardType.credit) {
+  if (card?.type == CardType.credit || onCreditCard) {
     return isInflow ? TransactionKind.refund : TransactionKind.debt;
   }
   return isInflow ? TransactionKind.income : TransactionKind.expense;

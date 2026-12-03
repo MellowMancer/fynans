@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fynans/entities/detected_card.dart';
 import 'package:fynans/entities/payment_card.dart';
 import 'package:fynans/entities/transaction.dart';
 import 'package:fynans/entities/date_range.dart';
@@ -149,17 +150,41 @@ void main() {
       expect(cardTxns.first.isInflow, isFalse);
     });
 
-    test(
-        'unmatched card SMS is dropped, leaving no registered cards behaves'
-        ' the same as before card SMS were classified at all', () async {
-      // No card seeded — matchCard has nothing to match against.
+    test('an unmatched card SMS is saved at once as debt, with no card',
+        () async {
+      // No card seeded: matchCard has nothing to match against.
       final saved = await ingestor.ingest(
           sender: cardSender, body: spendBody, date: cardDate);
-      expect(saved, isFalse);
+      expect(saved, isTrue);
 
-      final mainList = await repository.fetchTransactionsInRange(
-          range: DateRange.month(cardDate));
-      expect(mainList, isEmpty);
+      final row = (await repository.fetchTransactionsInRange(
+              range: DateRange.month(cardDate)))
+          .single;
+      expect(row.cardId, isNull, reason: 'never guess-attributed to a card');
+      expect(row.kind, TransactionKind.debt);
+      expect(row.cardLast4, '1234');
+    });
+
+    test('registering the card later links the saved spend to it', () async {
+      await ingestor.ingest(
+          sender: cardSender, body: spendBody, date: cardDate);
+      final card = aCard(issuer: 'SBI Card', last4: '1234');
+      cardRepository.seed([card]);
+      // The scan that runs after a card is added sees the same SMS again.
+      ingestor = TransactionSmsIngestor(
+        repository: repository,
+        cardRepository: cardRepository,
+        detectedCardRepository: detectedCardRepository,
+        statementRepository: statementRepository,
+      );
+      await ingestor.ingest(
+          sender: cardSender, body: spendBody, date: cardDate);
+
+      final row = (await repository.fetchTransactionsInRange(
+              range: DateRange.month(cardDate)))
+          .single;
+      expect(row.cardId, card.id);
+      expect(row.kind, TransactionKind.debt);
     });
 
     test('an unmatched card SMS records a sighting instead of vanishing',
@@ -175,12 +200,10 @@ void main() {
       expect(pending.single.last4, '1234');
       expect(pending.single.sightingCount, 1);
 
-      // Still no transaction saved — a sighting is never a guessed spend.
-      expect(
-        await repository.fetchTransactionsInRange(
-            range: DateRange.month(cardDate)),
-        isEmpty,
-      );
+      // The spend is saved too, with no card.
+      final rows = await repository.fetchTransactionsInRange(
+          range: DateRange.month(cardDate));
+      expect(rows.single.cardId, isNull);
     });
 
     test(
@@ -465,7 +488,8 @@ void main() {
       expect(rows.where((t) => t.amount == 500).single.cardId, isNull);
     });
 
-    test('a credit card spend becomes a sighting', () async {
+    test('a credit card spend is saved without the card, with a sighting',
+        () async {
       await sweepStartsWith(CardType.credit);
 
       final saved = await ingestor.ingest(
@@ -473,9 +497,13 @@ void main() {
           body: 'Rs.500.00 spent on HDFC Bank Credit Card XX1234 at AMAZON.',
           date: day);
 
-      expect(saved, isFalse);
-      expect((await detectedCardRepository.watchPending().first).single.last4,
-          '1234');
+      expect(saved, isTrue);
+      final rows = await repository.fetchTransactionsInRange(
+          range: DateRange.month(day));
+      expect(rows.where((t) => t.amount == 500).single.cardId, isNull);
+      final credit = (await detectedCardRepository.watchPending().first)
+          .where((d) => d.type == SightingType.creditCard);
+      expect(credit.single.last4, '1234');
     });
 
     test('a statement is dropped', () async {
@@ -515,14 +543,41 @@ void main() {
       expect(row.kind, TransactionKind.expense);
     });
 
-    test('with no matching card, a debit card spend is still imported, with '
-        'no card and no sighting', () async {
+    test('with no matching card, a debit card spend is imported with no card '
+        'and a debit card sighting', () async {
       expect(
           await ingestor.ingest(sender: 'HDFCBK', body: debitSpend, date: day),
           isTrue);
 
       expect((await onlyRow()).cardId, isNull);
-      expect(await detectedCardRepository.watchPending().first, isEmpty);
+      final sighting =
+          (await detectedCardRepository.watchPending().first).single;
+      expect(sighting.type, SightingType.debitCard);
+      expect(sighting.last4, '1234');
+    });
+
+    test('a bank account SMS with no card for the account makes an account '
+        'sighting, and a debit card on that account stops it', () async {
+      const accountSms = 'Rs.250.00 debited from a/c XX5678 at Corner Cafe.';
+      await ingestor.ingest(sender: 'HDFCBK', body: accountSms, date: day);
+
+      final sighting =
+          (await detectedCardRepository.watchPending().first).single;
+      expect(sighting.type, SightingType.account);
+      expect(sighting.accountLast4, '5678');
+      expect(sighting.last4, isNull);
+
+      // With a debit card registered on that account, a new SMS matches it.
+      final other = FakeDetectedCardRepository();
+      cardRepository.seed(
+          [aCard(type: CardType.debit, last4: '1111', accountLast4: '5678')]);
+      await TransactionSmsIngestor(
+        repository: FakeTransactionRepository(),
+        cardRepository: cardRepository,
+        detectedCardRepository: other,
+        statementRepository: statementRepository,
+      ).ingest(sender: 'HDFCBK', body: accountSms, date: day);
+      expect(await other.watchPending().first, isEmpty);
     });
 
     test('"HDFC Bank Card" matched to a registered credit card is debt',
@@ -549,7 +604,7 @@ void main() {
               'on AMAZON. Avl Limit: INR 11,111.11.',
           date: day);
 
-      expect(saved, isFalse, reason: 'a credit card spend waits for its card');
+      expect(saved, isTrue, reason: 'a credit card spend counts at once');
       final pending = await detectedCardRepository.watchPending().first;
       expect(pending.single.last4, '0000');
       expect(pending.single.issuerGuess, 'ICICI');
@@ -564,7 +619,9 @@ void main() {
         date: day,
       );
 
-      expect(saved, isFalse);
+      expect(saved, isTrue);
+      expect((await onlyRow()).cardId, isNull,
+          reason: 'not linked to the debit card');
       expect(await detectedCardRepository.watchPending().first, hasLength(1));
     });
   });
