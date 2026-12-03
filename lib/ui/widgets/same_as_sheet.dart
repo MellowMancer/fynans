@@ -4,7 +4,6 @@ import 'package:fynans/adapters/blocs/recipients/recipients_cubit.dart';
 import 'package:fynans/entities/recipient.dart';
 import 'package:fynans/ports/payee_repository.dart';
 import 'package:fynans/ports/transaction_repository.dart';
-import 'package:fynans/ui/theme/app_colors.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
 import 'package:fynans/ui/screens/recipient_detail_screen.dart';
 import 'package:fynans/ui/theme/app_typography.dart';
@@ -27,8 +26,6 @@ Future<void> showPartySheet(
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    showDragHandle: true,
-    backgroundColor: context.colors.surface,
     constraints: const BoxConstraints(maxHeight: 560),
     builder: (_) => BlocProvider(
       create: (_) => RecipientsCubit(transactions, payees)..load(),
@@ -167,45 +164,28 @@ class _SameAsSheetState extends State<_SameAsSheet> {
         ? const <Recipient>[]
         : state.recipients.where((r) => r != current && _matches(r)).toList();
 
-    return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return AppSheet(
+      title: '"${widget.party}" is the same as…',
+      header: Padding(
+        padding: const EdgeInsets.fromLTRB(
+            AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.md),
+        child: AppSearchField(
+          hint: 'Search recipients',
+          onChanged: (q) => setState(() => _query = q),
+        ),
+      ),
+      body: ListView(
+        shrinkWrap: true,
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('"${widget.party}" is the same as…',
-                    style: context.type.h2),
-                AppSpacing.gapMd,
-                TextField(
-                  decoration: const InputDecoration(
-                    hintText: 'Search recipients',
-                    prefixIcon: Icon(Icons.search_rounded, size: AppIconSize.md),
-                  ),
-                  onChanged: (q) => setState(() => _query = q.trim()),
-                ),
-              ],
+          for (final r in others)
+            ListTile(
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+              title: Text(r.name, style: context.type.bodyStrong),
+              subtitle: Text(transactionCountText(r.count),
+                  style: context.type.small),
+              onTap: () => _pick(r, current!),
             ),
-          ),
-          Flexible(
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                for (final r in others)
-                  ListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.xl),
-                    title: Text(r.name, style: context.type.bodyStrong),
-                    subtitle: Text(transactionCountText(r.count),
-                        style: context.type.small),
-                    onTap: () => _pick(r, current!),
-                  ),
-              ],
-            ),
-          ),
         ],
       ),
     );

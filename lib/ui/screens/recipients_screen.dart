@@ -232,7 +232,7 @@ class _RecipientsViewState extends State<_RecipientsView> {
                       ),
               ),
               _SearchBar(
-                  onChanged: (q) => setState(() => _query = q.trim())),
+                  onChanged: (q) => setState(() => _query = q)),
             ],
           ),
         );
@@ -307,11 +307,8 @@ class _SearchBar extends StatelessWidget {
             horizontal: AppSpacing.gutter,
             vertical: AppSpacing.sm,
           ),
-          child: TextField(
-            decoration: const InputDecoration(
-              hintText: 'Search every recipient',
-              prefixIcon: Icon(Icons.search),
-            ),
+          child: AppSearchField(
+            hint: 'Search every recipient',
             onChanged: onChanged,
           ),
         ),
@@ -449,43 +446,14 @@ class _SuggestionTile extends StatelessWidget {
     final cubit = context.read<RecipientsCubit>();
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.md),
-      child: AppCard(
-        background: context.colors.accentSoft,
-        // Rounded, as the Cards screen's ink scope makes its prompt.
-        tone: AppCardTone.ink,
+      child: AppPromptCard(
         label: 'Possible match',
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('Are "${s.a.name}" and "${s.b.name}" the same?',
-                style: context.type.body),
-            AppSpacing.gapXs,
-            MonoText.small(s.reason),
-            AppSpacing.gapMd,
-            Row(
-              children: [
-                Expanded(
-                  child: AppButton(
-                    label: 'Not the same',
-                    variant: AppButtonVariant.secondary,
-                    size: AppButtonSize.sm,
-                    onPressed: () => cubit.dismissSuggestion(s),
-                  ),
-                ),
-                AppSpacing.hGapSm,
-                Expanded(
-                  child: AppButton(
-                    label: 'Same',
-                    variant: AppButtonVariant.dark,
-                    size: AppButtonSize.sm,
-                    onPressed: () => cubit.merge(s.a, [s.b]),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+        question: 'Are "${s.a.name}" and "${s.b.name}" the same?',
+        detail: s.reason,
+        noLabel: 'Not the same',
+        onNo: () => cubit.dismissSuggestion(s),
+        yesLabel: 'Same',
+        onYes: () => cubit.merge(s.a, [s.b]),
       ),
     );
   }

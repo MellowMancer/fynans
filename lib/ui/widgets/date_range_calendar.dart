@@ -84,8 +84,6 @@ class DateRangeCalendarSheet extends StatefulWidget {
     return showModalBottomSheet<DateRange>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: context.colors.surface,
       constraints: const BoxConstraints(maxHeight: 640),
       builder: (_) => DateRangeCalendarSheet(
         firstDate: firstDate,
@@ -147,57 +145,28 @@ class _DateRangeCalendarSheetState extends State<DateRangeCalendarSheet> {
     final range = _range;
     final months = _months;
 
-    return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.xl,
-              0,
-              AppSpacing.xl,
-              AppSpacing.md,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const AppSectionLabel('Custom range'),
-                AppSpacing.gapXs,
-                Text(
-                  range == null ? 'Pick a start date' : Fmt.range(range),
-                  style: context.type.h2,
-                ),
-              ],
-            ),
-          ),
-          const _WeekdayHeader(),
-          const Divider(),
-          Flexible(
-            child: ListView.builder(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-              itemCount: months.length,
-              // Chronological with the latest month at the BOTTOM.
-              reverse: true,
-              itemBuilder: (context, index) => _MonthGrid(
-                month: months[months.length - 1 - index],
-                range: range,
-                firstDate: widget.firstDate,
-                lastDate: widget.lastDate,
-                onDayTapped: _onDayTapped,
-              ),
-            ),
-          ),
-          const Divider(),
-          AppSheetActions(
-            secondaryLabel: 'Cancel',
-            onSecondary: () => Navigator.pop(context),
-            primaryLabel: 'Apply',
-            onPrimary:
-                range == null ? null : () => Navigator.pop(context, range),
-          ),
-        ],
+    return AppSheet(
+      eyebrow: 'Custom range',
+      title: range == null ? 'Pick a start date' : Fmt.range(range),
+      header: const _WeekdayHeader(),
+      body: ListView.builder(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        itemCount: months.length,
+        // Chronological with the latest month at the BOTTOM.
+        reverse: true,
+        itemBuilder: (context, index) => _MonthGrid(
+          month: months[months.length - 1 - index],
+          range: range,
+          firstDate: widget.firstDate,
+          lastDate: widget.lastDate,
+          onDayTapped: _onDayTapped,
+        ),
+      ),
+      actions: AppSheetActions(
+        secondaryLabel: 'Cancel',
+        onSecondary: () => Navigator.pop(context),
+        primaryLabel: 'Apply',
+        onPrimary: range == null ? null : () => Navigator.pop(context, range),
       ),
     );
   }

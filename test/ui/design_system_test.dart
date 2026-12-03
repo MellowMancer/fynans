@@ -126,6 +126,68 @@ void main() {
 
   });
 
+  group('shared sheet parts', () {
+    testWidgets('AppSearchField reports trimmed text and clears it',
+        (tester) async {
+      final seen = <String>[];
+      await tester.pumpWidget(
+          _host(AppSearchField(hint: 'Search', onChanged: seen.add)));
+
+      await tester.enterText(find.byType(TextField), '  cafe ');
+      await tester.pump();
+      expect(seen.last, 'cafe');
+
+      await tester.tap(find.byTooltip('Clear'));
+      await tester.pump();
+      expect(seen.last, '');
+      expect(find.byTooltip('Clear'), findsNothing);
+    });
+
+    testWidgets('AppSheet shows its eyebrow, title, body and actions',
+        (tester) async {
+      await tester.pumpWidget(_host(
+        AppSheet(
+          eyebrow: 'Custom range',
+          title: 'Pick a date',
+          body: const Text('Body'),
+          actions: AppSheetActions(
+            secondaryLabel: 'Cancel',
+            onSecondary: () {},
+            primaryLabel: 'Apply',
+            onPrimary: () {},
+          ),
+        ),
+        height: 400,
+      ));
+
+      // Section labels are set in capitals.
+      expect(find.text('CUSTOM RANGE'), findsOneWidget);
+      expect(find.text('Pick a date'), findsOneWidget);
+      expect(find.text('Body'), findsOneWidget);
+      expect(find.text('Apply'), findsOneWidget);
+      expect(find.byType(Divider), findsNWidgets(2));
+    });
+
+    testWidgets('AppPromptCard calls the answer that was tapped',
+        (tester) async {
+      String? answer;
+      await tester.pumpWidget(_host(AppPromptCard(
+        label: 'Detected card',
+        question: 'Is this your card?',
+        detail: 'Seen 2 Jul',
+        noLabel: 'Not mine',
+        onNo: () => answer = 'no',
+        yesLabel: 'Add card',
+        onYes: () => answer = 'yes',
+      )));
+
+      await tester.tap(find.text('Not mine'));
+      expect(answer, 'no');
+      await tester.tap(find.text('Add card'));
+      expect(answer, 'yes');
+    });
+  });
+
   group('TransactionListItem original SMS', () {
     const body = 'Rs.250.00 debited from a/c XX1234 at Corner Cafe.';
 

@@ -38,8 +38,6 @@ class _RecipientDetailScreenState extends State<RecipientDetailScreen> {
     final edit = await showModalBottomSheet<RecipientEdit>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: context.colors.surface,
       builder: (_) => _EditSheet(recipient: r),
     );
     if (edit == null) return;
@@ -306,16 +304,15 @@ class _EditSheetState extends State<_EditSheet> {
       // Above the keyboard.
       padding:
           EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SafeArea(
-        child: SingleChildScrollView(
+      child: AppSheet(
+        title: 'Edit recipient',
+        body: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
-              AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.lg),
+              AppSpacing.xl, AppSpacing.md, AppSpacing.xl, AppSpacing.lg),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('Edit recipient', style: context.type.h2),
-              AppSpacing.gapMd,
               const AppSectionLabel('Name'),
               AppSpacing.gapSm,
               TextField(
@@ -356,29 +353,15 @@ class _EditSheetState extends State<_EditSheet> {
                 ),
                 onSubmitted: (_) => _add(),
               ),
-              AppSpacing.gapLg,
-              Row(
-                children: [
-                  Expanded(
-                    child: AppButton(
-                      label: 'Cancel',
-                      variant: AppButtonVariant.secondary,
-                      onPressed: () => Navigator.pop(context),
-                    ),
-                  ),
-                  AppSpacing.hGapSm,
-                  Expanded(
-                    child: AppButton(
-                      label: 'Save',
-                      variant: AppButtonVariant.dark,
-                      // Faded, and takes no taps, until something changes.
-                      onPressed: _changed ? _save : null,
-                    ),
-                  ),
-                ],
-              ),
             ],
           ),
+        ),
+        actions: AppSheetActions(
+          secondaryLabel: 'Cancel',
+          onSecondary: () => Navigator.pop(context),
+          primaryLabel: 'Save',
+          // Faded, and takes no taps, until something changes.
+          onPrimary: _changed ? _save : null,
         ),
       ),
     );

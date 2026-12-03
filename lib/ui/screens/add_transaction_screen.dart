@@ -190,7 +190,6 @@ class _AddTransactionFormState extends State<_AddTransactionForm> {
   Future<void> _pickTags() async {
     final results = await showModalBottomSheet<List<String>>(
       context: context,
-      showDragHandle: true,
       isScrollControlled: true,
       builder: (_) => _TagPickerSheet(
         items: _allTags,

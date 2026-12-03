@@ -168,8 +168,10 @@ abstract final class AppTheme {
           side: BorderSide(color: colors.border),
         ),
       ),
+      // Every sheet: the surface colour and a drag handle.
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: colors.surface,
+        showDragHandle: true,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: const RoundedRectangleBorder(
