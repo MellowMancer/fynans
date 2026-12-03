@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fynans/adapters/blocs/advanced_view/advanced_view_bloc.dart';
-import 'package:fynans/adapters/blocs/transaction/transaction_cubit.dart';
 import 'package:fynans/ports/card_repository.dart';
 import 'package:fynans/ports/card_statement_repository.dart';
 import 'package:fynans/ports/detected_card_repository.dart';
@@ -53,15 +52,9 @@ void main() {
             body: IndexedStack(
               index: index,
               children: [
-                MultiBlocProvider(
-                  providers: [
-                    BlocProvider(
-                        create: (_) => TransactionCubit(transactions)),
-                    BlocProvider(
-                      create: (_) => AdvancedViewBloc(transactions)
-                        ..add(AdvancedViewDataFetched()),
-                    ),
-                  ],
+                BlocProvider(
+                  create: (_) => AdvancedViewBloc(transactions)
+                    ..add(AdvancedViewDataFetched()),
                   child: const TransactionsListScreen(),
                 ),
                 const CardsScreen(),

@@ -58,11 +58,17 @@ class AppButton extends StatelessWidget {
         else if (icon != null)
           Icon(icon, size: isDense ? 14 : 16, color: fg),
         if (loading || icon != null) AppSpacing.hGapSm,
-        Text(
-          label,
-          style: (isDense ? context.type.small : context.type.button).copyWith(
-            color: fg,
-            fontWeight: FontWeight.w600,
+        // Shrinks with an ellipsis when the row is too narrow for the label.
+        Flexible(
+          child: Text(
+            label,
+            overflow: TextOverflow.ellipsis,
+            maxLines: 1,
+            style:
+                (isDense ? context.type.small : context.type.button).copyWith(
+              color: fg,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ],

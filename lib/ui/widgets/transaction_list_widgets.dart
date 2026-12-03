@@ -1,24 +1,22 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
-import 'package:fynans/adapters/blocs/transaction/transaction_cubit.dart';
-import 'package:fynans/adapters/blocs/transaction/transaction_state.dart';
 import 'package:fynans/entities/hierarchy_node.dart';
+import 'package:fynans/entities/transaction.dart';
 import 'package:fynans/ui/theme/app_colors.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
 import 'package:fynans/ui/theme/app_typography.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
 import 'package:fynans/ui/widgets/transaction_swipe_row.dart';
 
-/// Flat, date-ordered list for the simple view.
-class SimpleTransactionListView extends StatelessWidget {
-  const SimpleTransactionListView({
+/// Flat, date-ordered list, for the view with no grouping.
+class FlatTransactionList extends StatelessWidget {
+  const FlatTransactionList({
     super.key,
-    required this.currentMonth,
+    required this.transactions,
     this.header,
   });
 
-  final DateTime currentMonth;
+  final List<Transaction> transactions;
 
   /// Scrolls away with the content rather than staying pinned.
   final Widget? header;
@@ -26,7 +24,7 @@ class SimpleTransactionListView extends StatelessWidget {
   // Opening one row closes the row that is open.
   @override
   Widget build(BuildContext context) =>
-      SlidableAutoCloseBehavior(child: _list(context));
+      SlidableAutoCloseBehavior(child: _list());
 
   /// Gives an item the left gutter that the list leaves out for the rows.
   static Widget _inGutter(Widget child) => Padding(
@@ -34,75 +32,40 @@ class SimpleTransactionListView extends StatelessWidget {
         child: child,
       );
 
-  Widget _list(BuildContext context) {
-    return BlocBuilder<TransactionCubit, TransactionState>(
-      builder: (context, state) {
-        final transactions =
-            state is TransactionLoadSuccess ? state.transactions : null;
-        final failure = state is TransactionLoadFailure ? state.error : null;
-        final leading = header == null ? 0 : 1;
+  Widget _list() {
+    final leading = header == null ? 0 : 1;
 
-        // One body slot is used for the loading/empty placeholder so the header
-        // stays on screen while the month reloads.
-        final bodyCount =
-            transactions == null || transactions.isEmpty ? 1 : transactions.length;
-
-        return ListView.builder(
-          // No left padding: a transaction row reaches the screen edge, so
-          // that its card can slide off the screen. Every other item keeps
-          // the gutter through _inGutter.
-          padding: AppSpacing.pageInsets.copyWith(left: 0),
-          itemCount: leading + bodyCount,
-          itemBuilder: (context, index) {
-            if (header != null && index == 0) {
-              return _inGutter(Padding(
-                padding: AppSpacing.headerGapInsets,
-                child: header,
-              ));
-            }
-
-            if (failure != null) {
-              // Rendered as a body row, not in place of the whole list, so the
-              // month pager above stays mounted and can retrigger a fetch.
-              return _inGutter(Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.xxl),
-                child: AppErrorView(
-                  title: 'Could not load transactions',
-                  message: failure,
-                  onRetry: () => context
-                      .read<TransactionCubit>()
-                      .fetchTransactionsForMonth(currentMonth),
-                ),
-              ));
-            }
-            if (transactions == null) {
-              return _inGutter(const Padding(
-                padding: EdgeInsets.only(top: AppSpacing.xxxl),
-                child: AppLoading(),
-              ));
-            }
-            if (transactions.isEmpty) {
-              return _inGutter(const Padding(
-                padding: EdgeInsets.only(top: AppSpacing.xxl),
-                child: AppEmptyState(
-                  icon: Icons.receipt_long_outlined,
-                  title: 'No transactions this month',
-                  message:
-                      'Imported bank SMS and anything you add will appear here.',
-                ),
-              ));
-            }
-
-            return TransactionSwipeRow(
-                transaction: transactions[index - leading]);
-          },
-        );
+    return ListView.builder(
+      // No left padding: a transaction row reaches the screen edge, so that
+      // its card can slide off the screen. Every other item keeps the gutter
+      // through _inGutter.
+      padding: AppSpacing.pageInsets.copyWith(left: 0),
+      itemCount: leading + (transactions.isEmpty ? 1 : transactions.length),
+      itemBuilder: (context, index) {
+        if (header != null && index == 0) {
+          return _inGutter(Padding(
+            padding: AppSpacing.headerGapInsets,
+            child: header,
+          ));
+        }
+        if (transactions.isEmpty) return _inGutter(_noTransactions);
+        return TransactionSwipeRow(transaction: transactions[index - leading]);
       },
     );
   }
 }
 
-/// Grouped tree for the advanced view.
+/// The empty state of both lists.
+const _noTransactions = Padding(
+  padding: EdgeInsets.only(top: AppSpacing.xxxl),
+  child: AppEmptyState(
+    icon: Icons.receipt_long_outlined,
+    title: 'No transactions',
+    message: 'Pick another range or clear a filter.',
+  ),
+);
+
+/// Grouped tree, for the view with a grouping.
 class HierarchicalTransactionList extends StatelessWidget {
   const HierarchicalTransactionList({
     super.key,
@@ -133,16 +96,7 @@ class HierarchicalTransactionList extends StatelessWidget {
             child: header,
           );
         }
-        if (nodes.isEmpty) {
-          return const Padding(
-            padding: EdgeInsets.only(top: AppSpacing.xxxl),
-            child: AppEmptyState(
-              icon: Icons.filter_alt_outlined,
-              title: 'Nothing matches these filters',
-              message: 'Try clearing a filter or picking another range.',
-            ),
-          );
-        }
+        if (nodes.isEmpty) return _noTransactions;
         return HierarchyNodeTile(node: nodes[index - leading]);
       },
     );

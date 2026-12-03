@@ -34,6 +34,8 @@ void main() {
       expect(state.range.contains(now), isTrue);
       expect(state.range.isSingleDay, isFalse,
           reason: 'should be the whole month, not just today');
+      expect(state.groupingHierarchy, isEmpty,
+          reason: 'no grouping: the transactions list flat');
     });
   });
 
@@ -124,7 +126,7 @@ void main() {
 
     setUp(() => repo = MockTransactionRepository());
 
-    test('re-emits grouped success state on each stream snapshot', () async {
+    test('re-emits success state on each stream snapshot', () async {
       final controller = StreamController<List<Transaction>>();
       addTearDown(controller.close);
       when(() => repo.listenToTransactionsInRange(
@@ -142,14 +144,10 @@ void main() {
           isA<AdvancedViewLoading>(),
           isA<AdvancedViewLoadSuccess>()
               .having((s) => s.summary.totalExpenses, 'totalExpenses', 100)
-              .having((s) => s.hierarchicalData.single.name, 'monthNode',
-                  'Jul 2026')
-              .having((s) => s.hierarchicalData.single.transactionCount,
-                  'count', 1),
+              .having((s) => s.transactions.length, 'count', 1),
           isA<AdvancedViewLoadSuccess>()
               .having((s) => s.summary.totalExpenses, 'totalExpenses', 300)
-              .having((s) => s.hierarchicalData.single.transactionCount,
-                  'count', 2),
+              .having((s) => s.transactions.length, 'count', 2),
         ]),
       );
 

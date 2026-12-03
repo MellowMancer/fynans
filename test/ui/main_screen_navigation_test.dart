@@ -50,7 +50,7 @@ void main() {
 
   testWidgets('the bottom bar has the four sections', (tester) async {
     await pumpMain(tester);
-    for (final label in ['EXPENSES', 'ANALYTICS', 'CARDS', 'RECIPIENTS']) {
+    for (final label in ['EXPENSES', 'CARDS', 'RECIPIENTS']) {
       expect(find.text(label), findsOneWidget);
     }
   });

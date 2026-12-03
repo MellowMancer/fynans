@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fynans/ui/widgets/app_drawer.dart';
-import 'package:fynans/ui/screens/analytics_screen.dart';
 import 'package:fynans/ui/screens/cards_screen.dart';
 import 'package:fynans/ui/screens/recipients_screen.dart';
 import 'package:fynans/ui/screens/transactions_list_screen.dart';
-import 'package:fynans/adapters/blocs/transaction/transaction_cubit.dart';
 import 'package:fynans/adapters/blocs/advanced_view/advanced_view_bloc.dart';
 import 'package:fynans/ports/payee_repository.dart';
 import 'package:fynans/ports/transaction_repository.dart';
@@ -50,13 +48,6 @@ class _MainScreenState extends State<MainScreen> {
       label: 'EXPENSES',
     ),
     _Destination(
-      eyebrow: 'Oh, you prefer charts?',
-      title: 'Analytics',
-      icon: Icons.donut_small_outlined,
-      activeIcon: Icons.donut_small,
-      label: 'ANALYTICS',
-    ),
-    _Destination(
       eyebrow: 'Plastic',
       title: 'Cards',
       icon: Icons.credit_card_outlined,
@@ -82,23 +73,13 @@ class _MainScreenState extends State<MainScreen> {
   void initState() {
     super.initState();
     _pages = <Widget>[
-      MultiBlocProvider(
-        providers: [
-          BlocProvider<TransactionCubit>(
-            create: (context) =>
-                TransactionCubit(context.read<TransactionRepository>()),
-          ),
-          BlocProvider<AdvancedViewBloc>(
-            create: (context) =>
-                AdvancedViewBloc(
-              context.read<TransactionRepository>(),
-              payees: context.read<PayeeRepository>(),
-            )..add(AdvancedViewDataFetched()),
-          ),
-        ],
+      BlocProvider<AdvancedViewBloc>(
+        create: (context) => AdvancedViewBloc(
+          context.read<TransactionRepository>(),
+          payees: context.read<PayeeRepository>(),
+        )..add(AdvancedViewDataFetched()),
         child: const TransactionsListScreen(),
       ),
-      const AnalyticsScreen(),
       const CardsScreen(),
       const RecipientsScreen(),
     ];

@@ -7,10 +7,12 @@ import 'package:fynans/entities/grouping_option.dart';
 import 'package:fynans/entities/hierarchy_node.dart';
 import 'package:fynans/entities/monthly_summary.dart';
 import 'package:fynans/entities/payee.dart';
+import 'package:fynans/entities/spending_analytics.dart';
 import 'package:fynans/entities/transaction.dart';
 import 'package:fynans/entities/transaction_filter.dart';
 import 'package:fynans/ports/payee_repository.dart';
 import 'package:fynans/ports/transaction_repository.dart';
+import 'package:fynans/use_cases/analyse_spending.dart';
 import 'package:fynans/use_cases/build_recipients.dart';
 import 'package:fynans/use_cases/build_transaction_hierarchy.dart';
 import 'package:fynans/use_cases/date_range_presets.dart';
@@ -49,7 +51,7 @@ class AdvancedViewBloc extends Bloc<AdvancedViewEvent, AdvancedViewState> {
           AdvancedViewLoadSuccess(
             range: initialRange ?? DateRange.month(DateTime.now()),
             preset: initialPreset,
-            groupingHierarchy: [GroupingOption.month], // Default hierarchy
+            groupingHierarchy: const [], // No grouping: a flat list
             hierarchicalData: [],
             summary: MonthlySummary.empty,
           ),
@@ -148,18 +150,21 @@ class AdvancedViewBloc extends Bloc<AdvancedViewEvent, AdvancedViewState> {
     if (base == null || transactions == null) return;
 
     final hierarchy = base.groupingHierarchy;
+    // Resolving recipients costs a pass over the snapshot, so only the party
+    // level pays for it.
+    final partyNames = hierarchy.contains(GroupingOption.party)
+        ? recipientNameByParty(
+            transactions: transactions, directory: _directory)
+        : const <String, String>{};
     final updated = base.copyWith(
-      hierarchicalData: _buildHierarchy(
-        transactions,
-        hierarchy,
-        // Resolving recipients costs a pass over the snapshot, so only the
-        // party level pays for it.
-        partyNames: hierarchy.contains(GroupingOption.party)
-            ? recipientNameByParty(
-                transactions: transactions, directory: _directory)
-            : const {},
-      ),
+      hierarchicalData:
+          _buildHierarchy(transactions, hierarchy, partyNames: partyNames),
+      transactions: transactions,
       summary: summariseTransactions(transactions),
+      // The charts follow the grouping too: its first time level and its
+      // first category level.
+      analytics: analyseSpending(transactions, base.range,
+          grouping: hierarchy, partyNames: partyNames),
     );
     _lastSuccess = updated;
     emit(updated);

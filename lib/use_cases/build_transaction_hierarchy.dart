@@ -9,6 +9,25 @@ import 'package:intl/intl.dart';
 /// dimension.
 const String kUncategorizedBucket = 'Uncategorized';
 
+/// The buckets that [transaction] falls into at a category [level] (group,
+/// tag or party), with [kUncategorizedBucket] for a missing value. The party
+/// level uses the names in [partyNames] (party text → recipient name), else
+/// the party text.
+List<String> categoryKeysFor(GroupingOption level, Transaction transaction,
+        Map<String, String> partyNames) =>
+    switch (level) {
+      GroupingOption.group => transaction.group.isNotEmpty
+          ? transaction.group
+          : const [kUncategorizedBucket],
+      GroupingOption.tag => transaction.tags.isNotEmpty
+          ? transaction.tags
+          : const [kUncategorizedBucket],
+      GroupingOption.party => transaction.party.isNotEmpty
+          ? [partyNames[transaction.party.trim()] ?? transaction.party]
+          : const [kUncategorizedBucket],
+      _ => throw ArgumentError.value(level, 'level', 'not a category'),
+    };
+
 /// Folds a flat transaction list into a recursive [HierarchyNode] tree by
 /// applying [hierarchy] level by level.
 class BuildTransactionHierarchy {
@@ -86,15 +105,10 @@ class BuildTransactionHierarchy {
   List<String> _keysFor(GroupingOption option, Transaction transaction,
           Map<String, String> partyNames) =>
       switch (option) {
-        GroupingOption.group => transaction.group.isNotEmpty
-            ? transaction.group
-            : const [kUncategorizedBucket],
-        GroupingOption.tag => transaction.tags.isNotEmpty
-            ? transaction.tags
-            : const [kUncategorizedBucket],
-        GroupingOption.party => transaction.party.isNotEmpty
-            ? [partyNames[transaction.party.trim()] ?? transaction.party]
-            : const [kUncategorizedBucket],
+        GroupingOption.group ||
+        GroupingOption.tag ||
+        GroupingOption.party =>
+          categoryKeysFor(option, transaction, partyNames),
         // e.g.
         GroupingOption.day => [_dayFormat.format(transaction.date)],
         GroupingOption.week => [_weekKey(transaction.date)],

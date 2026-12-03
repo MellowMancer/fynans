@@ -367,7 +367,8 @@ class _Details extends StatelessWidget {
       if (t.accountLast4 != null) ('Account', '$_masked${t.accountLast4}'),
       if (t.cardLast4 != null) ('Card', '$_masked${t.cardLast4}'),
       if (t.balanceAfter != null) ('Balance after', Fmt.money(t.balanceAfter!)),
-      if (showSms && t.sender != null) ('Sender', t.sender!),
+      // Not "Sender": on an inflow, that labels the party row.
+      if (showSms && t.sender != null) ('SMS sender', t.sender!),
       if (note.isNotEmpty) ('Note', note),
     ];
     final label = type.label.copyWith(color: look.muted);

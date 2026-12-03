@@ -8,7 +8,6 @@ import 'package:fynans/ui/theme/app_spacing.dart';
 import 'package:fynans/ui/theme/app_typography.dart';
 import 'package:fynans/ui/utils/filter_chips.dart';
 import 'package:fynans/ui/utils/formatters.dart';
-import 'package:fynans/ui/utils/tag_helper.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
 import 'package:fynans/entities/transaction_filter.dart';
 import 'package:fynans/ui/widgets/date_range_selector.dart';
@@ -98,8 +97,8 @@ class _TransactionTotalsState extends State<TransactionTotals> {
                       _figureRow(context, 'Income', widget.summary.totalIncome,
                           MoneyTone.positive),
                       const AppHairline(),
-                      _figureRow(context, 'Spent',
-                          widget.summary.totalExpenses, MoneyTone.neutral),
+                      _figureRow(context, 'Spent', widget.summary.totalExpenses,
+                          MoneyTone.neutral),
                       const AppHairline(),
                     ],
                   ),
@@ -121,18 +120,26 @@ class _TransactionTotalsState extends State<TransactionTotals> {
       );
 }
 
-/// Advanced header: pick a span with preset chips, then group and filter it.
+/// What the Expenses tab shows under its range card.
+enum ExpensesView { list, charts }
+
+/// Advanced header: pick a span with preset chips, then group and filter it,
+/// then pick the list or the charts.
 class AdvancedSummaryCard extends StatelessWidget {
   const AdvancedSummaryCard({
     super.key,
     required this.state,
     required this.onRangeChanged,
     required this.onEditHierarchy,
+    required this.view,
+    required this.onViewChanged,
   });
 
   final AdvancedViewLoadSuccess state;
   final void Function(DateRange range, DateRangePreset preset) onRangeChanged;
   final void Function(BuildContext, AdvancedViewLoadSuccess) onEditHierarchy;
+  final ExpensesView view;
+  final ValueChanged<ExpensesView> onViewChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -163,6 +170,23 @@ class AdvancedSummaryCard extends StatelessWidget {
           AdvancedFilterControls(
             state: state,
             onEditHierarchy: onEditHierarchy,
+          ),
+          AppSpacing.gapMd,
+          AppSegmented<ExpensesView>(
+            value: view,
+            onChanged: onViewChanged,
+            segments: const [
+              AppSegment(
+                value: ExpensesView.list,
+                label: 'List',
+                icon: Icons.view_agenda_outlined,
+              ),
+              AppSegment(
+                value: ExpensesView.charts,
+                label: 'Charts',
+                icon: Icons.donut_small_outlined,
+              ),
+            ],
           ),
         ],
       ),
@@ -207,53 +231,6 @@ class StatementPeriodRow extends StatelessWidget {
   }
 }
 
-/// The selected month's figures: net (with the tap-revealed split) and top
-/// spending.
-class SummaryBody extends StatelessWidget {
-  const SummaryBody({super.key, required this.summary});
-
-  /// Null while the month's figures are still loading.
-  final MonthlySummary? summary;
-
-  @override
-  Widget build(BuildContext context) {
-    final summary = this.summary;
-    if (summary == null) {
-      return const SizedBox(height: 120, child: AppLoading());
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        TransactionTotals(summary: summary),
-        AppSpacing.gapMd,
-        const Divider(),
-        AppSpacing.gapMd,
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: TopSpendingList(
-                label: 'Top tags',
-                spending: summary.topTags,
-              ),
-            ),
-            AppSpacing.hGapLg,
-            Expanded(
-              child: TopSpendingList(
-                label: 'Top groups',
-                spending: summary.topGroups,
-                showSwatch: false,
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
 /// Grouping control plus a single filter entry point, with whatever is
 /// currently applied shown as removable chips.
 class AdvancedFilterControls extends StatelessWidget {
@@ -276,23 +253,26 @@ class AdvancedFilterControls extends StatelessWidget {
       children: [
         const AppSectionLabel('Grouped by'),
         AppSpacing.gapSm,
-        AppButton(
-          label: state.groupingHierarchy.map((e) => e.displayName).join('  ›  '),
-          icon: Icons.account_tree_outlined,
-          variant: AppButtonVariant.secondary,
-          size: AppButtonSize.sm,
-          onPressed: () => onEditHierarchy(context, state),
-        ),
-        AppSpacing.gapMd,
+        // The filter button sits on the grouping row, at the right.
         Row(
           children: [
             Expanded(
-              child: AppSectionLabel(
-                filter.isEmpty
-                    ? 'Filters'
-                    : 'Filters · ${filter.activeCount} active',
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: AppButton(
+                  label: state.groupingHierarchy.isEmpty
+                      ? 'None'
+                      : state.groupingHierarchy
+                          .map((e) => e.displayName)
+                          .join('  ›  '),
+                  icon: Icons.account_tree_outlined,
+                  variant: AppButtonVariant.secondary,
+                  size: AppButtonSize.sm,
+                  onPressed: () => onEditHierarchy(context, state),
+                ),
               ),
             ),
+            AppSpacing.hGapSm,
             AppButton(
               label: 'Filter',
               icon: Icons.tune_rounded,
@@ -304,10 +284,10 @@ class AdvancedFilterControls extends StatelessWidget {
             ),
           ],
         ),
-        AppSpacing.gapSm,
-        if (filter.isEmpty)
-          MonoText.small('No filters applied')
-        else
+        // The applied filters, as removable chips. Nothing when there are
+        // none.
+        if (!filter.isEmpty) ...[
+          AppSpacing.gapMd,
           Wrap(
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.sm,
@@ -321,6 +301,7 @@ class AdvancedFilterControls extends StatelessWidget {
                 ),
             ],
           ),
+        ],
       ],
     );
   }
@@ -354,45 +335,5 @@ class AdvancedFilterControls extends StatelessWidget {
     );
     if (updated == null) return;
     bloc.add(AdvancedViewFilterChanged(updated));
-  }
-}
-
-/// "Top tags" / "Top groups" breakdown.
-class TopSpendingList extends StatelessWidget {
-  const TopSpendingList({
-    super.key,
-    required this.label,
-    required this.spending,
-    this.showSwatch = true,
-  });
-
-  final String label;
-  final Map<String, double> spending;
-
-  /// Draw a per-tag colour dot before each row.
-  final bool showSwatch;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        AppSectionLabel(label),
-        AppSpacing.gapXs,
-        if (spending.isEmpty)
-          const MonoText.small('Nothing yet')
-        else
-          for (final entry in spending.entries) ...[
-            const AppHairline(),
-            AppAmountRow(
-              label: Fmt.capitalize(entry.key),
-              amount: entry.value,
-              leading:
-                  showSwatch ? AppSwatch(context.tagColor(entry.key)) : null,
-            ),
-          ],
-      ],
-    );
   }
 }

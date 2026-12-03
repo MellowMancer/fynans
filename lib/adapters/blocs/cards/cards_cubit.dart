@@ -14,7 +14,7 @@ import 'cards_state.dart';
 /// Streams every card's summary, transactions, and latest statement, live:
 /// reacts to a card being added/deleted, to that card's own transactions
 /// changing (an SMS import, a manual entry), and to a new statement SMS
-/// arriving — same as [TransactionCubit] does for the month.
+/// arriving.
 ///
 /// Fans out two subscriptions per card on top of the cards subscription
 /// itself: [TransactionRepository.listenToTransactionsForCard] and

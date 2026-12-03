@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fynans/entities/date_range.dart';
 import 'package:fynans/ui/widgets/date_range_selector.dart';
 import 'package:fynans/use_cases/date_range_presets.dart';
-import 'package:fynans/entities/monthly_summary.dart';
 import 'package:fynans/entities/transaction.dart';
 import 'package:fynans/ui/theme/app_theme.dart';
 import 'package:fynans/ui/utils/formatters.dart';
@@ -17,7 +16,6 @@ import 'package:fynans/ui/widgets/transaction_list_item.dart';
 import '../fakes/fake_payee_repository.dart';
 import '../fakes/fake_settings_repository.dart';
 import '../support/builders.dart';
-import 'package:fynans/ui/widgets/transaction_summary.dart';
 
 Widget _host(Widget child, {double? height, bool developerMode = false}) {
   return BlocProvider(
@@ -221,7 +219,9 @@ void main() {
           accountLast4: '5678',
           cardLast4: '1234',
           balanceAfter: 9000,
-          sender: 'HDFCBK');
+          sender: 'HDFCBK')
+        // An inflow, so that the party row is also labelled "Sender".
+        ..isInflow = true;
       await tester.pumpWidget(_host(TransactionListItem(transaction: parsed)));
       await tester.tap(find.text('Corner Cafe').first);
       await tester.pumpAndSettle();
@@ -240,6 +240,9 @@ void main() {
           .set(true);
       await tester.pumpAndSettle();
       expect(find.text('HDFCBK'), findsOneWidget);
+      expect(find.text('SMS sender'), findsOneWidget);
+      expect(find.text('Sender'), findsOneWidget,
+          reason: 'one row for the party, one for the SMS sender');
     });
 
     testWidgets('the card shows the recipient name, the details the text',
@@ -332,46 +335,6 @@ void main() {
 
       expect(find.text('ORIGINAL SMS'), findsNothing);
       expect(find.text('From SMS'), findsOneWidget);
-    });
-  });
-
-  group('SummaryCard', () {
-    testWidgets('renders month, top spending and the tap-revealed flows',
-        (tester) async {
-      const summary = MonthlySummary(
-        total: -1500,
-        totalIncome: 5000,
-        totalExpenses: 6500,
-        topTags: {'food': 4000, 'travel': 2500},
-        topGroups: {'goa trip': 2500},
-      );
-
-      await tester.pumpWidget(
-        _host(
-          Column(
-            children: [
-              StatementPeriodRow(
-                month: DateTime(2026, 7),
-                onSelectMonth: () {},
-              ),
-              const SummaryBody(summary: summary),
-            ],
-          ),
-          height: 700,
-        ),
-      );
-
-      expect(find.text('Jul 2026'), findsOneWidget);
-      expect(find.text('TOP TAGS'), findsOneWidget);
-
-      // The split is behind a tap on the net figure now.
-      expect(find.text('INCOME'), findsNothing);
-      await tester.tap(find.text('NET FOR THIS PERIOD'));
-      await tester.pumpAndSettle();
-      expect(find.text('INCOME'), findsOneWidget);
-      expect(find.text('SPENT'), findsOneWidget);
-      // A RenderFlex overflow would surface here.
-      expect(tester.takeException(), isNull);
     });
   });
 }
