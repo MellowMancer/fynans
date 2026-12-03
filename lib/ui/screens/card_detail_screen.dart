@@ -125,6 +125,8 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
+            style: TextButton.styleFrom(
+                foregroundColor: dialogContext.colors.danger),
             child: const Text('Delete'),
           ),
         ],

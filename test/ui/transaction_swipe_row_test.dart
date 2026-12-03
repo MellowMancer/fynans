@@ -151,7 +151,6 @@ void main() {
           theme: AppTheme.light(),
           home: Scaffold(
             body: HierarchicalTransactionList(
-              summary: summary,
               nodes: [
                 HierarchyNode(
                   name: 'food',

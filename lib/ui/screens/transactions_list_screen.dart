@@ -227,7 +227,6 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
           // content instead of being pinned to the top.
           return HierarchicalTransactionList(
             nodes: state.hierarchicalData,
-            summary: state.summary,
             header: _buildAdvancedHeader(),
           );
         }
@@ -237,8 +236,7 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
   }
 }
 
-/// Simple/Advanced toggle, built from [AppPill] so it needs no bespoke
-/// segmented-control widget.
+/// The Simple/Advanced toggle, an [AppSegmented].
 class _ViewModeSwitcher extends StatelessWidget {
   const _ViewModeSwitcher({required this.mode, required this.onChanged});
 

@@ -12,6 +12,7 @@ import 'package:fynans/ui/screens/recipient_detail_screen.dart';
 import 'package:fynans/ui/theme/app_colors.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
 import 'package:fynans/ui/theme/app_typography.dart';
+import 'package:fynans/ui/utils/card_status_text.dart';
 import 'package:fynans/ui/utils/recipient_icons.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
 import 'package:fynans/use_cases/sort_recipients.dart';
@@ -356,7 +357,7 @@ class _RecipientTile extends StatelessWidget {
     // An outgoing transaction card's colours, as on the recipient's page.
     final fill = selected ? colors.highlight : colors.outflowFill;
     final ink = selected ? colors.onFill : colors.onOutflow;
-    final count = r.count == 1 ? '1 transaction' : '${r.count} transactions';
+    final count = transactionCountText(r.count);
 
     return Padding(
       padding: AppSpacing.rowGapInsets,

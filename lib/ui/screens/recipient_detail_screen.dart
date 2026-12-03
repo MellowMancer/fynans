@@ -7,6 +7,7 @@ import 'package:fynans/entities/transaction.dart';
 import 'package:fynans/ui/theme/app_colors.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
 import 'package:fynans/ui/theme/app_typography.dart';
+import 'package:fynans/ui/utils/card_status_text.dart';
 import 'package:fynans/ui/utils/formatters.dart';
 import 'package:fynans/ui/utils/recipient_icons.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
@@ -154,7 +155,7 @@ class _RecipientCard extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('${r.count} transactions', style: muted),
+                          Text(transactionCountText(r.count), style: muted),
                           Text('Spent ${Fmt.money(r.spent)}', style: muted),
                           Text('Received ${Fmt.money(r.received)}',
                               style: muted),

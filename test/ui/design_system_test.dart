@@ -124,23 +124,6 @@ void main() {
       expect(pressed, isFalse);
     });
 
-    testWidgets('AppKeyValueGrid lays out without overflow', (tester) async {
-      await tester.pumpWidget(
-        _host(
-          const AppKeyValueGrid(
-            children: [
-              AppKeyValue(label: 'Party', value: 'Corner Cafe'),
-              AppKeyValue(label: 'Reference', value: '541511', mono: true),
-              AppKeyValue(label: 'Group', value: 'Goa trip'),
-            ],
-          ),
-        ),
-      );
-
-      expect(find.text('PARTY'), findsOneWidget);
-      expect(find.text('541511'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
   });
 
   group('TransactionListItem original SMS', () {

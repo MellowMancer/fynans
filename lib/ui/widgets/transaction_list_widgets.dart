@@ -500,12 +500,10 @@ class HierarchicalTransactionList extends StatelessWidget {
   const HierarchicalTransactionList({
     super.key,
     required this.nodes,
-    required this.summary,
     this.header,
   });
 
   final List<HierarchyNode> nodes;
-  final MonthlySummary summary;
 
   /// Scrolls away with the content rather than staying pinned.
   final Widget? header;

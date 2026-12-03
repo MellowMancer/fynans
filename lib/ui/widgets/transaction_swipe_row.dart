@@ -179,24 +179,17 @@ class _ConfirmDeleteDialog extends StatelessWidget {
                   signed: t.isInflow,
                 ),
                 AppSpacing.gapMd,
-                Row(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // AppSpacing.hGapMd,
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (t.party.trim().isNotEmpty)
-                            Text(
-                              t.party,
-                              style: context.type.bodyStrong,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          AppSpacing.gapXxs,
-                          MonoText.small(Fmt.fullDate(t.date)),
-                        ],
+                    if (t.party.trim().isNotEmpty)
+                      Text(
+                        t.party,
+                        style: context.type.bodyStrong,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                    ),
+                    AppSpacing.gapXxs,
+                    MonoText.small(Fmt.fullDate(t.date)),
                   ],
                 ),
               ],
@@ -206,15 +199,16 @@ class _ConfirmDeleteDialog extends StatelessWidget {
           const Text('You cannot undo this.'),
         ],
       ),
+      // Cancel, then the action on the right, as in every dialog.
       actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Cancel'),
+        ),
         TextButton(
           onPressed: () => Navigator.pop(context, true),
           style: TextButton.styleFrom(foregroundColor: context.colors.danger),
           child: const Text('Delete'),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: const Text('Cancel'),
         ),
       ],
     );

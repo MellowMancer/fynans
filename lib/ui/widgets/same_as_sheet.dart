@@ -8,6 +8,7 @@ import 'package:fynans/ui/theme/app_colors.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
 import 'package:fynans/ui/screens/recipient_detail_screen.dart';
 import 'package:fynans/ui/theme/app_typography.dart';
+import 'package:fynans/ui/utils/card_status_text.dart';
 import 'package:fynans/ui/utils/recipient_icons.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
 
@@ -79,7 +80,7 @@ class _PartySheetState extends State<_PartySheet> {
     if (r == null) {
       return const SizedBox(height: 160, child: AppLoading());
     }
-    final count = r.count == 1 ? '1 transaction' : '${r.count} transactions';
+    final count = transactionCountText(r.count);
     return SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -198,7 +199,7 @@ class _SameAsSheetState extends State<_SameAsSheet> {
                     contentPadding: const EdgeInsets.symmetric(
                         horizontal: AppSpacing.xl),
                     title: Text(r.name, style: context.type.bodyStrong),
-                    subtitle: Text('${r.count} transactions',
+                    subtitle: Text(transactionCountText(r.count),
                         style: context.type.small),
                     onTap: () => _pick(r, current!),
                   ),
