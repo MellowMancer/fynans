@@ -3,47 +3,47 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fynans/entities/date_range.dart';
 import 'package:fynans/entities/payee.dart';
-import 'package:fynans/entities/recipient.dart';
+import 'package:fynans/entities/person.dart';
 import 'package:fynans/entities/transaction.dart';
 import 'package:fynans/ports/payee_repository.dart';
 import 'package:fynans/ports/transaction_repository.dart';
-import 'package:fynans/use_cases/build_recipients.dart';
+import 'package:fynans/use_cases/build_people.dart';
 import 'package:fynans/use_cases/normalise_party.dart';
-import 'package:fynans/use_cases/recipient_actions.dart';
+import 'package:fynans/use_cases/person_actions.dart';
 import 'package:fynans/use_cases/suggest_merges.dart';
 
-/// The recipients screen's state.
-class RecipientsState {
-  const RecipientsState({
+/// The people screen's state.
+class PeopleState {
+  const PeopleState({
     this.loading = true,
-    this.recipients = const [],
+    this.people = const [],
     this.suggestions = const [],
     this.transactionsByKey = const {},
   });
 
   final bool loading;
 
-  /// Every recipient, pinned first, then most recently seen.
-  final List<Recipient> recipients;
+  /// Every person, pinned first, then most recently seen.
+  final List<Person> people;
 
   final List<MergeSuggestion> suggestions;
 
-  /// Each recipient's transactions, newest first, by [Recipient.key].
+  /// Each person's transactions, newest first, by [Person.key].
   final Map<String, List<Transaction>> transactionsByKey;
 }
 
-/// Keeps the recipients live: all-time transactions, the stored payees and
-/// the dismissed suggestions, combined with `buildRecipients`. Actions go
-/// through [RecipientActions]; the streams then bring the new state.
-class RecipientsCubit extends Cubit<RecipientsState> {
-  RecipientsCubit(this._transactions, PayeeRepository payees)
+/// Keeps the people live: all-time transactions, the stored payees and
+/// the dismissed suggestions, combined with `buildPeople`. Actions go
+/// through [PersonActions]; the streams then bring the new state.
+class PeopleCubit extends Cubit<PeopleState> {
+  PeopleCubit(this._transactions, PayeeRepository payees)
       : _payees = payees,
-        _actions = RecipientActions(payees),
-        super(const RecipientsState());
+        _actions = PersonActions(payees),
+        super(const PeopleState());
 
   final TransactionRepository _transactions;
   final PayeeRepository _payees;
-  final RecipientActions _actions;
+  final PersonActions _actions;
   final _subscriptions = <StreamSubscription<Object?>>[];
 
   List<Transaction>? _latestTransactions;
@@ -72,32 +72,32 @@ class RecipientsCubit extends Cubit<RecipientsState> {
     if (transactions == null || directory == null || dismissed == null) {
       return;
     }
-    final recipients =
-        buildRecipients(transactions: transactions, directory: directory);
+    final people =
+        buildPeople(transactions: transactions, directory: directory);
     final idByAlias = payeeIdsByAlias(directory);
     final byKey = <String, List<Transaction>>{};
     for (final t in transactions) {
       if (normaliseParty(t.party).isEmpty) continue;
-      byKey.putIfAbsent(recipientKey(t.party, idByAlias), () => []).add(t);
+      byKey.putIfAbsent(personKey(t.party, idByAlias), () => []).add(t);
     }
     for (final list in byKey.values) {
       list.sort((a, b) => b.date.compareTo(a.date));
     }
-    emit(RecipientsState(
+    emit(PeopleState(
       loading: false,
-      recipients: recipients,
-      suggestions: suggestMerges(recipients, dismissed: dismissed),
+      people: people,
+      suggestions: suggestMerges(people, dismissed: dismissed),
       transactionsByKey: byKey,
     ));
   }
 
-  Future<void> edit(Recipient r, RecipientEdit edit) =>
+  Future<void> edit(Person r, PersonEdit edit) =>
       _actions.edit(r, edit);
 
-  Future<void> setPinned(Recipient r, bool pinned) =>
+  Future<void> setPinned(Person r, bool pinned) =>
       _actions.setPinned(r, pinned);
 
-  Future<void> merge(Recipient keep, List<Recipient> others, {String? name}) =>
+  Future<void> merge(Person keep, List<Person> others, {String? name}) =>
       _actions.merge(keep, others, name: name);
 
   Future<void> dismissSuggestion(MergeSuggestion s) =>

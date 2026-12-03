@@ -1,40 +1,40 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:fynans/adapters/blocs/recipients/recipients_cubit.dart';
-import 'package:fynans/entities/recipient.dart';
+import 'package:fynans/adapters/blocs/people/people_cubit.dart';
+import 'package:fynans/entities/person.dart';
 import 'package:fynans/entities/transaction.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
 import 'package:fynans/ui/widgets/transaction_list_item.dart';
 import 'package:fynans/use_cases/normalise_party.dart';
-import 'package:fynans/use_cases/recipient_actions.dart';
-import 'package:fynans/ui/widgets/recipient_card.dart';
-import 'package:fynans/ui/widgets/recipient_edit_sheet.dart';
+import 'package:fynans/use_cases/person_actions.dart';
+import 'package:fynans/ui/widgets/person_card.dart';
+import 'package:fynans/ui/widgets/person_edit_sheet.dart';
 
-/// One recipient: a card with its type, name, totals and spellings, then its
+/// One person: a card with its type, name, totals and spellings, then its
 /// transactions. The card's Edit tab opens one sheet for every change.
 ///
-/// The recipient is found by one of its spellings: renaming or merging can
+/// The person is found by one of its spellings: renaming or merging can
 /// change its key, but not its spellings.
-class RecipientDetailScreen extends StatefulWidget {
-  const RecipientDetailScreen({super.key, required this.anchorAlias});
+class PersonDetailScreen extends StatefulWidget {
+  const PersonDetailScreen({super.key, required this.anchorAlias});
 
   final String anchorAlias;
 
   @override
-  State<RecipientDetailScreen> createState() => _RecipientDetailScreenState();
+  State<PersonDetailScreen> createState() => _PersonDetailScreenState();
 }
 
-class _RecipientDetailScreenState extends State<RecipientDetailScreen> {
-  /// The spelling that finds the recipient. An edit can split it off.
+class _PersonDetailScreenState extends State<PersonDetailScreen> {
+  /// The spelling that finds the person. An edit can split it off.
   late String _anchor = widget.anchorAlias;
 
-  Future<void> _edit(Recipient r) async {
-    final cubit = context.read<RecipientsCubit>();
-    final edit = await showModalBottomSheet<RecipientEdit>(
+  Future<void> _edit(Person r) async {
+    final cubit = context.read<PeopleCubit>();
+    final edit = await showModalBottomSheet<PersonEdit>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => RecipientEditSheet(recipient: r),
+      builder: (_) => PersonEditSheet(person: r),
     );
     if (edit == null) return;
     if (edit.removed.contains(_anchor)) {
@@ -47,23 +47,23 @@ class _RecipientDetailScreenState extends State<RecipientDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<RecipientsCubit, RecipientsState>(
+    return BlocBuilder<PeopleCubit, PeopleState>(
       builder: (context, state) {
-        final r = state.recipients
+        final r = state.people
             .where((x) => x.aliases.contains(_anchor))
             .firstOrNull;
         if (r == null) {
-          // Its spelling was split off into another recipient.
+          // Its spelling was split off into another person.
           return Scaffold(
             appBar: AppBar(),
             body: const AppEmptyState(
               icon: Icons.person_off_outlined,
-              title: 'This recipient changed',
+              title: 'This person changed',
               message: 'Go back to see the updated list.',
             ),
           );
         }
-        final cubit = context.read<RecipientsCubit>();
+        final cubit = context.read<PeopleCubit>();
         final transactions = state.transactionsByKey[r.key] ?? const [];
         return Scaffold(
           appBar: AppBar(
@@ -78,7 +78,7 @@ class _RecipientDetailScreenState extends State<RecipientDetailScreen> {
           body: ListView(
             padding: AppSpacing.pageInsets,
             children: [
-              RecipientCard(recipient: r, onEdit: () => _edit(r)),
+              PersonCard(person: r, onEdit: () => _edit(r)),
               AppSpacing.gapLg,
               AppSectionLabel('Transactions (${transactions.length})'),
               AppSpacing.gapSm,
@@ -91,7 +91,7 @@ class _RecipientDetailScreenState extends State<RecipientDetailScreen> {
   }
 }
 
-/// The recipient's transactions: the first [_shown], then the rest behind
+/// The person's transactions: the first [_shown], then the rest behind
 /// "Show more".
 class _Transactions extends StatefulWidget {
   const _Transactions({required this.transactions});
@@ -115,8 +115,8 @@ class _TransactionsState extends State<_Transactions> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final t in hidden > 0 ? all.take(_shown) : all)
-          // Already on the recipient's page: no way to open it again.
-          TransactionListItem(transaction: t, canOpenRecipient: false),
+          // Already on the person's page: no way to open it again.
+          TransactionListItem(transaction: t, canOpenPerson: false),
         if (hidden > 0)
           TextButton(
             onPressed: () => setState(() => _showAll = true),

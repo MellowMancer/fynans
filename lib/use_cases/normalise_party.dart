@@ -10,7 +10,7 @@ bool isUpiId(String party) => _upiId.hasMatch(party.trim());
 
 /// The form of a transaction's party that identifies who it is: lower case,
 /// single spaces, no titles and no punctuation. A UPI ID is only lower-cased.
-/// Spellings with the same normalised form are the same recipient.
+/// Spellings with the same normalised form are the same person.
 String normaliseParty(String party) {
   final lower = party.trim().toLowerCase();
   if (_upiId.hasMatch(lower)) return lower;

@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fynans/adapters/blocs/developer_mode/developer_mode_cubit.dart';
 import 'package:fynans/ports/payee_repository.dart';
 import 'package:fynans/ports/transaction_repository.dart';
-import 'package:fynans/ui/screens/recipient_detail_screen.dart';
+import 'package:fynans/ui/screens/person_detail_screen.dart';
 import 'package:fynans/ui/theme/app_theme.dart';
 import 'package:fynans/ui/widgets/transaction_list_item.dart';
 
@@ -19,7 +19,7 @@ void main() {
 
   /// A card, expanded, with its party's sheet open.
   Future<void> openPartySheet(WidgetTester tester,
-      {bool canOpenRecipient = true}) async {
+      {bool canOpenPerson = true}) async {
     final transactions = FakeTransactionRepository()
       ..seed([card, aTransaction(party: 'John Bloke', date: DateTime(2026, 6))]);
     payees = FakePayeeRepository();
@@ -34,7 +34,7 @@ void main() {
           theme: AppTheme.light(),
           home: Scaffold(
             body: TransactionListItem(
-                transaction: card, canOpenRecipient: canOpenRecipient),
+                transaction: card, canOpenPerson: canOpenPerson),
           ),
         ),
       ),
@@ -46,7 +46,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('"Same as another…" merges the party into the picked recipient',
+  testWidgets('"Same as another…" merges the party into the picked person',
       (tester) async {
     await openPartySheet(tester);
     await tester.tap(find.text('Same as another…'));
@@ -60,21 +60,21 @@ void main() {
         unorderedEquals(['john@okhdfc', 'john bloke']));
   });
 
-  testWidgets('"Open recipient" opens the party\'s recipient page',
+  testWidgets('"Open in People" opens the party\'s person page',
       (tester) async {
     await openPartySheet(tester);
-    await tester.tap(find.text('Open recipient'));
+    await tester.tap(find.text('Open in People'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(RecipientDetailScreen), findsOneWidget);
+    expect(find.byType(PersonDetailScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('on the recipient\'s own page, the sheet does not open it',
+  testWidgets('on the person\'s own page, the sheet does not open it',
       (tester) async {
-    await openPartySheet(tester, canOpenRecipient: false);
+    await openPartySheet(tester, canOpenPerson: false);
 
-    expect(find.text('Open recipient'), findsNothing);
+    expect(find.text('Open in People'), findsNothing);
     expect(find.text('Same as another…'), findsOneWidget);
   });
 }

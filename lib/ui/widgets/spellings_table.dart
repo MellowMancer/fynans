@@ -73,7 +73,7 @@ class SpellingsTable extends StatelessWidget {
                   : IconButton(
                       visualDensity: VisualDensity.compact,
                       icon: const Icon(Icons.close, size: AppIconSize.md),
-                      // The spelling becomes a recipient of its own.
+                      // The spelling becomes a person of its own.
                       tooltip: 'Split off',
                       onPressed: () => onRemove!(spelling),
                     ),

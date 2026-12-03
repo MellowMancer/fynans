@@ -493,7 +493,7 @@ class _AddTransactionFormState extends State<_AddTransactionForm> {
   }
 
   /// Switching direction only relabels the counterparty field (Sender vs
-  /// Recipient) — it deliberately does not prefill or clear what was typed.
+  /// Person) — it deliberately does not prefill or clear what was typed.
   /// Sets the direction. A picked kind whose fixed direction is the other
   /// direction no longer fits, so the form clears it.
   void _setCredit(bool isCredit) => setState(() {

@@ -272,7 +272,7 @@ class _CardDetailBody extends StatelessWidget {
           )
         else ...[
           // The card's type in block letters over the card, as on a
-          // recipient's page.
+          // person's page.
           HeroLabel(
             label: entry.summary.card.type.name,
             icon: Icons.credit_card,

@@ -1,42 +1,42 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:fynans/adapters/blocs/recipients/recipients_cubit.dart';
+import 'package:fynans/adapters/blocs/people/people_cubit.dart';
 import 'package:fynans/entities/payee.dart';
-import 'package:fynans/entities/recipient.dart';
-import 'package:fynans/entities/recipient_sort.dart';
+import 'package:fynans/entities/person.dart';
+import 'package:fynans/entities/person_sort.dart';
 import 'package:fynans/ports/payee_repository.dart';
 import 'package:fynans/ports/transaction_repository.dart';
-import 'package:fynans/ui/screens/recipient_detail_screen.dart';
+import 'package:fynans/ui/screens/person_detail_screen.dart';
 import 'package:fynans/ui/theme/app_colors.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
 import 'package:fynans/ui/theme/app_typography.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
-import 'package:fynans/use_cases/sort_recipients.dart';
+import 'package:fynans/use_cases/sort_people.dart';
 import 'package:fynans/use_cases/suggest_merges.dart';
-import 'package:fynans/ui/widgets/recipient_tile.dart';
+import 'package:fynans/ui/widgets/person_tile.dart';
 
 /// The people and merchants behind the transactions. A scaffold: the layout
 /// is plain on purpose, to be designed later.
-class RecipientsScreen extends StatelessWidget {
-  const RecipientsScreen({super.key});
+class PeopleScreen extends StatelessWidget {
+  const PeopleScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => RecipientsCubit(
+      create: (context) => PeopleCubit(
         context.read<TransactionRepository>(),
         context.read<PayeeRepository>(),
       )..load(),
-      child: const _RecipientsView(),
+      child: const _PeopleView(),
     );
   }
 }
 
-class _RecipientsView extends StatefulWidget {
-  const _RecipientsView();
+class _PeopleView extends StatefulWidget {
+  const _PeopleView();
 
   @override
-  State<_RecipientsView> createState() => _RecipientsViewState();
+  State<_PeopleView> createState() => _PeopleViewState();
 }
 
 /// What the filter menu can narrow the list to.
@@ -49,17 +49,17 @@ enum _Filter {
   final String label;
 }
 
-class _RecipientsViewState extends State<_RecipientsView> {
+class _PeopleViewState extends State<_PeopleView> {
   /// The type tab. Null is All.
-  RecipientType? _type;
-  RecipientSort _sort = RecipientSort.recent;
+  PersonType? _type;
+  PersonSort _sort = PersonSort.recent;
   final _filters = <_Filter>{};
   String _query = '';
 
-  /// Recipients chosen with a long press, for a merge.
+  /// People chosen with a long press, for a merge.
   final _selected = <String>{};
 
-  bool _matches(Recipient r) {
+  bool _matches(Person r) {
     if (_filters.contains(_Filter.confirmed) && !r.isStored) return false;
     if (_filters.contains(_Filter.pinned) && !r.pinned) return false;
     if (_query.isEmpty) return _type == null || r.type == _type;
@@ -69,27 +69,27 @@ class _RecipientsViewState extends State<_RecipientsView> {
         r.spellings.any((s) => s.toLowerCase().contains(q));
   }
 
-  void _toggle(Recipient r) => setState(() {
+  void _toggle(Person r) => setState(() {
         if (!_selected.remove(r.key)) _selected.add(r.key);
       });
 
-  void _open(BuildContext context, Recipient r) {
-    final cubit = context.read<RecipientsCubit>();
+  void _open(BuildContext context, Person r) {
+    final cubit = context.read<PeopleCubit>();
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => BlocProvider.value(
           value: cubit,
-          child: RecipientDetailScreen(anchorAlias: r.aliases.first),
+          child: PersonDetailScreen(anchorAlias: r.aliases.first),
         ),
       ),
     );
   }
 
-  Future<void> _merge(BuildContext context, List<Recipient> all) async {
+  Future<void> _merge(BuildContext context, List<Person> all) async {
     final chosen = all.where((r) => _selected.contains(r.key)).toList();
-    final cubit = context.read<RecipientsCubit>();
-    final keep = await showDialog<Recipient>(
+    final cubit = context.read<PeopleCubit>();
+    final keep = await showDialog<Person>(
       context: context,
       builder: (context) => SimpleDialog(
         title: const Text('Keep which name?'),
@@ -111,11 +111,11 @@ class _RecipientsViewState extends State<_RecipientsView> {
   Widget _menus() {
     return Row(
       children: [
-        PopupMenuButton<RecipientSort>(
+        PopupMenuButton<PersonSort>(
           tooltip: 'Sort',
           onSelected: (sort) => setState(() => _sort = sort),
           itemBuilder: (_) => [
-            for (final sort in RecipientSort.values)
+            for (final sort in PersonSort.values)
               CheckedPopupMenuItem(
                 value: sort,
                 checked: sort == _sort,
@@ -139,7 +139,7 @@ class _RecipientsViewState extends State<_RecipientsView> {
                 child: Text(filter.label),
               ),
           ],
-          // The accent and the count show that a filter hides recipients.
+          // The accent and the count show that a filter hides people.
           child: AppPill(
             _filters.isEmpty ? 'Filter' : 'Filter (${_filters.length})',
             icon: Icons.filter_list,
@@ -152,10 +152,10 @@ class _RecipientsViewState extends State<_RecipientsView> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<RecipientsCubit, RecipientsState>(
+    return BlocBuilder<PeopleCubit, PeopleState>(
       builder: (context, state) {
         final shown =
-            sortRecipients(state.recipients.where(_matches).toList(), _sort);
+            sortPeople(state.people.where(_matches).toList(), _sort);
         final frequent = shown.where((r) => r.isFrequent).toList();
         final seenOnce = shown.where((r) => !r.isFrequent).toList();
         // No app bar: the main screen's bar names the section.
@@ -166,7 +166,7 @@ class _RecipientsViewState extends State<_RecipientsView> {
                 _SelectionBar(
                   count: _selected.length,
                   onMerge: _selected.length >= 2
-                      ? () => _merge(context, state.recipients)
+                      ? () => _merge(context, state.people)
                       : null,
                   onClear: () => setState(_selected.clear),
                 ),
@@ -179,17 +179,17 @@ class _RecipientsViewState extends State<_RecipientsView> {
                           // Sized to its labels, not stretched by the list.
                           Align(
                             alignment: Alignment.centerLeft,
-                            child: AppSegmented<RecipientType?>(
+                            child: AppSegmented<PersonType?>(
                               value: _type,
                               onChanged: (t) => setState(() => _type = t),
                               segments: const [
                                 AppSegment(value: null, label: 'All'),
                                 AppSegment(
-                                    value: RecipientType.person, label: 'People'),
+                                    value: PersonType.person, label: 'Individuals'),
                                 AppSegment(
-                                    value: RecipientType.merchant, label: 'Merchants'),
+                                    value: PersonType.merchant, label: 'Merchants'),
                                 AppSegment(
-                                    value: RecipientType.unsorted, label: 'Unsorted'),
+                                    value: PersonType.unsorted, label: 'Unsorted'),
                               ],
                             ),
                           ),
@@ -200,8 +200,8 @@ class _RecipientsViewState extends State<_RecipientsView> {
                               _SuggestionTile(suggestion: s),
                           AppSpacing.gapMd,
                           for (final r in frequent)
-                            RecipientTile(
-                              recipient: r,
+                            PersonTile(
+                              person: r,
                               selected: _selected.contains(r.key),
                               onTap: () => _selected.isEmpty
                                   ? _open(context, r)
@@ -215,8 +215,8 @@ class _RecipientsViewState extends State<_RecipientsView> {
                               title: Text('Seen once (${seenOnce.length})'),
                               children: [
                                 for (final r in seenOnce)
-                                  RecipientTile(
-                                    recipient: r,
+                                  PersonTile(
+                                    person: r,
                                     selected: _selected.contains(r.key),
                                     onTap: () => _selected.isEmpty
                                         ? _open(context, r)
@@ -238,7 +238,7 @@ class _RecipientsViewState extends State<_RecipientsView> {
   }
 }
 
-/// The recipients chosen for a merge, with Merge and Clear. It sits above
+/// The people chosen for a merge, with Merge and Clear. It sits above
 /// the list while a selection is open.
 class _SelectionBar extends StatelessWidget {
   const _SelectionBar({
@@ -249,7 +249,7 @@ class _SelectionBar extends StatelessWidget {
 
   final int count;
 
-  /// Null until two recipients are chosen.
+  /// Null until two people are chosen.
   final VoidCallback? onMerge;
   final VoidCallback onClear;
 
@@ -305,7 +305,7 @@ class _SearchBar extends StatelessWidget {
             vertical: AppSpacing.sm,
           ),
           child: AppSearchField(
-            hint: 'Search every recipient',
+            hint: 'Search everyone',
             onChanged: onChanged,
           ),
         ),
@@ -324,7 +324,7 @@ class _SuggestionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = suggestion;
-    final cubit = context.read<RecipientsCubit>();
+    final cubit = context.read<PeopleCubit>();
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.md),
       child: AppPromptCard(

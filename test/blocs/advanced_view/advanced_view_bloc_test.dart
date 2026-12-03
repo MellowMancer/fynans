@@ -226,7 +226,7 @@ void main() {
     });
   });
 
-  test('the party level regroups under a recipient name after a merge',
+  test('the party level regroups under a person name after a merge',
       () async {
     final july = DateTime(2026, 7, 5);
     final transactions = FakeTransactionRepository()
@@ -245,7 +245,7 @@ void main() {
         .toList();
     Future<void> settle() => Future<void>.delayed(Duration.zero);
 
-    bloc.add(AdvancedViewHierarchyChanged([GroupingOption.party]));
+    bloc.add(AdvancedViewHierarchyChanged([GroupingOption.people]));
     await settle();
     await settle();
     expect(names(), unorderedEquals(['john@okhdfc', 'JOHN BLOKE']));

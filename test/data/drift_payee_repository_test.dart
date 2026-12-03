@@ -50,8 +50,8 @@ void main() {
 
   test('a saved type round-trips, and null means automatic', () async {
     await repo.save(Payee(
-        id: 'a', name: 'A', type: RecipientType.merchant, createdAt: created));
-    expect((await repo.fetchPayee('a'))!.type, RecipientType.merchant);
+        id: 'a', name: 'A', type: PersonType.merchant, createdAt: created));
+    expect((await repo.fetchPayee('a'))!.type, PersonType.merchant);
 
     await repo.save((await repo.fetchPayee('a'))!.copyWith(autoType: true));
     expect((await repo.fetchPayee('a'))!.type, isNull);

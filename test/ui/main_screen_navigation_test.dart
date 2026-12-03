@@ -11,7 +11,7 @@ import 'package:fynans/ports/payee_repository.dart';
 import 'package:fynans/ports/transaction_repository.dart';
 import 'package:fynans/ui/main_screen.dart';
 import 'package:fynans/ui/screens/cards_screen.dart';
-import 'package:fynans/ui/screens/recipients_screen.dart';
+import 'package:fynans/ui/screens/people_screen.dart';
 import 'package:fynans/ui/theme/app_theme.dart';
 
 import '../fakes/fake_card_repository.dart';
@@ -50,20 +50,20 @@ void main() {
 
   testWidgets('the bottom bar has the four sections', (tester) async {
     await pumpMain(tester);
-    for (final label in ['EXPENSES', 'CARDS', 'RECIPIENTS']) {
+    for (final label in ['EXPENSES', 'CARDS', 'PEOPLE']) {
       expect(find.text(label), findsOneWidget);
     }
   });
 
-  testWidgets('Cards and Recipients load only when first opened',
+  testWidgets('Cards and People load only when first opened',
       (tester) async {
     await pumpMain(tester);
     expect(find.byType(CardsScreen, skipOffstage: false), findsNothing);
-    expect(find.byType(RecipientsScreen, skipOffstage: false), findsNothing);
+    expect(find.byType(PeopleScreen, skipOffstage: false), findsNothing);
 
-    await tester.tap(find.text('RECIPIENTS'));
+    await tester.tap(find.text('PEOPLE'));
     await tester.pumpAndSettle();
-    expect(find.byType(RecipientsScreen), findsOneWidget);
+    expect(find.byType(PeopleScreen), findsOneWidget);
     // A tab swaps the content; the bar stays.
     expect(find.byType(BottomNavigationBar), findsOneWidget);
     expect(find.byType(BackButton), findsNothing);
@@ -81,7 +81,7 @@ void main() {
     final drawer = find.byType(Drawer);
     expect(find.descendant(of: drawer, matching: find.text('Cards')),
         findsNothing);
-    expect(find.descendant(of: drawer, matching: find.text('Recipients')),
+    expect(find.descendant(of: drawer, matching: find.text('People')),
         findsNothing);
     expect(find.descendant(of: drawer, matching: find.text('Developer Mode')),
         findsWidgets);

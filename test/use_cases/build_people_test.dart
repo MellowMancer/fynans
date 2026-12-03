@@ -1,18 +1,18 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fynans/entities/payee.dart';
-import 'package:fynans/entities/recipient.dart';
-import 'package:fynans/use_cases/build_recipients.dart';
+import 'package:fynans/entities/person.dart';
+import 'package:fynans/use_cases/build_people.dart';
 
 import '../support/builders.dart';
 
 void main() {
   final jan = DateTime(2026, 1, 10), feb = DateTime(2026, 2, 10);
 
-  Recipient only(List<Recipient> list, String name) =>
+  Person only(List<Person> list, String name) =>
       list.singleWhere((r) => r.name == name);
 
-  test('spellings with one normalised form are one recipient', () {
-    final list = buildRecipients(
+  test('spellings with one normalised form are one person', () {
+    final list = buildPeople(
       transactions: [
         aTransaction(party: 'JOHN BLOKE', amount: 100, date: jan),
         aTransaction(party: 'Mr John Bloke', amount: 50, date: feb),
@@ -24,12 +24,12 @@ void main() {
     expect(john.spent, 150);
     expect(john.name, 'Mr John Bloke', reason: 'the latest spelling');
     expect(john.isStored, isFalse);
-    expect(john.key, '${Recipient.implicitPrefix}john bloke');
+    expect(john.key, '${Person.implicitPrefix}john bloke');
   });
 
-  test('two or more transactions make a recipient frequent; one does not',
+  test('two or more transactions make a person frequent; one does not',
       () {
-    final list = buildRecipients(
+    final list = buildPeople(
       transactions: [
         aTransaction(party: 'Cafe A'),
         aTransaction(party: 'Cafe A'),
@@ -41,14 +41,14 @@ void main() {
     expect(only(list, 'Cafe B').isFrequent, isFalse);
   });
 
-  test('merged spellings are one recipient with the stored name and type',
+  test('merged spellings are one person with the stored name and type',
       () {
     final john = Payee(
         id: 'p1',
         name: 'John',
-        type: RecipientType.person,
+        type: PersonType.person,
         createdAt: jan);
-    final list = buildRecipients(
+    final list = buildPeople(
       transactions: [
         aTransaction(party: 'john@okhdfc', amount: 10, date: jan),
         aTransaction(
@@ -63,7 +63,7 @@ void main() {
     );
     final r = list.single;
     expect(r.name, 'John');
-    expect(r.type, RecipientType.person);
+    expect(r.type, PersonType.person);
     expect(r.spent, 10);
     expect(r.received, 5);
     expect(r.isFrequent, isTrue);
@@ -72,7 +72,7 @@ void main() {
 
   test('a stored payee is listed even with no transactions, and pinned first',
       () {
-    final list = buildRecipients(
+    final list = buildPeople(
       transactions: [aTransaction(party: 'Cafe A', date: feb)],
       directory: PayeeDirectory(
         payees: [Payee(id: 'p1', name: 'Mum', pinned: true, createdAt: jan)],
@@ -84,7 +84,7 @@ void main() {
   });
 
   test("a transaction under a payee's name joins that payee", () {
-    final list = buildRecipients(
+    final list = buildPeople(
       transactions: [aTransaction(party: 'john'), aTransaction(party: 'JB')],
       directory: PayeeDirectory(
         payees: [Payee(id: 'p1', name: 'John', createdAt: jan)],
@@ -95,8 +95,8 @@ void main() {
     expect(list.single.count, 2);
   });
 
-  test('recipientNameByParty maps every spelling to its recipient name', () {
-    final names = recipientNameByParty(
+  test('personNameByParty maps every spelling to its person name', () {
+    final names = personNameByParty(
       transactions: [
         aTransaction(party: 'john@okhdfc'),
         aTransaction(party: ' JOHN BLOKE '),

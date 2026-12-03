@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fynans/ui/widgets/app_drawer.dart';
 import 'package:fynans/ui/screens/cards_screen.dart';
-import 'package:fynans/ui/screens/recipients_screen.dart';
+import 'package:fynans/ui/screens/people_screen.dart';
 import 'package:fynans/ui/screens/transactions_list_screen.dart';
 import 'package:fynans/adapters/blocs/advanced_view/advanced_view_bloc.dart';
 import 'package:fynans/ports/payee_repository.dart';
@@ -56,15 +56,15 @@ class _MainScreenState extends State<MainScreen> {
     ),
     _Destination(
       eyebrow: "Who's who",
-      title: 'Recipients',
+      title: 'People',
       icon: Icons.people_outline,
       activeIcon: Icons.people,
-      label: 'RECIPIENTS',
+      label: 'PEOPLE',
     ),
   ];
 
   /// The tabs opened so far. A tab is built on its first visit, so that
-  /// Cards and Recipients do not load at start.
+  /// Cards and People do not load at start.
   final _visited = <int>{0};
 
   late final List<Widget> _pages;
@@ -81,7 +81,7 @@ class _MainScreenState extends State<MainScreen> {
         child: const TransactionsListScreen(),
       ),
       const CardsScreen(),
-      const RecipientsScreen(),
+      const PeopleScreen(),
     ];
   }
 

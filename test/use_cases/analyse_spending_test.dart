@@ -95,13 +95,13 @@ void main() {
           ],
           july,
           grouping: [
-            GroupingOption.party,
+            GroupingOption.people,
             GroupingOption.tag,
             GroupingOption.week
           ],
           partyNames: {'x@upi': 'Asha'});
 
-      expect(analytics.categoryLevel, GroupingOption.party);
+      expect(analytics.categoryLevel, GroupingOption.people);
       expect(analytics.timeLevel, GroupingOption.week);
       expect(analytics.slices.map((s) => s.label), ['Asha', 'Shop']);
 
@@ -197,11 +197,11 @@ void main() {
             aTransaction(amount: 10, date: DateTime(2026, 7, 8), party: 'Shop'),
           ],
           july,
-          grouping: [GroupingOption.party]);
+          grouping: [GroupingOption.people]);
 
       expect(analytics.timeLevel, GroupingOption.day);
-      expect(analytics.stackLevel, GroupingOption.party);
-      expect(analytics.categoryLevel, GroupingOption.party);
+      expect(analytics.stackLevel, GroupingOption.people);
+      expect(analytics.categoryLevel, GroupingOption.people);
       expect(analytics.stackLabels, ['Shop']);
     });
   });

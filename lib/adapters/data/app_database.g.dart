@@ -2324,10 +2324,10 @@ class $PayeesTable extends Payees with TableInfo<$PayeesTable, PayeeRow> {
       'name', aliasedName, false,
       type: DriftSqlType.string, requiredDuringInsert: true);
   @override
-  late final GeneratedColumnWithTypeConverter<RecipientType?, String> type =
+  late final GeneratedColumnWithTypeConverter<PersonType?, String> type =
       GeneratedColumn<String>('type', aliasedName, true,
               type: DriftSqlType.string, requiredDuringInsert: false)
-          .withConverter<RecipientType?>($PayeesTable.$convertertypen);
+          .withConverter<PersonType?>($PayeesTable.$convertertypen);
   static const VerificationMeta _pinnedMeta = const VerificationMeta('pinned');
   @override
   late final GeneratedColumn<bool> pinned = GeneratedColumn<bool>(
@@ -2403,9 +2403,9 @@ class $PayeesTable extends Payees with TableInfo<$PayeesTable, PayeeRow> {
     return $PayeesTable(attachedDatabase, alias);
   }
 
-  static JsonTypeConverter2<RecipientType, String, String> $convertertype =
-      const EnumNameConverter<RecipientType>(RecipientType.values);
-  static JsonTypeConverter2<RecipientType?, String?, String?> $convertertypen =
+  static JsonTypeConverter2<PersonType, String, String> $convertertype =
+      const EnumNameConverter<PersonType>(PersonType.values);
+  static JsonTypeConverter2<PersonType?, String?, String?> $convertertypen =
       JsonTypeConverter2.asNullable($convertertype);
 }
 
@@ -2414,8 +2414,8 @@ class PayeeRow extends DataClass implements Insertable<PayeeRow> {
   final String id;
   final String name;
 
-  /// The type the user chose; null lets the app classify the recipient.
-  final RecipientType? type;
+  /// The type the user chose; null lets the app classify the person.
+  final PersonType? type;
   final bool pinned;
   final DateTime createdAt;
   const PayeeRow(
@@ -2475,7 +2475,7 @@ class PayeeRow extends DataClass implements Insertable<PayeeRow> {
   PayeeRow copyWith(
           {String? id,
           String? name,
-          Value<RecipientType?> type = const Value.absent(),
+          Value<PersonType?> type = const Value.absent(),
           bool? pinned,
           DateTime? createdAt}) =>
       PayeeRow(
@@ -2523,7 +2523,7 @@ class PayeeRow extends DataClass implements Insertable<PayeeRow> {
 class PayeesCompanion extends UpdateCompanion<PayeeRow> {
   final Value<String> id;
   final Value<String> name;
-  final Value<RecipientType?> type;
+  final Value<PersonType?> type;
   final Value<bool> pinned;
   final Value<DateTime> createdAt;
   final Value<int> rowid;
@@ -2566,7 +2566,7 @@ class PayeesCompanion extends UpdateCompanion<PayeeRow> {
   PayeesCompanion copyWith(
       {Value<String>? id,
       Value<String>? name,
-      Value<RecipientType?>? type,
+      Value<PersonType?>? type,
       Value<bool>? pinned,
       Value<DateTime>? createdAt,
       Value<int>? rowid}) {
@@ -4416,7 +4416,7 @@ typedef $$CardStatementsTableProcessedTableManager = ProcessedTableManager<
 typedef $$PayeesTableCreateCompanionBuilder = PayeesCompanion Function({
   required String id,
   required String name,
-  Value<RecipientType?> type,
+  Value<PersonType?> type,
   Value<bool> pinned,
   required DateTime createdAt,
   Value<int> rowid,
@@ -4424,7 +4424,7 @@ typedef $$PayeesTableCreateCompanionBuilder = PayeesCompanion Function({
 typedef $$PayeesTableUpdateCompanionBuilder = PayeesCompanion Function({
   Value<String> id,
   Value<String> name,
-  Value<RecipientType?> type,
+  Value<PersonType?> type,
   Value<bool> pinned,
   Value<DateTime> createdAt,
   Value<int> rowid,
@@ -4464,7 +4464,7 @@ class $$PayeesTableFilterComposer
   ColumnFilters<String> get name => $composableBuilder(
       column: $table.name, builder: (column) => ColumnFilters(column));
 
-  ColumnWithTypeConverterFilters<RecipientType?, RecipientType, String>
+  ColumnWithTypeConverterFilters<PersonType?, PersonType, String>
       get type => $composableBuilder(
           column: $table.type,
           builder: (column) => ColumnWithTypeConverterFilters(column));
@@ -4537,7 +4537,7 @@ class $$PayeesTableAnnotationComposer
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
 
-  GeneratedColumnWithTypeConverter<RecipientType?, String> get type =>
+  GeneratedColumnWithTypeConverter<PersonType?, String> get type =>
       $composableBuilder(column: $table.type, builder: (column) => column);
 
   GeneratedColumn<bool> get pinned =>
@@ -4593,7 +4593,7 @@ class $$PayeesTableTableManager extends RootTableManager<
           updateCompanionCallback: ({
             Value<String> id = const Value.absent(),
             Value<String> name = const Value.absent(),
-            Value<RecipientType?> type = const Value.absent(),
+            Value<PersonType?> type = const Value.absent(),
             Value<bool> pinned = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<int> rowid = const Value.absent(),
@@ -4609,7 +4609,7 @@ class $$PayeesTableTableManager extends RootTableManager<
           createCompanionCallback: ({
             required String id,
             required String name,
-            Value<RecipientType?> type = const Value.absent(),
+            Value<PersonType?> type = const Value.absent(),
             Value<bool> pinned = const Value.absent(),
             required DateTime createdAt,
             Value<int> rowid = const Value.absent(),

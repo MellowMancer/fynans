@@ -29,7 +29,7 @@ final class _AdvancedViewTransactionsUpdated extends AdvancedViewEvent {
   _AdvancedViewTransactionsUpdated(this.transactions);
 }
 
-/// Internal: the user's recipient decisions changed.
+/// Internal: the user's person decisions changed.
 final class _AdvancedViewDirectoryUpdated extends AdvancedViewEvent {
   final PayeeDirectory directory;
 

@@ -1,6 +1,6 @@
 import 'package:fynans/entities/payee.dart';
 
-/// Where the user's decisions about recipients are kept: the payees they
+/// Where the user's decisions about people are kept: the payees they
 /// acted on, the spellings (aliases) that belong to each, and the merge
 /// suggestions they dismissed.
 abstract class PayeeRepository {
@@ -21,7 +21,7 @@ abstract class PayeeRepository {
     Set<String> absorbed = const {},
   });
 
-  /// Detaches [alias] from its payee, so that the spelling is a recipient of
+  /// Detaches [alias] from its payee, so that the spelling is a person of
   /// its own again. A payee left with no aliases is deleted.
   Future<void> splitOff(String alias);
 

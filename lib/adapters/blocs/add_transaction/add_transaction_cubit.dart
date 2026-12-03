@@ -26,7 +26,7 @@ class AddTransactionCubit extends Cubit<AddTransactionState> {
       'The transaction could not be saved. Try again.';
 
   /// Loads group/party autocomplete suggestions from the repository. The
-  /// recipients' names come first, then the party texts seen so far.
+  /// people' names come first, then the party texts seen so far.
   Future<void> loadSuggestions() async {
     final groups = await _repository.getAllGroups();
     final directory = await _payees?.watchDirectory().first;

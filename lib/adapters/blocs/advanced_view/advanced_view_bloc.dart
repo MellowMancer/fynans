@@ -13,7 +13,7 @@ import 'package:fynans/entities/transaction_filter.dart';
 import 'package:fynans/ports/payee_repository.dart';
 import 'package:fynans/ports/transaction_repository.dart';
 import 'package:fynans/use_cases/analyse_spending.dart';
-import 'package:fynans/use_cases/build_recipients.dart';
+import 'package:fynans/use_cases/build_people.dart';
 import 'package:fynans/use_cases/build_transaction_hierarchy.dart';
 import 'package:fynans/use_cases/date_range_presets.dart';
 import 'package:fynans/use_cases/summarise_transactions.dart';
@@ -28,8 +28,8 @@ class AdvancedViewBloc extends Bloc<AdvancedViewEvent, AdvancedViewState> {
   final _range = LatestSubscription<List<Transaction>>();
   StreamSubscription<PayeeDirectory>? _directorySubscription;
 
-  /// The user's recipient decisions, so that the party level groups the
-  /// spellings of one recipient under its name.
+  /// The user's person decisions, so that the party level groups the
+  /// spellings of one person under its name.
   PayeeDirectory _directory = const PayeeDirectory();
 
   /// The latest snapshot, kept to regroup when [_directory] changes.
@@ -133,7 +133,7 @@ class AdvancedViewBloc extends Bloc<AdvancedViewEvent, AdvancedViewState> {
     _emitGrouped(emit);
   }
 
-  /// Regroups the last snapshot under the new recipient names.
+  /// Regroups the last snapshot under the new person names.
   void _onDirectoryUpdated(
       _AdvancedViewDirectoryUpdated event, Emitter<AdvancedViewState> emit) {
     _directory = event.directory;
@@ -150,10 +150,10 @@ class AdvancedViewBloc extends Bloc<AdvancedViewEvent, AdvancedViewState> {
     if (base == null || transactions == null) return;
 
     final hierarchy = base.groupingHierarchy;
-    // Resolving recipients costs a pass over the snapshot, so only the party
+    // Resolving people costs a pass over the snapshot, so only the party
     // level pays for it.
-    final partyNames = hierarchy.contains(GroupingOption.party)
-        ? recipientNameByParty(
+    final partyNames = hierarchy.contains(GroupingOption.people)
+        ? personNameByParty(
             transactions: transactions, directory: _directory)
         : const <String, String>{};
     final updated = base.copyWith(

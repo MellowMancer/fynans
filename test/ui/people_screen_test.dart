@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fynans/entities/payee.dart';
 import 'package:fynans/ports/payee_repository.dart';
 import 'package:fynans/ports/transaction_repository.dart';
-import 'package:fynans/ui/screens/recipients_screen.dart';
+import 'package:fynans/ui/screens/people_screen.dart';
 import 'package:fynans/ui/theme/app_theme.dart';
 import 'package:fynans/ui/widgets/transaction_list_item.dart';
 
@@ -13,7 +13,7 @@ import '../fakes/fake_transaction_repository.dart';
 import '../support/builders.dart';
 
 void main() {
-  testWidgets('frequent recipients are listed, one-offs are under Seen once',
+  testWidgets('frequent people are listed, one-offs are under Seen once',
       (tester) async {
     final transactions = FakeTransactionRepository();
     // Money both ways makes Ravi a person, so he shows under People.
@@ -29,7 +29,7 @@ void main() {
             value: FakePayeeRepository()),
       ],
       child: MaterialApp(
-          theme: AppTheme.light(), home: const RecipientsScreen()),
+          theme: AppTheme.light(), home: const PeopleScreen()),
     ));
     await tester.pumpAndSettle();
 
@@ -59,7 +59,7 @@ void main() {
           RepositoryProvider<PayeeRepository>.value(value: payees),
         ],
         child: MaterialApp(
-            theme: AppTheme.light(), home: const RecipientsScreen()),
+            theme: AppTheme.light(), home: const PeopleScreen()),
       ));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Ravi Kumar'));
@@ -102,7 +102,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Edit recipient'), findsNothing);
+      expect(find.text('Edit person'), findsNothing);
       expect(payees.directory.payees, isEmpty);
     });
 
@@ -110,21 +110,21 @@ void main() {
       await openEdit(tester);
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
-      expect(find.text('Edit recipient'), findsOneWidget,
+      expect(find.text('Edit person'), findsOneWidget,
           reason: 'nothing changed, so Save takes no taps');
 
       // The same name again is not a change.
       await tester.enterText(find.byType(TextField).first, 'Ravi Kumar');
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
-      expect(find.text('Edit recipient'), findsOneWidget);
+      expect(find.text('Edit person'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField).first, 'Ravi');
       // A frame, so that Save rebuilds as on.
       await tester.pump();
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
-      expect(find.text('Edit recipient'), findsNothing);
+      expect(find.text('Edit person'), findsNothing);
       expect(payees.directory.payees.single.name, 'Ravi');
     });
 
@@ -141,13 +141,13 @@ void main() {
       expect(tester.takeException(), isNull);
       final payee = payees.directory.payees.single;
       expect(payee.name, 'Ravi');
-      expect(payee.type, RecipientType.merchant);
+      expect(payee.type, PersonType.merchant);
       // Three texts: the label's halo, fill and outline.
       expect(find.text('MERCHANT'), findsNWidgets(3));
     });
   });
 
-  testWidgets('a recipient shows 5 transactions, the rest behind Show more',
+  testWidgets('a person shows 5 transactions, the rest behind Show more',
       (tester) async {
     // Tall enough that the lazy list builds every card.
     tester.view.physicalSize = const Size(1200, 12000);
@@ -168,7 +168,7 @@ void main() {
         RepositoryProvider<PayeeRepository>.value(value: FakePayeeRepository()),
       ],
       child:
-          MaterialApp(theme: AppTheme.light(), home: const RecipientsScreen()),
+          MaterialApp(theme: AppTheme.light(), home: const PeopleScreen()),
     ));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Ravi Kumar'));
@@ -198,7 +198,7 @@ void main() {
         RepositoryProvider<PayeeRepository>.value(value: FakePayeeRepository()),
       ],
       child:
-          MaterialApp(theme: AppTheme.light(), home: const RecipientsScreen()),
+          MaterialApp(theme: AppTheme.light(), home: const PeopleScreen()),
     ));
     await tester.pumpAndSettle();
 
@@ -207,7 +207,7 @@ void main() {
     expect(find.byIcon(Icons.person), findsOneWidget);
     expect(find.byIcon(Icons.storefront), findsOneWidget);
 
-    await tester.tap(find.text('People'));
+    await tester.tap(find.text('Individuals'));
     await tester.pumpAndSettle();
     expect(find.text('Corner Cafe'), findsNothing);
 

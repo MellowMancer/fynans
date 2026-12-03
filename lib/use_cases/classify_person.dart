@@ -2,7 +2,7 @@ import 'package:fynans/entities/payee.dart';
 import 'package:fynans/entities/transaction.dart';
 import 'package:fynans/use_cases/normalise_party.dart';
 
-/// How far the score must lean before a recipient is called a person or a
+/// How far the score must lean before the app calls someone an individual or a
 /// merchant. Anything closer stays unsorted.
 const _decisive = 2;
 
@@ -28,9 +28,9 @@ final _merchantWording = RegExp(r'\b(at|pos|purchase|merchant)\b');
 /// SMS wording that names a person or a person-to-person transfer.
 final _personWording = RegExp(r'\b(to (mr|ms|mrs)|p2p|imps|neft)\b');
 
-/// Whether the transactions with one recipient look like a person's or a
+/// Whether the transactions with one person look like a person's or a
 /// merchant's. Each signal adds to one side; a close score is unsorted.
-RecipientType classifyRecipient(List<Transaction> transactions) {
+PersonType classifyPerson(List<Transaction> transactions) {
   var score = 0; // above 0 leans merchant, below 0 leans person
 
   // People rarely take card payments.
@@ -64,7 +64,7 @@ RecipientType classifyRecipient(List<Transaction> transactions) {
     }
   }
 
-  if (score >= _decisive) return RecipientType.merchant;
-  if (score <= -_decisive) return RecipientType.person;
-  return RecipientType.unsorted;
+  if (score >= _decisive) return PersonType.merchant;
+  if (score <= -_decisive) return PersonType.person;
+  return PersonType.unsorted;
 }

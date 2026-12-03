@@ -11,7 +11,7 @@ const String kUncategorizedBucket = 'Uncategorized';
 
 /// The buckets that [transaction] falls into at a category [level] (group,
 /// tag or party), with [kUncategorizedBucket] for a missing value. The party
-/// level uses the names in [partyNames] (party text → recipient name), else
+/// level uses the names in [partyNames] (party text → person name), else
 /// the party text.
 List<String> categoryKeysFor(GroupingOption level, Transaction transaction,
         Map<String, String> partyNames) =>
@@ -22,7 +22,7 @@ List<String> categoryKeysFor(GroupingOption level, Transaction transaction,
       GroupingOption.tag => transaction.tags.isNotEmpty
           ? transaction.tags
           : const [kUncategorizedBucket],
-      GroupingOption.party => transaction.party.isNotEmpty
+      GroupingOption.people => transaction.party.isNotEmpty
           ? [partyNames[transaction.party.trim()] ?? transaction.party]
           : const [kUncategorizedBucket],
       _ => throw ArgumentError.value(level, 'level', 'not a category'),
@@ -41,7 +41,7 @@ class BuildTransactionHierarchy {
 
   /// Groups [transactions] by each [GroupingOption] in [hierarchy] in order,
   /// summarising every node. The party level groups by the names in
-  /// [partyNames] (party text → recipient name), else by the party text.
+  /// [partyNames] (party text → person name), else by the party text.
   List<HierarchyNode> call(
     List<Transaction> transactions,
     List<GroupingOption> hierarchy, {
@@ -107,7 +107,7 @@ class BuildTransactionHierarchy {
       switch (option) {
         GroupingOption.group ||
         GroupingOption.tag ||
-        GroupingOption.party =>
+        GroupingOption.people =>
           categoryKeysFor(option, transaction, partyNames),
         // e.g.
         GroupingOption.day => [_dayFormat.format(transaction.date)],

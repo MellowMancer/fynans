@@ -102,7 +102,7 @@ Map<String, Color> _ramp(BuildContext context, List<String> labels) {
 /// [label] as the legend shows it: tags and groups are stored in lower case,
 /// and party names keep their own case.
 String _sliceName(SpendingAnalytics analytics, String label) =>
-    analytics.categoryLevel == GroupingOption.party
+    analytics.categoryLevel == GroupingOption.people
         ? label
         : Fmt.capitalize(label);
 

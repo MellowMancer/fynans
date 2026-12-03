@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
-import 'package:fynans/adapters/blocs/recipients/recipient_names_cubit.dart';
+import 'package:fynans/adapters/blocs/people/person_names_cubit.dart';
 import 'package:fynans/adapters/blocs/developer_mode/developer_mode_cubit.dart';
 import 'package:fynans/entities/transaction.dart';
 import 'package:fynans/ports/payee_repository.dart';
@@ -141,15 +141,15 @@ class TransactionListItem extends StatefulWidget {
     super.key,
     required this.transaction,
     this.margin,
-    this.canOpenRecipient = true,
+    this.canOpenPerson = true,
   });
 
   final Transaction transaction;
   final EdgeInsetsGeometry? margin;
 
-  /// Whether the party's sheet offers to open its recipient. Off on the
-  /// recipient's own page.
-  final bool canOpenRecipient;
+  /// Whether the party's sheet offers to open its person. Off on the
+  /// person's own page.
+  final bool canOpenPerson;
 
   @override
   State<TransactionListItem> createState() => _TransactionListItemState();
@@ -160,13 +160,13 @@ class _TransactionListItemState extends State<TransactionListItem> {
 
   Transaction get _txn => widget.transaction;
 
-  /// The recipient's name, or the party text when the user has not named or
+  /// The person's name, or the party text when the user has not named or
   /// merged that spelling. The details keep the party text.
   String _title(BuildContext context) {
     final party = _txn.party;
     if (party.trim().isNotEmpty) {
       // Nullable, so that a card without the cubit above it shows the text.
-      return context.select<RecipientNamesCubit?, String>(
+      return context.select<PersonNamesCubit?, String>(
           (names) => names?.nameFor(party) ?? party);
     }
     if (_txn.tags.isNotEmpty) return Fmt.capitalizeAll(_txn.tags);
@@ -290,7 +290,7 @@ class _TransactionListItemState extends State<TransactionListItem> {
                               child: _Details(
                                 transaction: _txn,
                                 look: look,
-                                canOpenRecipient: widget.canOpenRecipient,
+                                canOpenPerson: widget.canOpenPerson,
                               ),
                             )
                           : const SizedBox(width: double.infinity),
@@ -337,12 +337,12 @@ class _Details extends StatelessWidget {
   const _Details({
     required this.transaction,
     required this.look,
-    required this.canOpenRecipient,
+    required this.canOpenPerson,
   });
 
   final Transaction transaction;
   final _Look look;
-  final bool canOpenRecipient;
+  final bool canOpenPerson;
 
   @override
   Widget build(BuildContext context) {
@@ -353,7 +353,7 @@ class _Details extends StatelessWidget {
     final sms = t.smsBody?.trim() ?? '';
     final showSms = context.watch<DeveloperModeCubit>().state;
     final partyLabel = Fmt.partyLabel(isInflow: t.isInflow);
-    // Only where the recipients can be read: the app, not every test.
+    // Only where the people can be read: the app, not every test.
     final canMatch =
         party.isNotEmpty && context.read<PayeeRepository?>() != null;
     final rows = <(String, String)>[
@@ -401,11 +401,11 @@ class _Details extends StatelessWidget {
                       style: type.small.copyWith(color: look.muted)),
                 ),
                 Expanded(
-                  // The party is a link to its recipient.
+                  // The party is a link to its person.
                   child: canMatch && name == partyLabel
                       ? InkWell(
                           onTap: () => showPartySheet(context, party,
-                              canOpen: canOpenRecipient),
+                              canOpen: canOpenPerson),
                           borderRadius: AppRadius.smAll,
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.end,

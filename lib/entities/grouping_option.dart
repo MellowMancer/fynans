@@ -2,7 +2,7 @@
 enum GroupingOption {
   group('Group'),
   tag('Tag'),
-  party('Party'),
+  people('People'),
   day('Day'),
   week('Week'),
   month('Month');

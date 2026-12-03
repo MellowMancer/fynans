@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fynans/adapters/blocs/developer_mode/developer_mode_cubit.dart';
-import 'package:fynans/adapters/blocs/recipients/recipient_names_cubit.dart';
+import 'package:fynans/adapters/blocs/people/person_names_cubit.dart';
 import 'package:fynans/entities/payee.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fynans/entities/date_range.dart';
@@ -245,14 +245,14 @@ void main() {
           reason: 'one row for the party, one for the SMS sender');
     });
 
-    testWidgets('the card shows the recipient name, the details the text',
+    testWidgets('the card shows the person name, the details the text',
         (tester) async {
       final payees = FakePayeeRepository();
       await payees.merge(
           Payee(id: 'p1', name: 'John', createdAt: DateTime(2026)),
           aliases: {'john@okhdfc'});
       await tester.pumpWidget(BlocProvider(
-        create: (_) => RecipientNamesCubit(payees),
+        create: (_) => PersonNamesCubit(payees),
         child: _host(TransactionListItem(
             transaction: aTransaction(party: 'john@okhdfc'))),
       ));
@@ -300,7 +300,7 @@ void main() {
 
       expect(find.text('ORIGINAL SMS'), findsNothing);
       expect(find.text('Added manually'), findsOneWidget);
-      // An outflow's counterparty is the recipient.
+      // An outflow's counterparty is the person.
       expect(find.text('Recipient'), findsOneWidget);
       expect(find.text('Sender'), findsNothing);
     });

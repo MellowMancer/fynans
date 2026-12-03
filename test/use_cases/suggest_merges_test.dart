@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fynans/entities/payee.dart';
-import 'package:fynans/entities/recipient.dart';
+import 'package:fynans/entities/person.dart';
 import 'package:fynans/use_cases/suggest_merges.dart';
 
-Recipient _r(String alias, {bool frequent = true}) => Recipient(
-      key: '${Recipient.implicitPrefix}$alias',
+Person _r(String alias, {bool frequent = true}) => Person(
+      key: '${Person.implicitPrefix}$alias',
       name: alias,
-      type: RecipientType.unsorted,
+      type: PersonType.unsorted,
       aliases: {alias},
       spellings: [alias],
       count: 2,
@@ -32,7 +32,7 @@ void main() {
         reason: 'initials alone are too weak');
   });
 
-  test('a dismissed pair and one-off recipients are skipped', () {
+  test('a dismissed pair and one-off people are skipped', () {
     final a = _r('j bloke'), b = _r('john bloke');
     expect(suggestMerges([a, b], dismissed: {mergePairKey(b.key, a.key)}),
         isEmpty);

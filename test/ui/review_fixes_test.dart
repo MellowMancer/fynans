@@ -58,7 +58,7 @@ void main() {
       expect(GroupingOption.month.isChronological, isTrue);
       expect(GroupingOption.group.isChronological, isFalse);
       expect(GroupingOption.tag.isChronological, isFalse);
-      expect(GroupingOption.party.isChronological, isFalse);
+      expect(GroupingOption.people.isChronological, isFalse);
     });
   });
 

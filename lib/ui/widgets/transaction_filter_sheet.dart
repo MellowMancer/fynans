@@ -131,7 +131,7 @@ class _TransactionFilterSheetState extends State<TransactionFilterSheet> {
                 setState(() => _draft = _draft.copyWith(tags: values)),
           ),
           AppMultiSelectField(
-            label: 'Party',
+            label: 'People',
             options: widget.options.parties,
             selected: _draft.parties,
             formatOption: Fmt.capitalize,

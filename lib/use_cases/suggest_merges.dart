@@ -1,16 +1,16 @@
-import 'package:fynans/entities/recipient.dart';
+import 'package:fynans/entities/person.dart';
 import 'package:fynans/use_cases/normalise_party.dart';
 
-/// Two recipients that may be one, and why.
+/// Two people that may be one, and why.
 class MergeSuggestion {
   const MergeSuggestion(this.a, this.b, this.reason);
 
-  final Recipient a;
-  final Recipient b;
+  final Person a;
+  final Person b;
   final String reason;
 }
 
-/// The key under which a dismissed pair is stored: the two recipient keys,
+/// The key under which a dismissed pair is stored: the two person keys,
 /// sorted, so that the order of the pair does not matter.
 String mergePairKey(String a, String b) =>
     a.compareTo(b) <= 0 ? '$a|$b' : '$b|$a';
@@ -18,14 +18,14 @@ String mergePairKey(String a, String b) =>
 /// The shortest word of a UPI handle that can match a first name.
 const _minHandleWord = 3;
 
-/// Pairs of frequent recipients that may be the same person or merchant.
+/// Pairs of frequent people that may be the same person or merchant.
 /// A suggestion is only a suggestion: the user confirms every merge. Pairs
 /// whose [mergePairKey] is in [dismissed] are skipped.
 List<MergeSuggestion> suggestMerges(
-  List<Recipient> recipients, {
+  List<Person> people, {
   Set<String> dismissed = const {},
 }) {
-  final frequent = recipients.where((r) => r.isFrequent).toList();
+  final frequent = people.where((r) => r.isFrequent).toList();
   final suggestions = <MergeSuggestion>[];
   for (var i = 0; i < frequent.length; i++) {
     for (var j = i + 1; j < frequent.length; j++) {
@@ -38,7 +38,7 @@ List<MergeSuggestion> suggestMerges(
   return suggestions;
 }
 
-String? _reason(Recipient a, Recipient b) {
+String? _reason(Person a, Person b) {
   final aNames = _names(a), bNames = _names(b);
   for (final x in aNames) {
     for (final y in bNames) {
@@ -51,8 +51,8 @@ String? _reason(Recipient a, Recipient b) {
   return null;
 }
 
-/// The recipient's name-like spellings, as word lists.
-List<List<String>> _names(Recipient r) => [
+/// The person's name-like spellings, as word lists.
+List<List<String>> _names(Person r) => [
       for (final alias in r.aliases)
         if (!isUpiId(alias)) alias.split(' '),
     ];
@@ -78,7 +78,7 @@ bool _sameName(List<String> x, List<String> y) {
 
 /// True when one of [r]'s UPI handles starts with the first word of a name:
 /// "johnb@okhdfc" and "john bloke".
-bool _handleMatchesName(Recipient r, List<List<String>> names) {
+bool _handleMatchesName(Person r, List<List<String>> names) {
   for (final alias in r.aliases.where(isUpiId)) {
     final handle = alias.split('@').first.replaceAll(RegExp(r'[^a-z]'), '');
     for (final name in names) {

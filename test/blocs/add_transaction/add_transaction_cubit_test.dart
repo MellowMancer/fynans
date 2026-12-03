@@ -111,7 +111,7 @@ void main() {
       expect(cubit.state.parties, containsAll(['Cafe', 'Landlord']));
     });
 
-    test('recipient names come first in the party suggestions', () async {
+    test('person names come first in the party suggestions', () async {
       repo.seed([aTransaction(party: 'john@okhdfc')]);
       final payees = FakePayeeRepository();
       await payees.save(Payee(id: 'p1', name: 'John', createdAt: DateTime(2026)));

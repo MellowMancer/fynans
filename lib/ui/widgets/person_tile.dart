@@ -1,27 +1,27 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:fynans/entities/recipient.dart';
+import 'package:fynans/entities/person.dart';
 import 'package:fynans/ui/theme/app_colors.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
 import 'package:fynans/ui/theme/app_typography.dart';
 import 'package:fynans/ui/utils/card_status_text.dart';
-import 'package:fynans/ui/utils/recipient_icons.dart';
+import 'package:fynans/ui/utils/person_icons.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
 
-/// A recipient in the form of a transaction card: the name and the number of
+/// A person in the form of a transaction card: the name and the number of
 /// transactions on the left, the type's icon cut off by the right edge, and
-/// the type in the tab in the bottom-right notch. A recipient chosen for a
+/// the type in the tab in the bottom-right notch. A person chosen for a
 /// merge turns mango, with a check for its icon.
-class RecipientTile extends StatelessWidget {
-  const RecipientTile({
+class PersonTile extends StatelessWidget {
+  const PersonTile({
     super.key,
-    required this.recipient,
+    required this.person,
     required this.selected,
     required this.onTap,
     required this.onLongPress,
   });
 
-  final Recipient recipient;
+  final Person person;
   final bool selected;
   final VoidCallback onTap;
   final VoidCallback onLongPress;
@@ -42,8 +42,8 @@ class RecipientTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final type = context.type;
-    final r = recipient;
-    // An outgoing transaction card's colours, as on the recipient's page.
+    final r = person;
+    // An outgoing transaction card's colours, as on the person's page.
     final fill = selected ? colors.highlight : colors.outflowFill;
     final ink = selected ? colors.onFill : colors.onOutflow;
     final count = transactionCountText(r.count);
@@ -72,7 +72,7 @@ class RecipientTile extends StatelessWidget {
                       ? 0
                       : -NotchedTabCard.iconTiltTurns * 2 * math.pi,
                   child: Icon(
-                    selected ? Icons.check_circle : recipientTypeIcon(r.type),
+                    selected ? Icons.check_circle : personTypeIcon(r.type),
                     size: _iconSize,
                     color: selected ? ink : colors.outflowIcon,
                   ),

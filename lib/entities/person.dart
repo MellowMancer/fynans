@@ -3,8 +3,8 @@ import 'package:fynans/entities/payee.dart';
 /// A person or merchant behind one or more spellings of a transaction's
 /// party, worked out from the transactions and the stored [PayeeDirectory].
 /// Never stored itself.
-class Recipient {
-  const Recipient({
+class Person {
+  const Person({
     required this.key,
     required this.name,
     required this.type,
@@ -19,36 +19,36 @@ class Recipient {
     this.lastSeen,
   });
 
-  /// The key of an implicit recipient: this prefix and its normalised party.
+  /// The key of an implicit person: this prefix and its normalised party.
   static const implicitPrefix = 'party:';
 
   /// The payee's id, or [implicitPrefix] and the normalised party when the
-  /// user has never acted on this recipient.
+  /// user has never acted on this person.
   final String key;
 
   final String name;
-  final RecipientType type;
+  final PersonType type;
 
-  /// The normalised spellings that resolve to this recipient.
+  /// The normalised spellings that resolve to this person.
   final Set<String> aliases;
 
   /// The party texts as written in the transactions.
   final List<String> spellings;
 
-  /// The number of transactions with this recipient.
+  /// The number of transactions with this person.
   final int count;
 
-  /// The total of the money sent to this recipient.
+  /// The total of the money sent to this person.
   final double spent;
 
-  /// The total of the money received from this recipient.
+  /// The total of the money received from this person.
   final double received;
 
   /// Seen in two or more transactions, or acted on by the user. The list
   /// shows these; the others are under "Seen once".
   final bool isFrequent;
 
-  /// The stored payee's id, or null for an implicit recipient.
+  /// The stored payee's id, or null for an implicit person.
   final String? payeeId;
 
   final bool pinned;

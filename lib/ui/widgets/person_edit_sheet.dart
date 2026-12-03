@@ -1,27 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:fynans/entities/payee.dart';
-import 'package:fynans/entities/recipient.dart';
+import 'package:fynans/entities/person.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
-import 'package:fynans/use_cases/recipient_actions.dart';
+import 'package:fynans/use_cases/person_actions.dart';
 import 'package:fynans/ui/widgets/spellings_table.dart';
 
-/// Every change to a recipient, applied together on Save: the name, the
+/// Every change to a person, applied together on Save: the name, the
 /// type, and spellings to add or split off. Save is off until something
 /// changes. Returns null on Cancel.
-class RecipientEditSheet extends StatefulWidget {
-  const RecipientEditSheet({super.key, required this.recipient});
+class PersonEditSheet extends StatefulWidget {
+  const PersonEditSheet({super.key, required this.person});
 
-  final Recipient recipient;
+  final Person person;
 
   @override
-  State<RecipientEditSheet> createState() => _RecipientEditSheetState();
+  State<PersonEditSheet> createState() => _PersonEditSheetState();
 }
 
-class _RecipientEditSheetState extends State<RecipientEditSheet> {
-  late final _name = TextEditingController(text: widget.recipient.name);
+class _PersonEditSheetState extends State<PersonEditSheet> {
+  late final _name = TextEditingController(text: widget.person.name);
   final _spelling = TextEditingController();
-  late RecipientType _type = widget.recipient.type;
+  late PersonType _type = widget.person.type;
   final _removed = <String>{};
   final _added = <String>[];
 
@@ -33,7 +33,7 @@ class _RecipientEditSheetState extends State<RecipientEditSheet> {
   }
 
   List<String> get _spellings => [
-        ...widget.recipient.aliases.where((a) => !_removed.contains(a)),
+        ...widget.person.aliases.where((a) => !_removed.contains(a)),
         ..._added,
       ];
 
@@ -51,17 +51,17 @@ class _RecipientEditSheetState extends State<RecipientEditSheet> {
   /// Whether Save has anything to apply. A blank name keeps the old one.
   bool get _changed {
     final name = _name.text.trim();
-    return (name.isNotEmpty && name != widget.recipient.name) ||
-        _type != widget.recipient.type ||
+    return (name.isNotEmpty && name != widget.person.name) ||
+        _type != widget.person.type ||
         _added.isNotEmpty ||
         _removed.isNotEmpty;
   }
 
   void _save() {
-    final r = widget.recipient;
+    final r = widget.person;
     Navigator.pop(
       context,
-      RecipientEdit(
+      PersonEdit(
         name: _name.text.trim(),
         type: _type == r.type ? null : _type,
         added: _added.toSet(),
@@ -78,7 +78,7 @@ class _RecipientEditSheetState extends State<RecipientEditSheet> {
       padding:
           EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: AppSheet(
-        title: 'Edit recipient',
+        title: 'Edit person',
         body: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
               AppSpacing.xl, AppSpacing.md, AppSpacing.xl, AppSpacing.lg),
@@ -96,13 +96,13 @@ class _RecipientEditSheetState extends State<RecipientEditSheet> {
               AppSpacing.gapMd,
               const AppSectionLabel('Type'),
               AppSpacing.gapSm,
-              AppSegmented<RecipientType>(
+              AppSegmented<PersonType>(
                 value: _type,
                 onChanged: (t) => setState(() => _type = t),
                 segments: const [
-                  AppSegment(value: RecipientType.person, label: 'Person'),
-                  AppSegment(value: RecipientType.merchant, label: 'Merchant'),
-                  AppSegment(value: RecipientType.unsorted, label: 'Unsorted'),
+                  AppSegment(value: PersonType.person, label: 'Person'),
+                  AppSegment(value: PersonType.merchant, label: 'Merchant'),
+                  AppSegment(value: PersonType.unsorted, label: 'Unsorted'),
                 ],
               ),
               AppSpacing.gapMd,
@@ -110,7 +110,7 @@ class _RecipientEditSheetState extends State<RecipientEditSheet> {
               AppSpacing.gapSm,
               SpellingsTable(
                 spellings: spellings,
-                // A recipient keeps at least one spelling.
+                // A person keeps at least one spelling.
                 onRemove: spellings.length > 1 ? _remove : null,
               ),
               AppSpacing.gapSm,

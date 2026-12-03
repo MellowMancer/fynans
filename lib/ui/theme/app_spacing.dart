@@ -91,7 +91,7 @@ abstract final class AppIconSize {
 /// Fixed sizes of shared parts.
 abstract final class AppSize {
   /// The height of a tab that hangs on a card's edge: the transaction card's
-  /// kind tab and the recipient card's Edit tab.
+  /// kind tab and the person card's Edit tab.
   static const double tab = 24;
 }
 

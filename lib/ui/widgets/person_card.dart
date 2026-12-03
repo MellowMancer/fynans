@@ -1,26 +1,26 @@
 import 'package:flutter/material.dart';
-import 'package:fynans/entities/recipient.dart';
+import 'package:fynans/entities/person.dart';
 import 'package:fynans/ui/theme/app_colors.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
 import 'package:fynans/ui/theme/app_typography.dart';
 import 'package:fynans/ui/utils/card_status_text.dart';
 import 'package:fynans/ui/utils/formatters.dart';
-import 'package:fynans/ui/utils/recipient_icons.dart';
+import 'package:fynans/ui/utils/person_icons.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
 import 'package:fynans/ui/widgets/spellings_table.dart';
 
-/// The recipient at a glance, in the form and colours of an outgoing
+/// The person at a glance, in the form and colours of an outgoing
 /// transaction card. The type, in block letters, and its icon sit on one
 /// row over the card's top edge. The name and totals are on the left, the spellings on
 /// the right, and an Edit tab hangs off the bottom edge.
-class RecipientCard extends StatelessWidget {
-  const RecipientCard({
+class PersonCard extends StatelessWidget {
+  const PersonCard({
     super.key,
-    required this.recipient,
+    required this.person,
     required this.onEdit,
   });
 
-  final Recipient recipient;
+  final Person person;
   final VoidCallback onEdit;
 
   /// The opacity of the totals, a step below the name.
@@ -38,7 +38,7 @@ class RecipientCard extends StatelessWidget {
     final fill = colors.outflowFill;
     final muted =
         type.small.copyWith(color: ink.withValues(alpha: _mutedAlpha));
-    final r = recipient;
+    final r = person;
 
     final card = Container(
       decoration: BoxDecoration(
@@ -112,7 +112,7 @@ class RecipientCard extends StatelessWidget {
           // The type and its icon over the card's top edge.
           child: HeroLabel(
             label: r.type.name,
-            icon: recipientTypeIcon(r.type),
+            icon: personTypeIcon(r.type),
             cardColor: fill,
             child: card,
           ),

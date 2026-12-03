@@ -164,15 +164,15 @@ class CardStatements extends Table {
       ];
 }
 
-/// A recipient the user acted on. See `Payee`. Added in version 6.
+/// A person the user acted on. See `Payee`. Added in version 6.
 @DataClassName('PayeeRow')
 class Payees extends Table {
   /// A UUID, so that the row can sync between phones later.
   TextColumn get id => text()();
   TextColumn get name => text()();
 
-  /// The type the user chose; null lets the app classify the recipient.
-  TextColumn get type => textEnum<RecipientType>().nullable()();
+  /// The type the user chose; null lets the app classify the person.
+  TextColumn get type => textEnum<PersonType>().nullable()();
   BoolColumn get pinned => boolean().withDefault(const Constant(false))();
   DateTimeColumn get createdAt => dateTime()();
 
@@ -289,7 +289,7 @@ class AppDatabase extends _$AppDatabase {
             });
           }
           if (from < 6) {
-            // Recipients: only the user's decisions are stored, so nothing
+            // People: only the user's decisions are stored, so nothing
             // is backfilled. Each table only once, as for columns.
             await transaction(() async {
               for (final table in <TableInfo<Table, dynamic>>[

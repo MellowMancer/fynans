@@ -8,7 +8,7 @@ import 'package:fynans/ports/card_statement_repository.dart';
 import 'package:fynans/ports/detected_card_repository.dart';
 import 'package:fynans/ports/payee_repository.dart';
 import 'package:fynans/ports/settings_repository.dart';
-import 'package:fynans/adapters/blocs/recipients/recipient_names_cubit.dart';
+import 'package:fynans/adapters/blocs/people/person_names_cubit.dart';
 import 'package:fynans/adapters/blocs/developer_mode/developer_mode_cubit.dart';
 import 'package:fynans/adapters/blocs/font/font_cubit.dart';
 import 'package:fynans/entities/font_preference.dart';
@@ -122,8 +122,8 @@ class MyApp extends StatelessWidget {
           BlocProvider<FontCubit>(
             create: (_) => FontCubit(settings, initial: fontPreference),
           ),
-          BlocProvider<RecipientNamesCubit>(
-            create: (_) => RecipientNamesCubit(payeeRepository),
+          BlocProvider<PersonNamesCubit>(
+            create: (_) => PersonNamesCubit(payeeRepository),
           ),
         ],
         child: BlocBuilder<ThemeCubit, ThemePreference>(

@@ -18,7 +18,7 @@ abstract final class AppTypography {
   static const List<String> fallback = [symbols];
 
   // --- Headings ---
-  /// Block letters over a hero card's top edge, such as a recipient's type.
+  /// Block letters over a hero card's top edge, such as a person's type.
   /// One per screen, for a short known word.
   static const TextStyle hero = TextStyle(
     fontFamilyFallback: fallback,
