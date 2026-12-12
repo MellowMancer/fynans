@@ -20,8 +20,92 @@ class TransactionsListScreen extends StatefulWidget {
   State<TransactionsListScreen> createState() => _TransactionsListScreenState();
 }
 
-class _TransactionsListScreenState extends State<TransactionsListScreen> {
+/// How far a drag on the period moves the card, as a share of a page, when
+/// the old rows have faded out.
+const double _kDragFadeShare = 0.5;
+
+/// How long a new period's rows take to come in, the stagger included.
+const Duration _kRowsEntrance = Duration(milliseconds: 450);
+
+class _TransactionsListScreenState extends State<TransactionsListScreen>
+    with TickerProviderStateMixin {
   ExpensesView _view = ExpensesView.list;
+
+  /// Brings a new period's rows in: it runs from 0 to 1 when they arrive.
+  late final AnimationController _arrival =
+      AnimationController(vsync: this, duration: _kRowsEntrance, value: 1);
+
+  /// Takes the old period's rows out: it runs from 1 to 0 after a period
+  /// change.
+  late final AnimationController _exit = AnimationController(
+      vsync: this, duration: AppDuration.normal, value: 1)
+    ..addStatusListener(_onExitStatus);
+
+  late final RowMotion _motion = (arrival: _arrival, exit: _exit);
+
+  /// The snapshot whose rows the list shows. While the old rows leave, it is
+  /// still the old period's, though the header shows the new one.
+  AdvancedViewLoadSuccess? _shown;
+
+  /// A new period's snapshot that waits for the old rows to leave.
+  AdvancedViewLoadSuccess? _waiting;
+
+  @override
+  void dispose() {
+    _arrival.dispose();
+    _exit.dispose();
+    super.dispose();
+  }
+
+  /// After a period change, the old period's rows leave. The new period's
+  /// rows come in when they arrive, but not before the old ones are gone.
+  /// Other updates (a filter, a grouping, a new transaction) change the rows
+  /// in place.
+  void _onState(BuildContext context, AdvancedViewState state) {
+    if (state is! AdvancedViewLoadSuccess) return;
+    if (state.snapshotPeriod != state.period) {
+      _waiting = null;
+      // From rest (the ‹ › buttons), the rows start to leave gently. After a
+      // drag, they keep the finger's pace and slow to a stop.
+      _exit.animateBack(0,
+          curve: _exit.isCompleted ? Curves.easeInCubic : Curves.easeOutCubic);
+    } else if (_exit.isAnimating) {
+      _waiting = state;
+    } else if (_exit.isDismissed) {
+      _bringIn(state);
+    } else {
+      _shown = state;
+    }
+  }
+
+  /// Fades the rows with a drag on the period, so they follow the finger:
+  /// out as the card leaves, back in if it springs back. Only the current
+  /// period's rows follow it; after a turn, they leave on their own.
+  void _onPeriodDrag(double share) {
+    final state = context.read<AdvancedViewBloc>().state;
+    if (state is! AdvancedViewLoadSuccess ||
+        state.snapshotPeriod != state.period ||
+        _waiting != null ||
+        _exit.isAnimating) {
+      return;
+    }
+    _exit.value = 1 - (share / _kDragFadeShare).clamp(0.0, 1.0);
+  }
+
+  /// Once the old rows are gone, brings in the rows that waited for them.
+  void _onExitStatus(AnimationStatus status) {
+    final waiting = _waiting;
+    if (!status.isDismissed || waiting == null) return;
+    _waiting = null;
+    setState(() => _bringIn(waiting));
+  }
+
+  /// Shows [state]'s rows, and runs them in from the top.
+  void _bringIn(AdvancedViewLoadSuccess state) {
+    _shown = state;
+    _exit.value = 1;
+    _arrival.forward(from: 0);
+  }
 
   Future<void> _editHierarchy(
     BuildContext context,
@@ -56,7 +140,8 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
         tooltip: 'Add transaction',
         child: const Icon(Icons.add_rounded),
       ),
-      body: BlocBuilder<AdvancedViewBloc, AdvancedViewState>(
+      body: BlocConsumer<AdvancedViewBloc, AdvancedViewState>(
+        listener: _onState,
         // Once a snapshot is on screen, a refetch keeps the page up until
         // the new one arrives, instead of a spinner. The analytics are null
         // only before the first snapshot.
@@ -77,29 +162,40 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
 
           // The header rides inside the list so it scrolls away with the
           // content instead of being pinned to the top.
+          final rows = _shown ?? state;
           final header = AdvancedSummaryCard(
             state: state,
             onEditHierarchy: _editHierarchy,
             onPeriodChanged: (period) => context
                 .read<AdvancedViewBloc>()
                 .add(AdvancedViewPeriodChanged(period)),
+            onPeriodDrag: _onPeriodDrag,
             view: _view,
             onViewChanged: (view) => setState(() => _view = view),
           );
-          if (_view == ExpensesView.charts) {
-            return ListView(
-              padding: AppSpacing.pageInsets,
-              children: [
-                Padding(padding: AppSpacing.headerGapInsets, child: header),
-                SpendingCharts(analytics: state.analytics),
-              ],
-            );
-          }
-          return state.groupingHierarchy.isEmpty
-              ? FlatTransactionList(
-                  transactions: state.transactions, header: header)
-              : HierarchicalTransactionList(
-                  nodes: state.hierarchicalData, header: header);
+          return _view == ExpensesView.charts
+              ? ListView(
+                  padding: AppSpacing.pageInsets,
+                  children: [
+                    Padding(padding: AppSpacing.headerGapInsets, child: header),
+                    StaggeredEntrance(
+                      motion: _motion,
+                      index: 0,
+                      child: SpendingCharts(analytics: rows.analytics),
+                    ),
+                  ],
+                )
+              : rows.groupingHierarchy.isEmpty
+                  ? FlatTransactionList(
+                      transactions: rows.transactions,
+                      header: header,
+                      motion: _motion,
+                    )
+                  : HierarchicalTransactionList(
+                      nodes: rows.hierarchicalData,
+                      header: header,
+                      motion: _motion,
+                    );
         },
       ),
     );

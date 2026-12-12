@@ -8,18 +8,84 @@ import 'package:fynans/ui/theme/app_typography.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
 import 'package:fynans/ui/widgets/transaction_swipe_row.dart';
 
+/// How many rows start later than the one above them. Rows below this one
+/// come in with it, so a long list does not keep the user waiting.
+const _kStaggeredRows = 8;
+
+/// How much later each staggered row starts, as a share of the arrival.
+const _kStaggerStep = 0.06;
+
+/// How long one row takes to come in, as a share of the arrival.
+const _kRowShare = 0.5;
+
+/// How far a row rises as it comes in.
+const _kRowRise = AppSpacing.lg;
+
+/// How the rows of a list come and go. [arrival] runs from 0 to 1 to bring
+/// them in, one after another. [exit] runs from 1 to 0 to take them out, all
+/// together. Each one starts from what the other left on screen.
+typedef RowMotion = ({Animation<double> arrival, Animation<double> exit});
+
+/// Moves [child] with [motion]: it fades in and rises into place, a little
+/// after the row before it, so the rows of a list arrive top to bottom. On
+/// the exit, it fades and sinks.
+class StaggeredEntrance extends StatelessWidget {
+  const StaggeredEntrance({
+    super.key,
+    required this.motion,
+    required this.index,
+    required this.child,
+  });
+
+  final RowMotion motion;
+  final int index;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final start = index.clamp(0, _kStaggeredRows) * _kStaggerStep;
+    final arrival =
+        Interval(start, start + _kRowShare, curve: Curves.easeOutCubic);
+    return AnimatedBuilder(
+      animation: Listenable.merge([motion.arrival, motion.exit]),
+      child: child,
+      builder: (context, child) {
+        // The exit is linear here, so that it can follow a finger.
+        final shown =
+            arrival.transform(motion.arrival.value) * motion.exit.value;
+        return Opacity(
+          opacity: shown,
+          child: Transform.translate(
+            offset: Offset(0, (1 - shown) * _kRowRise),
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// [child] through [StaggeredEntrance], or as it is without [motion].
+Widget _enter(RowMotion? motion, int index, Widget child) => motion == null
+    ? child
+    : StaggeredEntrance(motion: motion, index: index, child: child);
+
 /// Flat, date-ordered list, for the view with no grouping.
 class FlatTransactionList extends StatelessWidget {
   const FlatTransactionList({
     super.key,
     required this.transactions,
     this.header,
+    this.motion,
   });
 
   final List<Transaction> transactions;
 
   /// Scrolls away with the content rather than staying pinned.
   final Widget? header;
+
+  /// Brings the rows in and takes them out. The header does not move.
+  final RowMotion? motion;
 
   // Opening one row closes the row that is open.
   @override
@@ -48,8 +114,14 @@ class FlatTransactionList extends StatelessWidget {
             child: header,
           ));
         }
-        if (transactions.isEmpty) return _inGutter(_noTransactions);
-        return TransactionSwipeRow(transaction: transactions[index - leading]);
+        final row = index - leading;
+        return _enter(
+          motion,
+          row,
+          transactions.isEmpty
+              ? _inGutter(_noTransactions)
+              : TransactionSwipeRow(transaction: transactions[row]),
+        );
       },
     );
   }
@@ -71,12 +143,16 @@ class HierarchicalTransactionList extends StatelessWidget {
     super.key,
     required this.nodes,
     this.header,
+    this.motion,
   });
 
   final List<HierarchyNode> nodes;
 
   /// Scrolls away with the content rather than staying pinned.
   final Widget? header;
+
+  /// Brings the groups in and takes them out. The header does not move.
+  final RowMotion? motion;
 
   // Opening one row closes the row that is open.
   @override
@@ -96,8 +172,12 @@ class HierarchicalTransactionList extends StatelessWidget {
             child: header,
           );
         }
-        if (nodes.isEmpty) return _noTransactions;
-        return HierarchyNodeTile(node: nodes[index - leading]);
+        final row = index - leading;
+        return _enter(
+          motion,
+          row,
+          nodes.isEmpty ? _noTransactions : HierarchyNodeTile(node: nodes[row]),
+        );
       },
     );
   }
