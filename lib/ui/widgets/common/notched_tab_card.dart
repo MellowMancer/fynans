@@ -75,6 +75,10 @@ class NotchedTabCard extends StatelessWidget {
       children: [
         Material(
           color: fill,
+          // The slide sets the shape on every frame, so the shape needs no
+          // animation of its own. Material's would lag behind the finger,
+          // and it snaps, because a NotchedCardBorder cannot be blended.
+          animationDuration: Duration.zero,
           shape: NotchedCardBorder(
             notch: Size(tabWidth + gap, AppSize.tab + gap),
             side: edge,
@@ -88,6 +92,7 @@ class NotchedTabCard extends StatelessWidget {
           bottom: 0,
           child: Material(
             color: fill,
+            animationDuration: Duration.zero,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.only(
                 topLeft: radius,
