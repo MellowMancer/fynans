@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fynans/adapters/blocs/advanced_view/advanced_view_bloc.dart';
-import 'package:fynans/entities/date_range.dart';
+import 'package:fynans/entities/period.dart';
 import 'package:fynans/entities/monthly_summary.dart';
 import 'package:fynans/ports/transaction_repository.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
@@ -10,13 +10,18 @@ import 'package:fynans/ui/utils/filter_chips.dart';
 import 'package:fynans/ui/utils/formatters.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
 import 'package:fynans/entities/transaction_filter.dart';
-import 'package:fynans/ui/widgets/date_range_selector.dart';
+import 'package:fynans/ui/widgets/period_bar.dart';
 import 'package:fynans/ui/widgets/transaction_filter_sheet.dart';
-import 'package:fynans/use_cases/date_range_presets.dart';
 import 'package:fynans/ui/theme/app_colors.dart';
 
 /// The size of the net figure, the page's main number.
 const _heroSize = 50.0;
+
+/// The net figure's line height, as a multiple of its size.
+const _heroLineHeight = 1.1;
+
+/// How much of the row the ghost amount fills.
+const _ghostWidthFactor = 0.6;
 
 /// Net position, with the inflow/outflow split revealed on tap.
 class TransactionTotals extends StatefulWidget {
@@ -24,9 +29,14 @@ class TransactionTotals extends StatefulWidget {
     super.key,
     required this.summary,
     this.initiallyExpanded = false,
+    this.ghost = false,
   });
 
   final MonthlySummary summary;
+
+  /// Shows a placeholder bar in place of the amount, and does not expand:
+  /// for a period whose figures have not loaded.
+  final bool ghost;
 
   /// Start with the split already showing.
   final bool initiallyExpanded;
@@ -47,7 +57,9 @@ class _TransactionTotalsState extends State<TransactionTotals> {
       mainAxisSize: MainAxisSize.min,
       children: [
         InkWell(
-          onTap: () => setState(() => _expanded = !_expanded),
+          onTap: widget.ghost
+              ? null
+              : () => setState(() => _expanded = !_expanded),
           borderRadius: AppRadius.smAll,
           child: Row(
             children: [
@@ -58,15 +70,36 @@ class _TransactionTotalsState extends State<TransactionTotals> {
                   children: [
                     const AppSectionLabel('Net for this period'),
                     AppSpacing.gapXs,
-                    MoneyText(
-                      net,
-                      signed: true,
-                      fit: true,
-                      style: context.type.amount.copyWith(
-                        fontSize: _heroSize,
-                        fontWeight: FontWeight.w700,
-                        height: 1.1,
+                    AnimatedSwitcher(
+                      duration: AppDuration.fast,
+                      // The ghost and the amount both start at the left.
+                      layoutBuilder: (current, previous) => Stack(
+                        alignment: Alignment.centerLeft,
+                        children: [...previous, if (current != null) current],
                       ),
+                      child: widget.ghost
+                          ? FractionallySizedBox(
+                              widthFactor: _ghostWidthFactor,
+                              alignment: Alignment.centerLeft,
+                              child: Container(
+                                key: const ValueKey('ghost-amount'),
+                                height: _heroSize * _heroLineHeight,
+                                decoration: BoxDecoration(
+                                  color: context.colors.surfaceMuted,
+                                  borderRadius: AppRadius.smAll,
+                                ),
+                              ),
+                            )
+                          : MoneyText(
+                              net,
+                              signed: true,
+                              fit: true,
+                              style: context.type.amount.copyWith(
+                                fontSize: _heroSize,
+                                fontWeight: FontWeight.w700,
+                                height: _heroLineHeight,
+                              ),
+                            ),
                     ),
                   ],
                 ),
@@ -88,7 +121,7 @@ class _TransactionTotalsState extends State<TransactionTotals> {
           duration: AppDuration.normal,
           curve: Curves.fastOutSlowIn,
           alignment: Alignment.topCenter,
-          child: _expanded
+          child: _expanded && !widget.ghost
               ? Padding(
                   padding: const EdgeInsets.only(top: AppSpacing.md),
                   child: Column(
@@ -123,73 +156,74 @@ class _TransactionTotalsState extends State<TransactionTotals> {
 /// What the Expenses tab shows under its range card.
 enum ExpensesView { list, charts }
 
-/// Advanced header: pick a span with preset chips, then group and filter it,
-/// then pick the list or the charts.
+/// The Expenses header: the period and its net (they swipe together), then
+/// the grouping and the filter, then the list or the charts.
 class AdvancedSummaryCard extends StatelessWidget {
   const AdvancedSummaryCard({
     super.key,
     required this.state,
-    required this.onRangeChanged,
+    required this.onPeriodChanged,
+    this.onPeriodDrag,
     required this.onEditHierarchy,
     required this.view,
     required this.onViewChanged,
   });
 
   final AdvancedViewLoadSuccess state;
-  final void Function(DateRange range, DateRangePreset preset) onRangeChanged;
+  final ValueChanged<Period> onPeriodChanged;
+
+  /// See [PeriodBar.onDrag].
+  final ValueChanged<double>? onPeriodDrag;
   final void Function(BuildContext, AdvancedViewLoadSuccess) onEditHierarchy;
   final ExpensesView view;
   final ValueChanged<ExpensesView> onViewChanged;
 
   @override
   Widget build(BuildContext context) {
-    return AppScreenHeader(
-      label: 'Statement Period',
-      title: Fmt.range(state.range),
-      // The quick spans live behind this button, on the same row as the range
-      // they set, instead of taking a whole chip row in the card.
-      trailing: AppIconButton(
-        icon: Icons.calendar_today_outlined,
-        tooltip: 'Change date range',
-        selected: state.preset.isCustom,
-        onPressed: () => showDateRangeSheet(
-          context: context,
-          selected: state.preset,
-          currentRange: state.range,
-          onChanged: onRangeChanged,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        PeriodBar(
+          period: state.period,
+          onChanged: onPeriodChanged,
+          onDrag: onPeriodDrag,
+          ghost: TransactionTotals(summary: MonthlySummary.empty, ghost: true),
+          // Until the new period's snapshot arrives, the figures are the old
+          // period's, so the amount shows as a ghost.
+          child: TransactionTotals(
+            summary: state.summary,
+            ghost: state.snapshotPeriod != state.period,
+          ),
         ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TransactionTotals(summary: state.summary),
-          AppSpacing.gapMd,
-          const Divider(),
-          AppSpacing.gapMd,
-          AdvancedFilterControls(
-            state: state,
-            onEditHierarchy: onEditHierarchy,
-          ),
-          AppSpacing.gapMd,
-          AppSegmented<ExpensesView>(
-            value: view,
-            onChanged: onViewChanged,
-            segments: const [
-              AppSegment(
-                value: ExpensesView.list,
-                label: 'List',
-                icon: Icons.view_agenda_outlined,
-              ),
-              AppSegment(
-                value: ExpensesView.charts,
-                label: 'Charts',
-                icon: Icons.donut_small_outlined,
-              ),
-            ],
-          ),
-        ],
-      ),
+        AppSpacing.gapMd,
+        const Divider(),
+        AppSpacing.gapMd,
+        AdvancedFilterControls(
+          state: state,
+          onEditHierarchy: onEditHierarchy,
+        ),
+        AppSpacing.gapMd,
+        AppSegmented<ExpensesView>(
+          value: view,
+          onChanged: onViewChanged,
+          segments: const [
+            AppSegment(
+              value: ExpensesView.list,
+              label: 'List',
+              icon: Icons.view_agenda_outlined,
+            ),
+            AppSegment(
+              value: ExpensesView.charts,
+              label: 'Charts',
+              icon: Icons.donut_small_outlined,
+            ),
+          ],
+        ),
+        // The rule that closes the header.
+        AppSpacing.gapMd,
+        const Divider(),
+      ],
     );
   }
 }

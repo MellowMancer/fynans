@@ -15,11 +15,17 @@ final class AdvancedViewFailure extends AdvancedViewState {
 }
 
 final class AdvancedViewLoadSuccess extends AdvancedViewState {
-  final DateRange range;
+  /// The span shown, and the rule that steps it.
+  final Period period;
 
-  /// Which quick-span chip produced [range]; [DateRangePreset.custom] when the
-  /// user picked their own dates.
-  final DateRangePreset preset;
+  /// The dates of [period].
+  DateRange get range => period.range;
+
+  /// The period that [transactions], [summary] and [analytics] belong to.
+  /// It lags [period] from a period change until the new period's first
+  /// snapshot, and it is null before the first snapshot.
+  final Period? snapshotPeriod;
+
   /// Empty for no grouping: the view then lists [transactions] flat.
   final List<GroupingOption> groupingHierarchy;
   final TransactionFilter filter;
@@ -33,8 +39,8 @@ final class AdvancedViewLoadSuccess extends AdvancedViewState {
   final SpendingAnalytics? analytics;
 
   const AdvancedViewLoadSuccess({
-    required this.range,
-    required this.preset,
+    required this.period,
+    this.snapshotPeriod,
     required this.groupingHierarchy,
     this.filter = const TransactionFilter.empty(),
     required this.hierarchicalData,
@@ -44,8 +50,8 @@ final class AdvancedViewLoadSuccess extends AdvancedViewState {
   });
 
   AdvancedViewLoadSuccess copyWith({
-    DateRange? range,
-    DateRangePreset? preset,
+    Period? period,
+    Period? snapshotPeriod,
     List<GroupingOption>? groupingHierarchy,
     TransactionFilter? filter,
     List<HierarchyNode>? hierarchicalData,
@@ -54,8 +60,8 @@ final class AdvancedViewLoadSuccess extends AdvancedViewState {
     SpendingAnalytics? analytics,
   }) {
     return AdvancedViewLoadSuccess(
-      range: range ?? this.range,
-      preset: preset ?? this.preset,
+      period: period ?? this.period,
+      snapshotPeriod: snapshotPeriod ?? this.snapshotPeriod,
       groupingHierarchy: groupingHierarchy ?? this.groupingHierarchy,
       filter: filter ?? this.filter,
       hierarchicalData: hierarchicalData ?? this.hierarchicalData,

@@ -57,6 +57,12 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
         child: const Icon(Icons.add_rounded),
       ),
       body: BlocBuilder<AdvancedViewBloc, AdvancedViewState>(
+        // Once a snapshot is on screen, a refetch keeps the page up until
+        // the new one arrives, instead of a spinner. The analytics are null
+        // only before the first snapshot.
+        buildWhen: (previous, current) => !(current is AdvancedViewLoading &&
+            previous is AdvancedViewLoadSuccess &&
+            previous.analytics != null),
         builder: (context, state) {
           if (state is AdvancedViewFailure) {
             return AppErrorView(
@@ -74,9 +80,9 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
           final header = AdvancedSummaryCard(
             state: state,
             onEditHierarchy: _editHierarchy,
-            onRangeChanged: (range, preset) => context
+            onPeriodChanged: (period) => context
                 .read<AdvancedViewBloc>()
-                .add(AdvancedViewRangeChanged(range, preset)),
+                .add(AdvancedViewPeriodChanged(period)),
             view: _view,
             onViewChanged: (view) => setState(() => _view = view),
           );

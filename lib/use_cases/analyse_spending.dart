@@ -3,7 +3,7 @@ import 'package:fynans/entities/grouping_option.dart';
 import 'package:fynans/entities/spending_analytics.dart';
 import 'package:fynans/entities/transaction.dart';
 import 'package:fynans/use_cases/build_transaction_hierarchy.dart';
-import 'package:fynans/use_cases/date_range_presets.dart';
+import 'package:fynans/entities/period.dart';
 
 /// Number of individual slices shown before the rest fold into "Others".
 const int kAnalyticsTopN = 5;
