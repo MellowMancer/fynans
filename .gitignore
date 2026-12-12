@@ -50,3 +50,7 @@ coverage/
 
 .env
 **/google-services.json
+
+# Real bank SMS for the parser corpus: account digits and balances stay local.
+test/fixtures/sms/*.json
+!test/fixtures/sms/corpus.schema.json
