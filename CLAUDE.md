@@ -49,8 +49,9 @@ A `BottomNavigationBar` with 3 tabs hosted in an `IndexedStack`:
 
 Cards and People are built on their first visit. The tabs have no app bar
 of their own: the main app bar names the open tab. Detail screens push on top
-with a back arrow. The drawer (`AppDrawer`) holds settings only: appearance,
-font and Developer Mode. Planned: a Home tab, so the bar goes back to four tabs.
+with a back arrow. The drawer (`AppDrawer`) holds Developer Mode and opens
+**Settings** (`SettingsScreen`): appearance (light, dark or auto), the accent
+colour and the font, each a cubit persisted through `SettingsRepository`. Planned: a Home tab, so the bar goes back to four tabs.
 
 ### State Management (`lib/adapters/blocs/`)
 Uses `flutter_bloc`. A cubit holds one piece of screen state and is the only thing that changes it: widgets read `state` and call its methods, and it publishes a new state with `emit`. Screens create their own cubits with `BlocProvider`; the root ones are listed under Entry Point. A bloc (`AdvancedViewBloc`) does the same, but takes event objects instead of method calls. A cubit that follows one changing query (a month, a range) keeps it in a `LatestSubscription` (`lib/adapters/blocs/latest_subscription.dart`): `switchTo` cancels the old stream before it opens the new one, drops late events from the old one, and runs `onStart` (where the loading state is emitted) after the cancel. In a widget test, a fake repository's `cancel()` resumes on the real event loop, not in fake time: after a change that refetches, call `await tester.runAsync(() => Future<void>.delayed(Duration.zero))` before `pumpAndSettle`.
@@ -99,6 +100,37 @@ theme, so colour comes from `context.type.h2`, which resolves against the active
 `AppColors`. `AppTheme._build` is one builder called twice, so the two themes
 cannot drift; `AppColors.lerp` animates the crossfade. Anything needing a colour
 outside a widget (e.g. `TagHelper`) stores a *palette slot*, not a `Color`.
+
+**Accent presets.** The accent is a choice in Settings (`AccentPreference`:
+mango, the default, sky, lilac, teal, wallpaper, or custom: a hue picked
+on a wheel, `showHueWheelSheet`; the cubit state is an `AccentChoice`, the
+preference and the custom hue). For wallpaper, `main`
+reads the wallpaper's hue at start-up (`dynamic_color`, Android 12 and
+later; elsewhere the swatch is hidden and the choice falls back to mango), and
+`AppAccent.fromHue` builds the shades from Material tonal steps, moving a hue
+near the green or the red at least 35° away from it. The contrast test sweeps
+the whole hue circle. `AppAccent` holds each preset's four
+shades (base, pale tint, dark tint, deep text shade), and
+`AppColors.lightFor`/`darkFor` put them into the accent tokens, so widgets
+need no change. Never read `AppPalette.mango` in a widget; "mango" below means
+the chosen accent. A new preset must pass `palette_contrast_test`, which runs
+every rule for every preset in both themes and keeps each accent clear of the
+green and the red. The launcher icon follows the accent: `AndroidManifest.xml` has one
+activity-alias per accent (`.IconMango`, on at install, `.IconSky`…,
+`.IconWallpaper`), and `MainActivity.kt` turns on the chosen one when the app
+goes to the background (`onStop`), because a switch while the app shows can
+close it. `AccentCubit` asks for it through the `AppIconSwitcher` port
+(`MethodChannelAppIconSwitcher`, channel `fynans/app_icon`). The wallpaper
+icon uses `@android:color/system_accent1_200`, so the launcher redraws it
+from the wallpaper (Android 12+); the in-app green/red guard does not reach
+it. A custom hue snaps to the nearest 15° for the icon
+(`iconHueFor`, `.IconHue0` to `.IconHue345`); those icons' colours are
+generated from `AppAccent.fromHue` by `test/android/hue_icons_test.dart`,
+which fails if they drift: after a change to `fromHue`, run
+`UPDATE_ICONS=1 flutter test test/android/hue_icons_test.dart`. **Gotcha:** `flutter run` starts the first launcher entry in the
+manifest, `.IconMango`; while another accent's icon is on, that alias is off,
+so `flutter run` installs the app but cannot start it. Pick Mango before a
+debug run, or open the app from the launcher.
 
 **Colour scheme: yellow and black.** `highlight` (mango) under `onFill`
 (near-black) is the app's signature. A default `AppCard` is mango, and it maps
