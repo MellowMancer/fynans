@@ -80,12 +80,16 @@ class AppMetricTile extends StatelessWidget {
     required this.amount,
     this.tone = MoneyTone.neutral,
     this.icon,
+    this.decimals = 0,
   });
 
   final String label;
   final double amount;
   final MoneyTone tone;
   final IconData? icon;
+
+  /// Whole rupees by default: a tile is a summary. A bill to pay passes 2.
+  final int decimals;
 
   @override
   Widget build(BuildContext context) {
@@ -105,7 +109,7 @@ class AppMetricTile extends StatelessWidget {
           // The label stays grey: only the figure carries the tone.
           AppSectionLabel(label, icon: icon),
           AppSpacing.gapXs,
-          MoneyText(amount, tone: tone, fit: true),
+          MoneyText(amount, tone: tone, decimals: decimals, fit: true),
         ],
       ),
     );

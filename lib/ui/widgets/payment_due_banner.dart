@@ -54,6 +54,8 @@ class PaymentDueBanner extends StatelessWidget {
                 label: 'Total due',
                 amount: s.totalDue!,
                 tone: MoneyTone.negative,
+                // Paid to the paisa, so it keeps them.
+                decimals: 2,
               ),
             ),
           if (s.totalDue != null && s.minimumDue != null) AppSpacing.hGapSm,
@@ -63,6 +65,8 @@ class PaymentDueBanner extends StatelessWidget {
                 label: 'Min due',
                 amount: s.minimumDue!,
                 tone: MoneyTone.neutral,
+                // Paid to the paisa, so it keeps them.
+                decimals: 2,
               ),
             ),
         ],
