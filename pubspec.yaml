@@ -30,6 +30,8 @@ dependencies:
   bloc: ^9.0.0
   meta: ^1.16.0
   flutter_slidable: ^4.0.3
+  dynamic_color: ^2.1.0
+  material_color_utilities: any
 
 dev_dependencies:
   # Used by test/ui/font_assets_test.dart to read the declared font assets.

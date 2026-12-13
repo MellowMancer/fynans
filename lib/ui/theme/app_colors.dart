@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fynans/ui/theme/app_accent.dart';
 import 'package:fynans/ui/theme/app_palette.dart';
 
 /// Tier 2: semantic colour tokens, resolved per theme.
@@ -168,6 +169,28 @@ class AppColors extends ThemeExtension<AppColors> {
       AppPalette.primaryDusty,
     ],
   );
+
+  /// [light] with [accent] in place of mango.
+  static AppColors lightFor(AppAccent accent) => light.copyWith(
+        surfaceAccent: accent.tintLight,
+        highlight: accent.base,
+        onAccent: accent.base,
+        accentSoft: accent.tintLight,
+        accentText: accent.deep,
+        primarySoft: accent.tintLight,
+      );
+
+  /// [dark] with [accent] in place of mango.
+  static AppColors darkFor(AppAccent accent) => dark.copyWith(
+        highlight: accent.base,
+        outflowIcon: accent.base,
+        accent: accent.base,
+        accentStrong: accent.base,
+        accentSoft: accent.tintDark,
+        accentText: accent.base,
+        primary: accent.base,
+        primarySoft: accent.tintDark,
+      );
 
   static const AppColors dark = AppColors(
     canvas: AppPalette.neutral900,

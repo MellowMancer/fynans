@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fynans/ui/theme/app_accent.dart';
 import 'package:fynans/ui/theme/app_colors.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
 import 'package:fynans/ui/theme/app_typography.dart';
@@ -6,13 +7,19 @@ import 'package:fynans/ui/theme/app_typography.dart';
 /// Builds the app's [ThemeData] so stock Material widgets pick up the palette
 /// and the app's type scale without per-widget overrides.
 abstract final class AppTheme {
-  /// The light theme, with [fonts] for the type roles.
-  static ThemeData light([AppFonts fonts = AppFonts.standard]) =>
-      _build(AppColors.light, Brightness.light, fonts);
+  /// The light theme, with [fonts] for the type roles and [accent] as the
+  /// accent colour.
+  static ThemeData light(
+          [AppFonts fonts = AppFonts.standard,
+          AppAccent accent = AppAccent.mango]) =>
+      _build(AppColors.lightFor(accent), Brightness.light, fonts);
 
-  /// The dark theme, with [fonts] for the type roles.
-  static ThemeData dark([AppFonts fonts = AppFonts.standard]) =>
-      _build(AppColors.dark, Brightness.dark, fonts);
+  /// The dark theme, with [fonts] for the type roles and [accent] as the
+  /// accent colour.
+  static ThemeData dark(
+          [AppFonts fonts = AppFonts.standard,
+          AppAccent accent = AppAccent.mango]) =>
+      _build(AppColors.darkFor(accent), Brightness.dark, fonts);
 
   static ThemeData _build(
       AppColors colors, Brightness brightness, AppFonts fonts) {

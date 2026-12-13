@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fynans/ui/theme/app_colors.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
-import 'package:fynans/ui/theme/app_theme.dart';
 import 'package:fynans/ui/theme/app_typography.dart';
 import 'package:fynans/ui/widgets/common/app_labels.dart';
 
@@ -70,27 +69,20 @@ class AppCard extends StatelessWidget {
 
   final CrossAxisAlignment crossAxisAlignment;
 
-  /// The theme inside an ink card, built once per font choice and
-  /// brightness. On dark, the dark theme: light text, mango accents. On light,
-  /// the light theme, so the card and the sheets that open from it match the
-  /// page. Green and red would add two more colours, so money follows the
-  /// transaction cards instead: money in is mango (as text on dark, as a pale
-  /// tile on light), money out is the plain ink, on neutral panels.
-  static final _inkThemesByBrightness = <(AppFonts, Brightness), ThemeData>{};
+  /// The theme inside an ink card: the page's own theme (fonts, brightness
+  /// and accent included), so the card and the sheets that open from it
+  /// match the page. Money in keeps the theme's green; red stays for
+  /// warnings, and money out is plain ink. Built once per page theme.
+  static final _inkThemes = Expando<ThemeData>();
 
-  static ThemeData _inkTheme(AppFonts fonts, Brightness brightness) =>
-      _inkThemesByBrightness.putIfAbsent(
-          (fonts, brightness), () => _buildInkTheme(fonts, brightness));
+  static ThemeData _inkTheme(ThemeData page) =>
+      _inkThemes[page] ??= _buildInkTheme(page);
 
-  static ThemeData _buildInkTheme(AppFonts fonts, Brightness brightness) {
-    final dark = brightness == Brightness.dark;
-    final c = dark ? AppColors.dark : AppColors.light;
-    final theme = dark ? AppTheme.dark(fonts) : AppTheme.light(fonts);
-    return theme.copyWith(
+  static ThemeData _buildInkTheme(ThemeData page) {
+    final c = page.extension<AppColors>()!;
+    return page.copyWith(
       extensions: [
-        fonts,
-        // Money in keeps the theme's green. Red stays for warnings, and
-        // money out is plain ink.
+        ...page.extensions.values.where((e) => e is! AppColors),
         c.copyWith(
           danger: c.ink,
           dangerSoft: c.surfaceMuted,
@@ -185,10 +177,9 @@ class AppCard extends StatelessWidget {
   /// the dark page, paper grey on the light one.
   Widget _inkCard(BuildContext context) {
     final colors = context.colors;
-    final brightness = Theme.of(context).brightness;
     final fill = inkFillOf(context);
     return Theme(
-      data: _inkTheme(context.fonts, brightness),
+      data: _inkTheme(Theme.of(context)),
       child: Builder(
         builder: (context) => _card(
           context,

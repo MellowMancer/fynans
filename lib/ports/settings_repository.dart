@@ -1,3 +1,4 @@
+import 'package:fynans/entities/accent_preference.dart';
 import 'package:fynans/entities/font_preference.dart';
 import 'package:fynans/entities/theme_preference.dart';
 
@@ -16,4 +17,14 @@ abstract class SettingsRepository {
   Future<FontPreference> readFontPreference();
 
   Future<void> writeFontPreference(FontPreference preference);
+
+  /// The stored accent choice, or [AccentPreference.mango] if never set.
+  Future<AccentPreference> readAccentPreference();
+
+  Future<void> writeAccentPreference(AccentPreference preference);
+
+  /// The stored custom accent hue, or [defaultCustomHue] if never set.
+  Future<double> readAccentHue();
+
+  Future<void> writeAccentHue(double hue);
 }

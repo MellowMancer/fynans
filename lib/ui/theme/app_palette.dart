@@ -60,6 +60,23 @@ abstract final class AppPalette {
   /// Mango — the transaction cards' colour, always paired with near-black.
   static const Color mango = Color(0xFFF4B23E);
 
+  // --- Other accents: a base under near-black text, a pale and a dark tint
+  // as soft fills, and a deep shade for text on the light theme ---
+  static const Color sky = Color(0xFF7CC4F2);
+  static const Color skyTintLight = Color(0xFFD8EDFB);
+  static const Color skyTintDark = Color(0xFF1F2E38);
+  static const Color skyDeep = Color(0xFF1D5E8A);
+
+  static const Color lilac = Color(0xFFB9A6F5);
+  static const Color lilacTintLight = Color(0xFFE8E1FC);
+  static const Color lilacTintDark = Color(0xFF2C2738);
+  static const Color lilacDeep = Color(0xFF5A42AE);
+
+  static const Color teal = Color(0xFF5CCFC2);
+  static const Color tealTintLight = Color(0xFFD3F2EE);
+  static const Color tealTintDark = Color(0xFF1E3331);
+  static const Color tealDeep = Color(0xFF16675E);
+
   // --- Neutral ramp, deepened from Gunmetal ---
   static const Color neutral900 = Color(0xFF1B1C1B);
   static const Color neutral800 = Color(0xFF232423);
