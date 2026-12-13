@@ -84,10 +84,6 @@ class _DeveloperModeToggle extends StatelessWidget {
     return SwitchListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
       title: Text('Developer Mode', style: context.type.bodyStrong),
-      // subtitle: Text(
-      //   'Shows the original SMS in transaction details',
-      //   style: context.type.small,
-      // ),
       value: context.watch<DeveloperModeCubit>().state,
       onChanged: (on) => context.read<DeveloperModeCubit>().set(on),
     );

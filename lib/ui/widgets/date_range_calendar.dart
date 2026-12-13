@@ -340,7 +340,8 @@ class _WeekRow extends StatelessWidget {
                   top: 0,
                   bottom: 0,
                   child: Container(
-                    margin: const EdgeInsets.symmetric(vertical: 2),
+                    margin:
+                        const EdgeInsets.symmetric(vertical: AppSpacing.xxs),
                     decoration: BoxDecoration(
                       color: context.colors.accentSoft,
                       border: Border.all(color: context.colors.accent),

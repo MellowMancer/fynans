@@ -17,6 +17,10 @@ const int _kAxisLabels = 6;
 const double _kChartHeight = 190;
 const double _kPieDiameter = 148;
 
+/// The pie's ring: its thickness and the hole inside it.
+const double _kPieRing = 26;
+const double _kPieHole = 42;
+
 /// How far the last part's mango blends into the card's fill, so that it
 /// stays visible.
 const double _kRampFade = 0.65;
@@ -283,11 +287,10 @@ class _SpendingByCategoryCard extends StatelessWidget {
       color: fill,
       value: slice.amount,
       title: '${slice.percentage.toStringAsFixed(0)}%',
-      radius: 26,
-      titleStyle: context.type.monoSmall.copyWith(
+      radius: _kPieRing,
+      titleStyle: context.type.label.copyWith(
         color: context.colors.inkOn(fill),
         fontWeight: FontWeight.w700,
-        fontSize: 10,
       ),
     );
   }
@@ -317,8 +320,8 @@ class _SpendingByCategoryCard extends StatelessWidget {
             width: _kPieDiameter,
             child: PieChart(
               PieChartData(
-                centerSpaceRadius: 42,
-                sectionsSpace: 2,
+                centerSpaceRadius: _kPieHole,
+                sectionsSpace: AppSpacing.xxs,
                 sections: [
                   for (final slice in slices) _section(context, slice),
                 ],

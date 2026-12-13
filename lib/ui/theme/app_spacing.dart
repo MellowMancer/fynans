@@ -93,6 +93,10 @@ abstract final class AppSize {
   /// The height of a tab that hangs on a card's edge: the transaction card's
   /// kind tab and the person card's Edit tab.
   static const double tab = 24;
+
+  /// The height of a form screen's app bar (Add transaction, Add card): room
+  /// for a title over a one-line hint.
+  static const double formBar = 68;
 }
 
 /// Animation durations.

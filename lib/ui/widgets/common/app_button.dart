@@ -56,7 +56,8 @@ class AppButton extends StatelessWidget {
             child: CircularProgressIndicator(strokeWidth: 2, color: fg),
           )
         else if (icon != null)
-          Icon(icon, size: isDense ? 14 : 16, color: fg),
+          Icon(icon,
+              size: isDense ? AppIconSize.sm : AppIconSize.md, color: fg),
         if (loading || icon != null) AppSpacing.hGapSm,
         // Shrinks with an ellipsis when the row is too narrow for the label.
         Flexible(
