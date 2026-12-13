@@ -43,9 +43,8 @@ class AppSegmented<T> extends StatelessWidget {
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: colors.surfaceMuted,
+        color: colors.controlFill,
         borderRadius: AppRadius.pillAll,
-        border: Border.all(color: colors.border),
       ),
       child: Padding(
         padding: const EdgeInsets.all(_trackInset),

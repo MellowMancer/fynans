@@ -80,7 +80,7 @@ class _PillChoice<T> extends StatelessWidget {
           AppPill(
             label,
             icon: icon,
-            tone: value == selected ? AppPillTone.accent : AppPillTone.outline,
+            tone: value == selected ? AppPillTone.accent : AppPillTone.muted,
             onTap: () => onSelect(value),
           ),
       ],

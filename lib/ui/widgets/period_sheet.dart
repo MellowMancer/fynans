@@ -53,7 +53,7 @@ class PeriodSheet extends StatelessWidget {
                     unit.label,
                     tone: unit == selectedUnit
                         ? AppPillTone.accent
-                        : AppPillTone.outline,
+                        : AppPillTone.muted,
                     onTap: () =>
                         Navigator.pop(context, CalendarPeriod(unit, today)),
                   ),

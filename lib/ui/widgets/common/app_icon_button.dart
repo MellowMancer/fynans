@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:fynans/ui/theme/app_colors.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
 
-/// A compact bordered icon button, matching [AppButton]'s secondary look for
+/// A compact grey icon button, matching [AppButton]'s secondary look for
 /// places where a label would crowd the row.
 class AppIconButton extends StatelessWidget {
   const AppIconButton({
@@ -30,19 +30,13 @@ class AppIconButton extends StatelessWidget {
             : context.colors.ink;
 
     final button = Material(
-      color: selected ? context.colors.accentSoft : context.colors.surface,
+      color: selected ? context.colors.accentSoft : context.colors.controlFill,
       borderRadius: AppRadius.mdAll,
       child: InkWell(
         onTap: onPressed,
         borderRadius: AppRadius.mdAll,
         child: Container(
           padding: const EdgeInsets.all(AppSpacing.sm + 1),
-          decoration: BoxDecoration(
-            borderRadius: AppRadius.mdAll,
-            border: Border.all(
-              color: selected ? context.colors.accent : context.colors.borderStrong,
-            ),
-          ),
           child: Icon(icon, size: AppIconSize.md, color: foreground),
         ),
       ),

@@ -130,7 +130,7 @@ class _PeopleViewState extends State<_PeopleView> {
               ),
           ],
           child: AppPill(_sort.label,
-              icon: Icons.sort, tone: AppPillTone.outline),
+              icon: Icons.sort, tone: AppPillTone.muted),
         ),
         AppSpacing.hGapSm,
         PopupMenuButton<_Filter>(
@@ -150,7 +150,7 @@ class _PeopleViewState extends State<_PeopleView> {
           child: AppPill(
             _filters.isEmpty ? 'Filter' : 'Filter (${_filters.length})',
             icon: Icons.filter_list,
-            tone: _filters.isEmpty ? AppPillTone.outline : AppPillTone.accent,
+            tone: _filters.isEmpty ? AppPillTone.muted : AppPillTone.accent,
           ),
         ),
       ],

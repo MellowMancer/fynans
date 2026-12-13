@@ -16,6 +16,9 @@ const double _kAaLarge = 3.0;
 /// Distance below which two fills start reading as the same colour in a chart.
 const double _kMinDeltaE = 18;
 
+/// How far an unoutlined control's fill must sit from the page and a card.
+const double _kMinControlDeltaE = 6;
+
 /// The step, in degrees, between the wallpaper hues that are checked.
 const _kHueStep = 5;
 
@@ -158,6 +161,23 @@ void main() {
             contrast(colors.ink, colors.quietFill), greaterThanOrEqualTo(7.0));
         expect(contrast(colors.inkSecondary, colors.quietFill),
             greaterThanOrEqualTo(_kAaText));
+      });
+
+      test('the text that a control shows clears AA on its fill', () {
+        final fill = colors.controlFill;
+        expect(contrast(colors.ink, fill), greaterThanOrEqualTo(7.0));
+        expect(contrast(colors.inkSecondary, fill),
+            greaterThanOrEqualTo(_kAaText));
+        // A disabled control's text: exempt from AA, but must stay visible.
+        expect(
+            contrast(colors.inkFaint, fill), greaterThanOrEqualTo(_kAaLarge));
+      });
+
+      test('a control stands apart from the page and a card, unoutlined', () {
+        expect(deltaE(colors.controlFill, colors.canvas),
+            greaterThan(_kMinControlDeltaE));
+        expect(deltaE(colors.controlFill, colors.surface),
+            greaterThan(_kMinControlDeltaE));
       });
 
       test('no pure white or pure black', () {

@@ -292,7 +292,7 @@ class _AddTransactionFormState extends State<_AddTransactionForm> {
                           'Outflow',
                           icon: Icons.north_east_rounded,
                           tone: _creditFlag
-                              ? AppPillTone.outline
+                              ? AppPillTone.muted
                               // Money out is plain ink, never red.
                               : AppPillTone.ink,
                           onTap: () => _setCredit(false),
@@ -303,7 +303,7 @@ class _AddTransactionFormState extends State<_AddTransactionForm> {
                           icon: Icons.south_west_rounded,
                           tone: _creditFlag
                               ? AppPillTone.success
-                              : AppPillTone.outline,
+                              : AppPillTone.muted,
                           onTap: () => _setCredit(true),
                         ),
                         AppSpacing.hGapSm,
@@ -335,7 +335,7 @@ class _AddTransactionFormState extends State<_AddTransactionForm> {
                                       Fmt.capitalize(kind.name),
                                       tone: _kind == kind
                                           ? AppPillTone.accent
-                                          : AppPillTone.outline,
+                                          : AppPillTone.muted,
                                       onTap: () => _setKind(kind),
                                     ),
                                 ],

@@ -50,7 +50,7 @@ class _TagPickerSheetState extends State<TagPickerSheet> {
                     icon: TagHelper.getIconForTag(tag),
                     color:
                         _selected.contains(tag) ? context.tagColor(tag) : null,
-                    tone: AppPillTone.outline,
+                    tone: AppPillTone.muted,
                     onTap: () => setState(
                       () => _selected.contains(tag)
                           ? _selected.remove(tag)

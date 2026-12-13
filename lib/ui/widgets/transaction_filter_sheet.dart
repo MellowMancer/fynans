@@ -94,7 +94,7 @@ class _TransactionFilterSheetState extends State<TransactionFilterSheet> {
                   direction.label,
                   tone: _draft.direction == direction
                       ? AppPillTone.accent
-                      : AppPillTone.outline,
+                      : AppPillTone.muted,
                   onTap: () => setState(
                     () => _draft = _draft.copyWith(direction: direction),
                   ),

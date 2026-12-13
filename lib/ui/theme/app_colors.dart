@@ -12,6 +12,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.surfaceAccent,
     required this.highlight,
     required this.quietFill,
+    required this.controlFill,
     required this.outflowFill,
     required this.onOutflow,
     required this.outflowIcon,
@@ -57,6 +58,10 @@ class AppColors extends ThemeExtension<AppColors> {
 
   /// A card a step away from the page: slightly grey, under [ink].
   final Color quietFill;
+
+  /// The fill of a secondary control (a button, a chip, a switch) on the
+  /// page or a card. It stands apart from both without an outline.
+  final Color controlFill;
 
   /// A money-out transaction card: paper grey on light, near-black on dark.
   final Color outflowFill;
@@ -131,6 +136,7 @@ class AppColors extends ThemeExtension<AppColors> {
     surfaceAccent: AppPalette.mangoTintLight,
     highlight: AppPalette.mango,
     quietFill: AppPalette.pageGreyDeep,
+    controlFill: AppPalette.pageGreyControl,
     outflowFill: AppPalette.paperGrey,
     onOutflow: AppPalette.neutral,
     outflowIcon: AppPalette.neutral,
@@ -199,6 +205,7 @@ class AppColors extends ThemeExtension<AppColors> {
     surfaceAccent: AppPalette.neutral,
     highlight: AppPalette.mango,
     quietFill: AppPalette.neutral800,
+    controlFill: AppPalette.neutral650,
     outflowFill: AppPalette.graphite,
     // Off-white, the dark theme's ink; the mango stays in the edge.
     onOutflow: AppPalette.background,
@@ -260,6 +267,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? surfaceAccent,
     Color? highlight,
     Color? quietFill,
+    Color? controlFill,
     Color? outflowFill,
     Color? onOutflow,
     Color? outflowIcon,
@@ -294,6 +302,7 @@ class AppColors extends ThemeExtension<AppColors> {
       surfaceAccent: surfaceAccent ?? this.surfaceAccent,
       highlight: highlight ?? this.highlight,
       quietFill: quietFill ?? this.quietFill,
+      controlFill: controlFill ?? this.controlFill,
       outflowFill: outflowFill ?? this.outflowFill,
       onOutflow: onOutflow ?? this.onOutflow,
       outflowIcon: outflowIcon ?? this.outflowIcon,
@@ -334,6 +343,7 @@ class AppColors extends ThemeExtension<AppColors> {
       surfaceAccent: mix(surfaceAccent, other.surfaceAccent),
       highlight: mix(highlight, other.highlight),
       quietFill: mix(quietFill, other.quietFill),
+      controlFill: mix(controlFill, other.controlFill),
       outflowFill: mix(outflowFill, other.outflowFill),
       onOutflow: mix(onOutflow, other.onOutflow),
       outflowIcon: mix(outflowIcon, other.outflowIcon),

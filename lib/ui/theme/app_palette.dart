@@ -54,6 +54,10 @@ abstract final class AppPalette {
   /// A step darker than [pageGrey]: the fill of a quiet card on that page.
   static const Color pageGreyDeep = Color(0xFFE8E6E1);
 
+  /// Two steps darker than [pageGrey]: a control's fill, which must show
+  /// without an outline.
+  static const Color pageGreyControl = Color(0xFFE0DDD6);
+
   /// Warm grey — the light theme's page, under the saturated cards.
   static const Color pageGrey = Color(0xFFF0EEEA);
 
@@ -81,6 +85,7 @@ abstract final class AppPalette {
   static const Color neutral900 = Color(0xFF1B1C1B);
   static const Color neutral800 = Color(0xFF232423);
   static const Color neutral700 = Color(0xFF2C2D2C);
+  static const Color neutral650 = Color(0xFF313231);
   static const Color neutral600 = Color(0xFF383938);
 
   /// Just above [neutral800]: the inverted transaction card, under mango

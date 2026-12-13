@@ -59,11 +59,12 @@ class AppMultiSelectField extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
-                color: context.colors.surface,
+                color: context.colors.controlFill,
                 borderRadius: AppRadius.mdAll,
-                border: Border.all(
-                  color: hasSelection ? context.colors.accent : context.colors.border,
-                ),
+                // Only a selection gets an edge.
+                border: hasSelection
+                    ? Border.all(color: context.colors.accent)
+                    : null,
               ),
               child: Row(
                 children: [

@@ -4,7 +4,7 @@ import 'package:fynans/ui/theme/app_spacing.dart';
 import 'package:fynans/ui/theme/app_typography.dart';
 
 /// Button styles from the design: blue call-to-action, dark navy, rust accent,
-/// bordered white, and borderless.
+/// a grey fill without an outline, and borderless.
 enum AppButtonVariant { primary, dark, accent, secondary, ghost }
 
 enum AppButtonSize { sm, md }
@@ -86,14 +86,6 @@ class AppButton extends StatelessWidget {
             horizontal: isDense ? AppSpacing.md : AppSpacing.lg,
             vertical: isDense ? AppSpacing.sm - 1 : AppSpacing.md - 1,
           ),
-          decoration: BoxDecoration(
-            borderRadius: AppRadius.mdAll,
-            border: spec.border == null
-                ? null
-                : Border.all(
-                    color: _enabled ? spec.border! : context.colors.border,
-                  ),
-          ),
           child: child,
         ),
       ),
@@ -102,21 +94,19 @@ class AppButton extends StatelessWidget {
     return expand ? SizedBox(width: double.infinity, child: button) : button;
   }
 
-  /// Variant -> (background, foreground, [border]) for the active theme.
+  /// Variant -> (background, foreground) for the active theme.
   _ButtonSpec _specFor(AppColors c) => switch (variant) {
         AppButtonVariant.primary => _ButtonSpec(c.primary, c.onAccent),
         AppButtonVariant.dark => _ButtonSpec(c.ink, c.onAccent),
         AppButtonVariant.accent => _ButtonSpec(c.accentStrong, c.onAccent),
-        AppButtonVariant.secondary =>
-          _ButtonSpec(c.surface, c.ink, c.borderStrong),
+        AppButtonVariant.secondary => _ButtonSpec(c.controlFill, c.ink),
         AppButtonVariant.ghost => _ButtonSpec(Colors.transparent, c.accent),
       };
 }
 
 class _ButtonSpec {
-  const _ButtonSpec(this.background, this.foreground, [this.border]);
+  const _ButtonSpec(this.background, this.foreground);
 
   final Color background;
   final Color foreground;
-  final Color? border;
 }

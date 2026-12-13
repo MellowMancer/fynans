@@ -293,7 +293,7 @@ class _HierarchyEditorDialogState extends State<_HierarchyEditorDialog> {
                     AppPill(
                       option.displayName,
                       icon: Icons.add_rounded,
-                      tone: AppPillTone.outline,
+                      tone: AppPillTone.muted,
                       onTap: () => setState(() => _hierarchy.add(option)),
                     ),
                 ],
