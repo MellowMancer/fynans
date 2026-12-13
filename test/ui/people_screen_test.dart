@@ -105,6 +105,34 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Seen once is open when it is the only section, closed beside '
+      'frequent people', (tester) async {
+    final transactions = FakeTransactionRepository();
+    await transactions.saveTransaction(aTransaction(party: 'Once Only'));
+    await tester.pumpWidget(MultiRepositoryProvider(
+      providers: [
+        RepositoryProvider<TransactionRepository>.value(value: transactions),
+        RepositoryProvider<PayeeRepository>.value(
+            value: FakePayeeRepository()),
+      ],
+      child: MaterialApp(
+          theme: AppTheme.light(), home: const PeopleScreen()),
+    ));
+    await tester.pumpAndSettle();
+
+    // The only section: open, so the person shows without a tap.
+    expect(find.text('Once Only'), findsOneWidget);
+
+    // Money both ways makes Ravi frequent: the one-offs fold away again.
+    await transactions.saveTransaction(aTransaction(party: 'Ravi Kumar'));
+    await transactions
+        .saveTransaction(aTransaction(party: 'Ravi Kumar', isInflow: true));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ravi Kumar'), findsOneWidget);
+    expect(find.text('Once Only'), findsNothing);
+  });
+
   group('edit sheet', () {
     late FakePayeeRepository payees;
 

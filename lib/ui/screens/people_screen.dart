@@ -224,6 +224,11 @@ class _PeopleViewState extends State<_PeopleView> {
                             const MonoText.small('Nothing here'),
                           if (seenOnce.isNotEmpty)
                             ExpansionTile(
+                              // Open when it is the only section, so the page
+                              // is never just one closed heading. The key
+                              // builds it again when that changes.
+                              key: ValueKey(frequent.isEmpty),
+                              initiallyExpanded: frequent.isEmpty,
                               tilePadding: EdgeInsets.zero,
                               title: Text('Seen once (${seenOnce.length})'),
                               children: [
