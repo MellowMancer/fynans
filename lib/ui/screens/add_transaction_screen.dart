@@ -212,7 +212,7 @@ class _AddTransactionFormState extends State<_AddTransactionForm> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        toolbarHeight: 68,
+        toolbarHeight: AppSize.formBar,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -234,7 +234,11 @@ class _AddTransactionFormState extends State<_AddTransactionForm> {
       body: BlocConsumer<AddTransactionCubit, AddTransactionState>(
         listenWhen: (p, c) => p.status != c.status,
         listener: (context, state) => _onStatusChanged(state),
-        buildWhen: (p, c) => p.groups != c.groups || p.parties != c.parties,
+        // The status too, so that the Save button shows its spinner.
+        buildWhen: (p, c) =>
+            p.groups != c.groups ||
+            p.parties != c.parties ||
+            p.status != c.status,
         builder: (context, state) => Form(
           key: _formKey,
           child: ListView(
@@ -289,7 +293,8 @@ class _AddTransactionFormState extends State<_AddTransactionForm> {
                           icon: Icons.north_east_rounded,
                           tone: _creditFlag
                               ? AppPillTone.outline
-                              : AppPillTone.danger,
+                              // Money out is plain ink, never red.
+                              : AppPillTone.ink,
                           onTap: () => _setCredit(false),
                         ),
                         AppSpacing.hGapSm,
@@ -492,9 +497,7 @@ class _AddTransactionFormState extends State<_AddTransactionForm> {
     );
   }
 
-  /// Switching direction only relabels the counterparty field (Sender vs
-  /// Person) — it deliberately does not prefill or clear what was typed.
-  /// Sets the direction. A picked kind whose fixed direction is the other
+  /// Sets the direction. The typed text stays as it is. A picked kind whose fixed direction is the other
   /// direction no longer fits, so the form clears it.
   void _setCredit(bool isCredit) => setState(() {
         _creditFlag = isCredit;
