@@ -30,7 +30,7 @@ flutter test
 flutter test test/ui/people_screen_test.dart
 
 # Regenerate the Drift code (required after editing a table in app_database.dart)
-dart run build_runner build --delete-conflicting-outputs
+dart run build_runner build
 ```
 
 ### Docker Dev Environment
@@ -82,7 +82,7 @@ text colour", Gunmetal on light and Seashell on dark. There is deliberately no
 Sizes are tokens too (`app_spacing.dart`): `AppSpacing` for gaps and
 insets, `AppRadius` for corners, `AppIconSize` (xs 12, sm 14, md 18, lg 22,
 xl 24 for the app bar, bottom bar and add buttons, set in their themes) for
-every icon, and `AppSize.tab` for the tabs that hang on a card's edge. Do
+every icon, `AppSize.tab` for the tabs that hang on a card's edge, and `AppSize.formBar` for the app bar of a form screen. A size that belongs to one widget only (a chart's ring, a progress bar's width) is a named constant in that file. Do
 not write a raw size in a widget; pick the nearest step. `AppTypography.hero`
 (44, bold) is the block-letter label over a hero card's top edge — one
 per screen, for a short known word. `HeroLabel`
@@ -109,13 +109,20 @@ the money by form, not hue: yellow for money in, `outflowFill` with a thin mango
 outline for money out (paper grey on light, near-black on dark),
 an outlined `quietFill` card for money moved. The notched shape and its
 bottom-right tab are one shared widget, `NotchedTabCard`
-(`widgets/common/notched_tab_card.dart`), also used for the person rows. Green and red stay reserved for
-success and danger. The Expenses charts, Cards and card detail wrap their bodies in
+(`widgets/common/notched_tab_card.dart`), also used for the person rows. Elsewhere, money
+in is green (`MoneyTone.positive`) and money out is plain ink
+(`MoneyTone.neutral`), the usual finance-app convention. Red is only for
+warnings and danger (overdue, delete, a bill due), never for ordinary spending. An
+`AppMetricTile` for money keeps a neutral fill and a grey label; only its figure
+takes the tone, so a pair of tiles differs in one thing. The Expenses charts, Cards and card detail wrap their bodies in
 `AppCardScope(tone: AppCardTone.ink)`: their `AppCard`s are rounded and follow
 the page's theme (near-black with mango accents on dark, paper grey on light),
 and so do the sheets and dialogs opened from them. Each such card has a single
-mango edge on both themes and no inner frame. Inside them, money in is
-mango (a pale mango tile on light) and money out is plain ink.
+mango edge on both themes and no inner frame. Inside them, money in
+is green too (a credit card's Available and usage bar stay mango:
+`MoneyTone.accent`, whose text is `accentText` — deep mango on light, where
+plain mango is too pale to read), and money out is plain ink; only a mango `AppCard` shows money
+in as ink, because green text on mango is hard to read.
 
 `test/ui/palette_contrast_test.dart` runs every rule against **both** themes: AA
 ratios for text on each surface, CIE76 ΔE where a contrast ratio cannot see a
@@ -148,6 +155,6 @@ Plain data: `Transaction` (with `TransactionKind`: income, expense, refund, debt
 ### UI (`lib/ui/`)
 - `screens/` — one file per screen: the three tabs, plus add transaction, add card, card detail and person detail.
 - `widgets/common/` — the shared kit (`AppCard`, `AppButton`, `AppPill`, `AppSegmented`, `NotchedTabCard`, `HeroLabel`…); import it through `common.dart`. Build new UI from these before writing a new widget. Every bottom sheet lays out with `AppSheet` (title, optional header, scrolling body, `AppSheetActions`); the theme gives it its colour and drag handle, so a `showModalBottomSheet` call sets neither. Search boxes are `AppSearchField` (trimmed text, a clear button); yes-or-no prompts are `AppPromptCard`.
-- `widgets/` — feature widgets such as `TransactionListItem`, `CardTile` and the sheets.
-- `TransactionsListScreen` — the Expenses tab: a header card (a `PeriodBar` — ‹ period ›, and the net under it. A swipe moves the net 1:1 with the finger, with a ghost card for the neighbouring period at its edge; the period changes on release, so the figures load while a spring settles the card from the release speed (the old card slides out with its figures), and the edge rubber-bands past today. The bar stays fixed, and a tap on the name opens `showPeriodSheet`. The state's `snapshotPeriod` lags `period` until the new figures arrive: the net shows as a ghost and the old rows fade and sink with the drag (`PeriodBar.onDrag`; gone at half a card, back if the card springs back) and finish leaving on release; the screen holds the new rows back until the old ones are gone. Then the net crossfades in, and the rows come in top to bottom (`StaggeredEntrance` with a `RowMotion`: an arrival controller and an exit controller in the screen, so an exit starts from what is on screen, even mid-arrival). Then grouping, filters, and a List / Charts switch), then the range's transactions (flat or as a grouped tree) or its charts (`SpendingCharts`).
+- `widgets/` — feature widgets such as `TransactionListItem`, `CardTile` and the sheets. Every transaction list (Expenses, card detail, person detail) uses `TransactionSwipeRow`: a slide shows Edit, Delete and Cancel, and needs a `SlidableAutoCloseBehavior` above the list. A delete asks first, then shows a toast with Undo, which saves the row again (with a new id). Toasts are floating `SnackBar`s styled by the theme; a sideways swipe closes one early, and a toast with an action must set `persist: false` to close by itself. A person type's name comes from `personTypeLabel` (Person, Merchant, Unsorted) on every screen. The swipe row also gives a screen reader Edit and Delete as custom semantics actions, because `flutter_slidable` adds no semantics. An action that writes to the database and can fail runs through `runWithToast` (`lib/ui/utils/action_toast.dart`): a plain failure toast, never the error text, and a success toast only where the result is not visible (a merge).
+- `TransactionsListScreen` — the Expenses tab: a header card (a `PeriodBar` — ‹ period ›, and the figures under it (`TransactionTotals`): the money spent, large, then a rule broken into one segment per figure, each figure under its segment in whole rupees — Inflow (green, on a green segment), Net (mango when positive, red when negative; its segment too) and Per day (over the days so far while the period runs, with the days left; over all its days once it is over) (`spendingPace`, a use case). Each has an icon, so its place, icon and colour say what it is before its label. A swipe moves the figures 1:1 with the finger, with a ghost card for the neighbouring period at its edge; the period changes on release, so the figures load while a spring settles the card from the release speed (the old card slides out with its figures), and the edge rubber-bands past today. The bar stays fixed, and a tap on the name opens `showPeriodSheet`. The state's `snapshotPeriod` lags `period` until the new figures arrive: the spent figure shows as a ghost and the old rows fade and sink with the drag (`PeriodBar.onDrag`; gone at half a card, back if the card springs back) and finish leaving on release; the screen holds the new rows back until the old ones are gone. Then the figures crossfade in, and the rows come in top to bottom (`StaggeredEntrance` with a `RowMotion`: an arrival controller and an exit controller in the screen, so an exit starts from what is on screen, even mid-arrival). Then one row with the grouping, the filter and an icons-only List / Charts switch), then the range's transactions (flat or as a grouped tree) or its charts (`SpendingCharts`).
 - `TagHelper` (`lib/ui/utils/tag_helper.dart`) — the map of tag names to icons and colours. Add new tags here.
