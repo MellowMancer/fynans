@@ -11,6 +11,7 @@ import 'package:fynans/ui/screens/card_detail_screen.dart';
 import 'package:fynans/ui/screens/cards_screen.dart';
 import 'package:fynans/ui/theme/app_theme.dart';
 import 'package:fynans/ui/utils/formatters.dart';
+import 'package:fynans/ui/widgets/common/common.dart';
 
 import '../fakes/fake_card_repository.dart';
 import '../fakes/fake_card_statement_repository.dart';
@@ -182,10 +183,27 @@ void main() {
     await pumpScreen(tester);
 
     expect(find.text('Debit'), findsOneWidget);
-    expect(find.text('SPENT THIS MONTH'), findsOneWidget);
+    expect(find.text('Spent this month'), findsOneWidget);
     expect(find.text('FROM A/C •••• 4321'), findsOneWidget);
-    expect(find.text('AVAILABLE'), findsNothing);
+    expect(find.text('Available'), findsNothing);
     expect(find.textContaining('% USED'), findsNothing);
+  });
+
+  testWidgets('a debit card shows money in green, a credit card in mango',
+      (tester) async {
+    cardRepository.seed([
+      aCard(id: 1, type: CardType.debit, accountLast4: '4321'),
+      aCard(id: 2, last4: '9876', creditLimit: 100000),
+    ]);
+    await pumpScreen(tester);
+
+    MoneyTone toneOf(String label) => tester
+        .widget<AppMetricTile>(find.widgetWithText(AppMetricTile, label))
+        .tone;
+    expect(toneOf('Income this month'), MoneyTone.positive);
+    expect(toneOf('Available'), MoneyTone.accent);
+    expect(toneOf('Spent this month'), MoneyTone.neutral);
+    expect(toneOf('Owed'), MoneyTone.neutral);
   });
 
   testWidgets("a debit card shows this month's income next to its spending",
@@ -202,8 +220,8 @@ void main() {
     ]);
     await pumpScreen(tester);
 
-    expect(find.text('INCOME THIS MONTH'), findsOneWidget);
-    expect(find.textContaining('12,345.00', findRichText: true), findsWidgets);
+    expect(find.text('Income this month'), findsOneWidget);
+    expect(find.textContaining('12,345', findRichText: true), findsWidgets);
   });
 
   group('closed and untracked cards', () {
@@ -230,11 +248,11 @@ void main() {
       ]);
       await pumpScreen(tester);
 
-      expect(find.text('CLOSED AND UNTRACKED (1)'), findsOneWidget);
+      expect(find.text('Closed and untracked (1)'), findsOneWidget);
       expect(find.textContaining('4321', findRichText: true), findsNothing,
           reason: 'the section starts collapsed');
 
-      await tester.tap(find.text('CLOSED AND UNTRACKED (1)'));
+      await tester.tap(find.text('Closed and untracked (1)'));
       await tester.pumpAndSettle();
 
       expect(find.textContaining('4321', findRichText: true), findsWidgets);
@@ -251,7 +269,7 @@ void main() {
       await pumpScreen(tester);
 
       expect(find.text('No cards yet'), findsNothing);
-      expect(find.text('CLOSED AND UNTRACKED (1)'), findsOneWidget);
+      expect(find.text('Closed and untracked (1)'), findsOneWidget);
     });
   });
 }

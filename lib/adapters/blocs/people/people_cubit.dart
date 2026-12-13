@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:bloc/bloc.dart';
 import 'package:fynans/entities/date_range.dart';
 import 'package:fynans/entities/payee.dart';
 import 'package:fynans/entities/person.dart';
@@ -16,12 +16,16 @@ import 'package:fynans/use_cases/suggest_merges.dart';
 class PeopleState {
   const PeopleState({
     this.loading = true,
+    this.failed = false,
     this.people = const [],
     this.suggestions = const [],
     this.transactionsByKey = const {},
   });
 
   final bool loading;
+
+  /// The data could not be loaded; the page offers a retry ([PeopleCubit.load]).
+  final bool failed;
 
   /// Every person, pinned first, then most recently seen.
   final List<Person> people;
@@ -50,18 +54,48 @@ class PeopleCubit extends Cubit<PeopleState> {
   PayeeDirectory? _directory;
   Set<String>? _dismissed;
 
-  /// Starts listening. Call once.
-  void load() {
+  /// The failure message. The page does not show the error text, because it
+  /// can contain SQL and party names.
+  static const loadFailedMessage = 'The people could not be loaded. Try again.';
+
+  /// Shown if a merge fails.
+  static const mergeFailedMessage =
+      'The people could not be merged. Try again.';
+
+  /// Starts listening. After a failure, call it again to retry.
+  Future<void> load() async {
+    await _cancelAll();
+    _latestTransactions = null;
+    _directory = null;
+    _dismissed = null;
+    if (state.failed) emit(const PeopleState());
     _subscriptions
       ..add(_transactions
           .listenToTransactionsInRange(range: DateRange.allTime())
-          .listen((t) => _update(() => _latestTransactions = t)))
+          .listen((t) => _update(() => _latestTransactions = t),
+              onError: _fail))
       ..add(_payees
           .watchDirectory()
-          .listen((d) => _update(() => _directory = d)))
+          .listen((d) => _update(() => _directory = d), onError: _fail))
       ..add(_payees
           .watchDismissed()
-          .listen((d) => _update(() => _dismissed = d)));
+          .listen((d) => _update(() => _dismissed = d), onError: _fail));
+  }
+
+  /// Shows the failure until the user retries. The cubit stops every
+  /// stream, so that a later event cannot replace the failure.
+  void _fail(Object _) {
+    if (isClosed || state.failed) return;
+    unawaited(_cancelAll());
+    emit(const PeopleState(loading: false, failed: true));
+  }
+
+  Future<void> _cancelAll() async {
+    final old = [..._subscriptions];
+    _subscriptions.clear();
+    for (final s in old) {
+      await s.cancel();
+    }
   }
 
   void _update(void Function() change) {
@@ -91,8 +125,7 @@ class PeopleCubit extends Cubit<PeopleState> {
     ));
   }
 
-  Future<void> edit(Person r, PersonEdit edit) =>
-      _actions.edit(r, edit);
+  Future<void> edit(Person r, PersonEdit edit) => _actions.edit(r, edit);
 
   Future<void> setPinned(Person r, bool pinned) =>
       _actions.setPinned(r, pinned);
@@ -105,9 +138,7 @@ class PeopleCubit extends Cubit<PeopleState> {
 
   @override
   Future<void> close() async {
-    for (final s in _subscriptions) {
-      await s.cancel();
-    }
+    await _cancelAll();
     return super.close();
   }
 }

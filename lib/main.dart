@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:dynamic_color/dynamic_color.dart';
 import 'package:fynans/entities/theme_preference.dart';
 import 'package:fynans/ui/main_screen.dart';
 import 'package:fynans/ports/card_repository.dart';
@@ -24,6 +27,10 @@ import 'package:fynans/adapters/data/keystore_secret_key_store.dart';
 import 'package:fynans/adapters/data/drift_payee_repository.dart';
 import 'package:fynans/adapters/data/shared_prefs_settings_repository.dart';
 import 'package:fynans/adapters/sms/sms_intake_service.dart';
+import 'package:fynans/adapters/blocs/accent/accent_cubit.dart';
+import 'package:fynans/adapters/platform/method_channel_app_icon_switcher.dart';
+import 'package:fynans/entities/accent_preference.dart';
+import 'package:fynans/ui/theme/app_accent.dart';
 import 'package:fynans/ui/theme/app_theme.dart';
 
 Future<void> main() async {
@@ -45,6 +52,12 @@ Future<void> main() async {
   final themePreference = await settings.readThemePreference();
   final developerMode = await settings.readDeveloperMode();
   final fontPreference = await settings.readFontPreference();
+  final AccentChoice accent = (
+    preference: await settings.readAccentPreference(),
+    hue: await settings.readAccentHue(),
+  );
+  // Android 12 and later give the wallpaper's colours; elsewhere this is null.
+  final wallpaperHue = (await DynamicColorPlugin.getCorePalette())?.primary.hue;
 
   runApp(MyApp(
     repository: repository,
@@ -56,6 +69,8 @@ Future<void> main() async {
     themePreference: themePreference,
     developerMode: developerMode,
     fontPreference: fontPreference,
+    accent: accent,
+    wallpaperHue: wallpaperHue,
   ));
   // After the UI is up, sweep the inbox for new SMS.
   SmsIntakeService.catchUp(
@@ -78,6 +93,8 @@ class MyApp extends StatelessWidget {
     this.themePreference = ThemePreference.system,
     this.developerMode = false,
     this.fontPreference = FontPreference.mixed,
+    this.accent = (preference: AccentPreference.mango, hue: defaultCustomHue),
+    this.wallpaperHue,
   });
 
   final TransactionRepository repository;
@@ -93,6 +110,12 @@ class MyApp extends StatelessWidget {
 
   /// The font choice that the app starts with.
   final FontPreference fontPreference;
+
+  /// The accent choice that the app starts with.
+  final AccentChoice accent;
+
+  /// The wallpaper's hue, or null where the device does not give one.
+  final double? wallpaperHue;
 
   @override
   Widget build(BuildContext context) {
@@ -122,15 +145,30 @@ class MyApp extends StatelessWidget {
           BlocProvider<FontCubit>(
             create: (_) => FontCubit(settings, initial: fontPreference),
           ),
+          BlocProvider<AccentCubit>(
+            create: (_) => AccentCubit(
+              settings,
+              initial: accent,
+              wallpaperHue: wallpaperHue,
+              // Only Android has launcher icons to switch.
+              icons: Platform.isAndroid
+                  ? const MethodChannelAppIconSwitcher()
+                  : null,
+            ),
+          ),
           BlocProvider<PersonNamesCubit>(
             create: (_) => PersonNamesCubit(payeeRepository),
           ),
         ],
         child: BlocBuilder<ThemeCubit, ThemePreference>(
-          // Watching the font choice here too, so that it also rebuilds the
-          // app's themes.
+          // Watching the font and accent choices here too, so that they also
+          // rebuild the app's themes.
           builder: (context, preference) {
             final fonts = AppFonts.of(context.watch<FontCubit>().state);
+            final accentCubit = context.watch<AccentCubit>();
+            final accent = AppAccent.of(accentCubit.state.preference,
+                wallpaperHue: accentCubit.wallpaperHue,
+                customHue: accentCubit.state.hue);
             return MaterialApp(
               title: 'Fynans',
               debugShowCheckedModeBanner: false,
@@ -139,8 +177,8 @@ class MyApp extends StatelessWidget {
               localizationsDelegates: GlobalMaterialLocalizations.delegates,
               supportedLocales: const [Locale('en', 'IN'), Locale('en')],
               locale: const Locale('en', 'IN'),
-              theme: AppTheme.light(fonts),
-              darkTheme: AppTheme.dark(fonts),
+              theme: AppTheme.light(fonts, accent),
+              darkTheme: AppTheme.dark(fonts, accent),
               // Both themes come from the same builder, so neither can drift;
               // AppColors.lerp animates the crossfade between them.
               themeMode: preference.themeMode,

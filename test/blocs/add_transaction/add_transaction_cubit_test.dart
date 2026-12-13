@@ -23,6 +23,26 @@ void main() {
 
     setUp(() => repo = FakeTransactionRepository());
 
+    test('a second save while the first runs is ignored', () async {
+      final cubit = AddTransactionCubit(repo);
+      addTearDown(cubit.close);
+
+      Future<void> save() => cubit.save(
+            amount: '80',
+            party: 'Cafe',
+            group: '',
+            tags: const [],
+            isInflow: false,
+            date: DateTime(2026, 7, 5),
+          );
+      // A double tap: the second call starts before the first one ends.
+      await Future.wait([save(), save()]);
+
+      final saved = await repo.fetchTransactionsInRange(
+          range: DateRange.month(DateTime(2026, 7)));
+      expect(saved, hasLength(1));
+    });
+
     test('a valid save persists a correctly-constructed transaction', () async {
       final cubit = AddTransactionCubit(repo);
       addTearDown(cubit.close);

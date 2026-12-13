@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fynans/adapters/blocs/cards/cards_cubit.dart';
 import 'package:fynans/adapters/blocs/cards/cards_state.dart';
 import 'package:fynans/entities/payment_card.dart';
-import 'package:fynans/entities/date_range.dart';
+import 'package:fynans/entities/monthly_summary.dart';
+import 'package:fynans/entities/period.dart';
 import 'package:fynans/entities/transaction.dart';
 import 'package:fynans/ports/card_repository.dart';
 import 'package:fynans/ports/card_statement_repository.dart';
@@ -12,29 +14,29 @@ import 'package:fynans/ui/screens/add_transaction_screen.dart';
 import 'package:fynans/ui/theme/app_colors.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
 import 'package:fynans/ui/utils/card_status_text.dart';
-import 'package:fynans/ui/utils/formatters.dart';
 import 'package:fynans/ui/widgets/card_tile.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
-import 'package:fynans/ui/widgets/month_year_wheel_picker.dart';
+import 'package:fynans/ui/widgets/period_bar.dart';
 import 'package:fynans/ui/widgets/payment_due_banner.dart';
 import 'package:fynans/ui/widgets/remove_card_dialog.dart';
 import 'package:fynans/ui/widgets/retired_card_banner.dart';
-import 'package:fynans/ui/widgets/transaction_list_item.dart';
+import 'package:fynans/ui/widgets/transaction_list_widgets.dart';
+import 'package:fynans/ui/widgets/transaction_swipe_row.dart';
 import 'package:fynans/use_cases/payment_due_status.dart';
 import 'package:fynans/use_cases/remove_card.dart';
+import 'package:fynans/use_cases/spending_pace.dart';
 import 'package:fynans/use_cases/summarise_transactions.dart';
 import 'package:fynans/ui/widgets/transaction_summary.dart';
 
-/// How far back the month picker reaches — matches Expenses' own pager.
+/// How far back a closing date can go.
 const int _kMonthsHistoryYears = 5;
 
-/// One card's all-time summary plus a month-scoped transaction list.
+/// One card's all-time summary plus a period-scoped transaction list.
 ///
 /// Available/spent/utilization stay all-time — a credit limit is a running
 /// balance, not something that resets monthly, so that figure has to stay
-/// primary. The month picker below it is a separate lens: "what did I spend
-/// on this card in July", the same question Expenses answers for the main
-/// list.
+/// primary. The period bar below it is a separate lens: "what did I spend
+/// on this card in July". It is the Expenses tab's bar, swipe included.
 ///
 /// Reads the [CardsCubit] provided by the pusher ([CardsScreen]) rather than
 /// creating its own — one live subscription set per card, not two.
@@ -48,7 +50,8 @@ class CardDetailScreen extends StatefulWidget {
 }
 
 class _CardDetailScreenState extends State<CardDetailScreen> {
-  DateTime _selectedMonth = DateTime.now();
+  /// The period that the figures and the list show. It starts on this month.
+  Period _period = CalendarPeriod(PeriodUnit.month, DateTime.now());
 
   CardWithTransactions? _findCard(CardsState state) {
     if (state is! CardsLoadSuccess) return null;
@@ -58,22 +61,9 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
     return null;
   }
 
-  List<Transaction> _transactionsForSelectedMonth(List<Transaction> all) {
-    final range = DateRange.month(_selectedMonth);
+  List<Transaction> _transactionsInPeriod(List<Transaction> all) {
+    final range = _period.range;
     return all.where((t) => range.contains(t.date)).toList();
-  }
-
-  Future<void> _selectMonth() async {
-    final now = DateTime.now();
-    final result = await MonthYearWheelPicker.show(
-      context: context,
-      initialDate: _selectedMonth,
-      firstDate: DateTime(now.year - _kMonthsHistoryYears, now.month),
-      lastDate: DateTime(now.year, now.month),
-    );
-    if (result != null && mounted) {
-      setState(() => _selectedMonth = DateTime(result.year, result.month));
-    }
   }
 
   RemoveCard _removeCardUseCase(BuildContext context) => RemoveCard(
@@ -219,17 +209,24 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
                     tooltip: 'Add transaction',
                     child: const Icon(Icons.add_rounded),
                   ),
-            body: entry == null
-                ? const AppLoading()
-                : _CardDetailBody(
-                    entry: entry,
-                    selectedMonth: _selectedMonth,
-                    monthTransactions: _transactionsForSelectedMonth(
-                      entry.transactions,
-                    ),
-                    onSelectMonth: _selectMonth,
-                    onRestore: () => _restoreCard(context, entry.summary.card),
-                  ),
+            body: state is CardsLoadFailure
+                ? AppErrorView(
+                    title: 'Could not load the card',
+                    message: state.error,
+                    onRetry: context.read<CardsCubit>().loadCards,
+                  )
+                : entry == null
+                    ? const AppLoading()
+                    : _CardDetailBody(
+                        entry: entry,
+                        period: _period,
+                        periodTransactions:
+                            _transactionsInPeriod(entry.transactions),
+                        onPeriodChanged: (period) =>
+                            setState(() => _period = period),
+                        onRestore: () =>
+                            _restoreCard(context, entry.summary.card),
+                      ),
           );
         },
       ),
@@ -240,27 +237,30 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
 class _CardDetailBody extends StatelessWidget {
   const _CardDetailBody({
     required this.entry,
-    required this.selectedMonth,
-    required this.monthTransactions,
-    required this.onSelectMonth,
+    required this.period,
+    required this.periodTransactions,
+    required this.onPeriodChanged,
     required this.onRestore,
   });
 
   final CardWithTransactions entry;
-  final DateTime selectedMonth;
-  final List<Transaction> monthTransactions;
-  final VoidCallback onSelectMonth;
+  final Period period;
+  final List<Transaction> periodTransactions;
+  final ValueChanged<Period> onPeriodChanged;
 
   /// Restores a closed or untracked card.
   final VoidCallback onRestore;
 
   @override
   Widget build(BuildContext context) {
-    // Spent this month only — never available/utilization, which stay
+    // The period's spending only — never available/utilization, which stay
     // all-time on the CardTile above.
-    final monthSpent = summariseTransactions(monthTransactions).totalExpenses;
+    final summary = summariseTransactions(periodTransactions);
+    final isDebit = entry.summary.card.type == CardType.debit;
 
-    return ListView(
+    // Opening one row closes the row that is open.
+    return SlidableAutoCloseBehavior(
+        child: ListView(
       padding: AppSpacing.pageInsets,
       children: [
         // A retired card shows what it hides instead of its figures.
@@ -294,34 +294,47 @@ class _CardDetailBody extends StatelessWidget {
           ],
         ],
         AppSpacing.gapXl,
-        StatementPeriodRow(month: selectedMonth, onSelectMonth: onSelectMonth),
-        AppSpacing.gapMd,
-        AppMetricTile(
-          label: 'Spent this month',
-          amount: monthSpent,
-          tone: MoneyTone.negative,
+        PeriodBar(
+          period: period,
+          onChanged: onPeriodChanged,
+          ghost: TransactionTotals(
+              summary: MonthlySummary.empty, ghost: true, showStats: isDebit),
+          child: TransactionTotals(
+            summary: summary,
+            pace: isDebit
+                ? spendingPace(
+                    period.range, summary.totalExpenses, DateTime.now())
+                : null,
+            // A credit card shows the money spent alone: what came in and
+            // the net mean little on a card that is paid off as a whole.
+            showStats: isDebit,
+          ),
         ),
         AppSpacing.gapMd,
         const Divider(),
         AppSpacing.gapMd,
-        if (monthTransactions.isEmpty)
+        if (periodTransactions.isEmpty)
           AppEmptyState(
             icon: Icons.receipt_long_outlined,
             title: entry.transactions.isEmpty
                 ? 'No transactions yet'
-                : 'No transactions this month',
+                : 'No transactions in this period',
             message: entry.transactions.isEmpty
                 ? 'Card spends matched from SMS, or added manually, will '
                     'show up here.'
-                : 'Nothing on this card in ${Fmt.monthYear(selectedMonth)}.',
+                : 'Nothing on this card in this period.',
           )
         else
-          for (final t in monthTransactions)
-            TransactionListItem(
-              transaction: t,
-              margin: AppSpacing.rowGapInsets,
-            ),
+          ...withDayHeaders(
+            periodTransactions,
+            // Slides to Edit, Delete and Cancel; cut off at the page gutter.
+            (t) => TransactionSwipeRow(
+                key: ValueKey(t.id),
+                transaction: t,
+                overhang: 0,
+                underDayHeader: true),
+          ),
       ],
-    );
+    ));
   }
 }

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The icons' colours: AppPalette.neutral900 and the accents. -->
+    <color name="ic_launcher_background">#FF1B1C1B</color>
+    <color name="ic_launcher_mango">#FFF4B23E</color>
+    <!-- The other accent presets' base colours (AppPalette). -->
+    <color name="ic_launcher_sky">#FF7CC4F2</color>
+    <color name="ic_launcher_lilac">#FFB9A6F5</color>
+    <color name="ic_launcher_teal">#FF5CCFC2</color>
+</resources>

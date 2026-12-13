@@ -2,6 +2,8 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fynans/entities/accent_preference.dart';
+import 'package:fynans/ui/theme/app_accent.dart';
 import 'package:fynans/ui/theme/app_colors.dart';
 import 'package:fynans/ui/theme/app_palette.dart';
 
@@ -14,9 +16,27 @@ const double _kAaLarge = 3.0;
 /// Distance below which two fills start reading as the same colour in a chart.
 const double _kMinDeltaE = 18;
 
+/// How far an unoutlined control's fill must sit from the page and a card.
+const double _kMinControlDeltaE = 6;
+
+/// The step, in degrees, between the wallpaper hues that are checked.
+const _kHueStep = 5;
+
 void main() {
-  // Every rule is checked against both themes.
-  const themes = {'light': AppColors.light, 'dark': AppColors.dark};
+  // Every rule is checked against both themes, in every accent. A wallpaper
+  // can give any hue, so its accent is checked all round the hue circle.
+  final accents = {
+    for (final preference in AccentPreference.values)
+      preference.name: AppAccent.of(preference),
+    for (var hue = 0; hue < 360; hue += _kHueStep)
+      'wallpaper hue $hue': AppAccent.fromHue(hue.toDouble()),
+  };
+  final themes = {
+    for (final MapEntry(key: name, value: accent) in accents.entries) ...{
+      'light $name': AppColors.lightFor(accent),
+      'dark $name': AppColors.darkFor(accent),
+    },
+  };
 
   themes.forEach((name, colors) {
     group('$name theme', () {
@@ -33,12 +53,21 @@ void main() {
               greaterThanOrEqualTo(_kAaText));
           expect(contrast(colors.inkMuted, bg), greaterThanOrEqualTo(_kAaText));
           expect(contrast(colors.accent, bg), greaterThanOrEqualTo(_kAaText));
+          expect(
+              contrast(colors.accentText, bg), greaterThanOrEqualTo(_kAaText));
           expect(contrast(colors.success, bg), greaterThanOrEqualTo(_kAaText));
           expect(contrast(colors.danger, bg), greaterThanOrEqualTo(_kAaText));
           expect(contrast(colors.primary, bg), greaterThanOrEqualTo(_kAaText));
           // Placeholder text is exempt from AA, but must stay visible.
-          expect(contrast(colors.inkFaint, bg), greaterThanOrEqualTo(_kAaLarge));
+          expect(
+              contrast(colors.inkFaint, bg), greaterThanOrEqualTo(_kAaLarge));
         });
+      });
+
+      test('a toast action reads on the toast', () {
+        // The toast is ink; its action text is onAccent (see AppTheme).
+        expect(contrast(colors.onAccent, colors.ink),
+            greaterThanOrEqualTo(_kAaText));
       });
 
       test('soft fills stay legible under their own semantic ink', () {
@@ -93,6 +122,17 @@ void main() {
         }
       });
 
+      // Green means money in and red means danger, so an accent must not
+      // read as either.
+      test('the accent does not resemble the money colours', () {
+        for (final accent in {colors.highlight, colors.accentText}) {
+          for (final signal in {colors.success, colors.danger}) {
+            expect(deltaE(accent, signal), greaterThan(_kMinDeltaE),
+                reason: 'accent $accent reads like $signal');
+          }
+        }
+      });
+
       test('adjacent categorical swatches are distinguishable', () {
         final scale = colors.categorical;
         for (var i = 0; i < scale.length; i++) {
@@ -117,10 +157,27 @@ void main() {
       });
 
       test('text on the quiet card clears AA', () {
-        expect(contrast(colors.ink, colors.quietFill),
-            greaterThanOrEqualTo(7.0));
+        expect(
+            contrast(colors.ink, colors.quietFill), greaterThanOrEqualTo(7.0));
         expect(contrast(colors.inkSecondary, colors.quietFill),
             greaterThanOrEqualTo(_kAaText));
+      });
+
+      test('the text that a control shows clears AA on its fill', () {
+        final fill = colors.controlFill;
+        expect(contrast(colors.ink, fill), greaterThanOrEqualTo(7.0));
+        expect(contrast(colors.inkSecondary, fill),
+            greaterThanOrEqualTo(_kAaText));
+        // A disabled control's text: exempt from AA, but must stay visible.
+        expect(
+            contrast(colors.inkFaint, fill), greaterThanOrEqualTo(_kAaLarge));
+      });
+
+      test('a control stands apart from the page and a card, unoutlined', () {
+        expect(deltaE(colors.controlFill, colors.canvas),
+            greaterThan(_kMinControlDeltaE));
+        expect(deltaE(colors.controlFill, colors.surface),
+            greaterThan(_kMinControlDeltaE));
       });
 
       test('no pure white or pure black', () {
@@ -144,8 +201,8 @@ void main() {
   test('the two themes define the same tokens', () {
     // lerp walks both lists in step, so a length mismatch would throw during a
     // theme crossfade rather than at build time.
-    expect(AppColors.light.categorical.length,
-        AppColors.dark.categorical.length);
+    expect(
+        AppColors.light.categorical.length, AppColors.dark.categorical.length);
     expect(
       AppColors.light.lerp(AppColors.dark, 0.5),
       isA<AppColors>(),

@@ -23,12 +23,16 @@ class AppSegmented<T> extends StatelessWidget {
     required this.segments,
     required this.value,
     required this.onChanged,
+    this.iconsOnly = false,
   });
 
   final List<AppSegment<T>> segments;
   final T value;
   final ValueChanged<T> onChanged;
 
+  /// Shows each segment's icon alone, with its label as the tooltip: for a
+  /// row with little room.
+  final bool iconsOnly;
 
   /// Gap between the track's edge and the raised segment.
   static const double _trackInset = 3;
@@ -39,9 +43,8 @@ class AppSegmented<T> extends StatelessWidget {
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: colors.surfaceMuted,
+        color: colors.controlFill,
         borderRadius: AppRadius.pillAll,
-        border: Border.all(color: colors.border),
       ),
       child: Padding(
         padding: const EdgeInsets.all(_trackInset),
@@ -64,11 +67,12 @@ class AppSegmented<T> extends StatelessWidget {
     // control looks light on the light page and matches the cards.
     final foreground = selected ? colors.onFill : colors.inkSecondary;
 
-    return Semantics(
+    final segmentBox = Semantics(
       selected: selected,
       button: true,
+      label: iconsOnly ? segment.label : null,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
+        duration: AppDuration.fast,
         curve: Curves.easeOut,
         decoration: BoxDecoration(
           color: selected ? colors.highlight : Colors.transparent,
@@ -88,17 +92,19 @@ class AppSegmented<T> extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  if (segment.icon != null) ...[
+                  if (segment.icon != null)
                     Icon(segment.icon, size: AppIconSize.sm, color: foreground),
-                    AppSpacing.hGapXs,
-                  ],
-                  Text(
-                    segment.label,
-                    style: context.type.small.copyWith(
-                      color: foreground,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                  if (!iconsOnly) ...[
+                    if (segment.icon != null) AppSpacing.hGapXs,
+                    Text(
+                      segment.label,
+                      style: context.type.small.copyWith(
+                        color: foreground,
+                        fontWeight:
+                            selected ? FontWeight.w600 : FontWeight.w500,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
@@ -106,5 +112,8 @@ class AppSegmented<T> extends StatelessWidget {
         ),
       ),
     );
+    return iconsOnly
+        ? Tooltip(message: segment.label, child: segmentBox)
+        : segmentBox;
   }
 }

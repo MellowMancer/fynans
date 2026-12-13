@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fynans/entities/date_range.dart';
-import 'package:fynans/use_cases/date_range_presets.dart';
+import 'package:fynans/entities/period.dart';
 import 'package:fynans/ui/theme/app_colors.dart';
 import 'package:fynans/ui/utils/formatters.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
@@ -13,6 +13,9 @@ import 'package:intl/intl.dart';
 const double _kCellHeight = 40;
 
 const int _kDaysPerWeek = DateTime.daysPerWeek;
+
+/// The opacity of the repeat switch when the span is too long to repeat.
+const double _kFadedOpacity = 0.4;
 
 /// A contiguous run of selected days within one week row, as column indices.
 @immutable
@@ -68,20 +71,26 @@ class DateRangeCalendarSheet extends StatefulWidget {
     required this.firstDate,
     required this.lastDate,
     this.initialRange,
+    this.initialRepeat = false,
   });
 
   final DateTime firstDate;
   final DateTime lastDate;
   final DateRange? initialRange;
 
-  /// Opens the picker; resolves to the chosen span, or null if dismissed.
-  static Future<DateRange?> show({
+  /// Starts with "Repeat every month" on.
+  final bool initialRepeat;
+
+  /// Opens the picker. Resolves to the picked dates (a [MonthlyWindow] if
+  /// the user turned on "Repeat every month"), or null if dismissed.
+  static Future<Period?> show({
     required BuildContext context,
     required DateTime firstDate,
     required DateTime lastDate,
     DateRange? initialRange,
+    bool initialRepeat = false,
   }) {
-    return showModalBottomSheet<DateRange>(
+    return showModalBottomSheet<Period>(
       context: context,
       isScrollControlled: true,
       constraints: const BoxConstraints(maxHeight: 640),
@@ -89,6 +98,7 @@ class DateRangeCalendarSheet extends StatefulWidget {
         firstDate: firstDate,
         lastDate: lastDate,
         initialRange: initialRange,
+        initialRepeat: initialRepeat,
       ),
     );
   }
@@ -100,6 +110,7 @@ class DateRangeCalendarSheet extends StatefulWidget {
 class _DateRangeCalendarSheetState extends State<DateRangeCalendarSheet> {
   DateTime? _start;
   DateTime? _end;
+  late bool _repeat = widget.initialRepeat;
 
   @override
   void initState() {
@@ -144,6 +155,7 @@ class _DateRangeCalendarSheetState extends State<DateRangeCalendarSheet> {
   Widget build(BuildContext context) {
     final range = _range;
     final months = _months;
+    final canRepeat = range != null && MonthlyWindow.canRepeat(range);
 
     return AppSheet(
       eyebrow: 'Custom range',
@@ -162,11 +174,39 @@ class _DateRangeCalendarSheetState extends State<DateRangeCalendarSheet> {
           onDayTapped: _onDayTapped,
         ),
       ),
-      actions: AppSheetActions(
-        secondaryLabel: 'Cancel',
-        onSecondary: () => Navigator.pop(context),
-        primaryLabel: 'Apply',
-        onPrimary: range == null ? null : () => Navigator.pop(context, range),
+      actions: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Only a span shorter than a month can repeat each month; a
+          // longer span fades the switch out and disables it.
+          if (range != null)
+            AnimatedOpacity(
+              opacity: canRepeat ? 1 : _kFadedOpacity,
+              duration: AppDuration.fast,
+              child: SwitchListTile(
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+                title:
+                    Text('Repeat every month', style: context.type.bodyStrong),
+                value: canRepeat && _repeat,
+                onChanged:
+                    canRepeat ? (on) => setState(() => _repeat = on) : null,
+              ),
+            ),
+          AppSheetActions(
+            secondaryLabel: 'Cancel',
+            onSecondary: () => Navigator.pop(context),
+            primaryLabel: 'Apply',
+            onPrimary: range == null
+                ? null
+                : () => Navigator.pop(
+                      context,
+                      canRepeat && _repeat
+                          ? MonthlyWindow.of(range)
+                          : FixedPeriod(range),
+                    ),
+          ),
+        ],
       ),
     );
   }
@@ -300,7 +340,8 @@ class _WeekRow extends StatelessWidget {
                   top: 0,
                   bottom: 0,
                   child: Container(
-                    margin: const EdgeInsets.symmetric(vertical: 2),
+                    margin:
+                        const EdgeInsets.symmetric(vertical: AppSpacing.xxs),
                     decoration: BoxDecoration(
                       color: context.colors.accentSoft,
                       border: Border.all(color: context.colors.accent),

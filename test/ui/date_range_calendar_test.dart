@@ -103,8 +103,8 @@ void _calendarOrderTests() {
     );
     await tester.pumpAndSettle();
 
-    final july = tester.getTopLeft(find.text('JUL 2026')).dy;
-    final june = tester.getTopLeft(find.text('JUN 2026')).dy;
+    final july = tester.getTopLeft(find.text('Jul 2026')).dy;
+    final june = tester.getTopLeft(find.text('Jun 2026')).dy;
 
     expect(july, greaterThan(june),
         reason: 'July (latest) should sit below June');

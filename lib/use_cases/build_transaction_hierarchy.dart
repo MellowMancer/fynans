@@ -2,7 +2,7 @@ import 'package:fynans/entities/grouping_option.dart';
 import 'package:fynans/entities/hierarchy_node.dart';
 import 'package:fynans/entities/transaction.dart';
 import 'package:fynans/use_cases/summarise_transactions.dart';
-import 'package:fynans/use_cases/date_range_presets.dart';
+import 'package:fynans/entities/period.dart';
 import 'package:intl/intl.dart';
 
 /// Label used when a transaction has no value for the current grouping

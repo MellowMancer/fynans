@@ -15,7 +15,7 @@ import 'package:fynans/ports/transaction_repository.dart';
 import 'package:fynans/use_cases/analyse_spending.dart';
 import 'package:fynans/use_cases/build_people.dart';
 import 'package:fynans/use_cases/build_transaction_hierarchy.dart';
-import 'package:fynans/use_cases/date_range_presets.dart';
+import 'package:fynans/entities/period.dart';
 import 'package:fynans/use_cases/summarise_transactions.dart';
 import 'package:meta/meta.dart';
 
@@ -41,16 +41,15 @@ class AdvancedViewBloc extends Bloc<AdvancedViewEvent, AdvancedViewState> {
   AdvancedViewBloc(
     this._repository, {
     PayeeRepository? payees,
-    DateRange? initialRange,
-    DateRangePreset initialPreset = DateRangePreset.thisMonth,
+    Period? initialPeriod,
     BuildTransactionHierarchy buildHierarchy =
         const BuildTransactionHierarchy(),
   })  : _buildHierarchy = buildHierarchy,
         super(
           // Start with a successful but empty state.
           AdvancedViewLoadSuccess(
-            range: initialRange ?? DateRange.month(DateTime.now()),
-            preset: initialPreset,
+            period: initialPeriod ??
+                CalendarPeriod(PeriodUnit.month, DateTime.now()),
             groupingHierarchy: const [], // No grouping: a flat list
             hierarchicalData: [],
             summary: MonthlySummary.empty,
@@ -62,7 +61,7 @@ class AdvancedViewBloc extends Bloc<AdvancedViewEvent, AdvancedViewState> {
     _lastSuccess = state as AdvancedViewLoadSuccess;
 
     on<AdvancedViewDataFetched>(_onDataFetched);
-    on<AdvancedViewRangeChanged>(_onRangeChanged);
+    on<AdvancedViewPeriodChanged>(_onPeriodChanged);
     on<AdvancedViewHierarchyChanged>(_onHierarchyChanged);
     on<AdvancedViewFilterChanged>(_onFilterChanged);
     on<_AdvancedViewTransactionsUpdated>(_onTransactionsUpdated);
@@ -74,10 +73,9 @@ class AdvancedViewBloc extends Bloc<AdvancedViewEvent, AdvancedViewState> {
     });
   }
 
-  void _onRangeChanged(
-      AdvancedViewRangeChanged event, Emitter<AdvancedViewState> emit) {
-    _updateConfig(
-        emit, (s) => s.copyWith(range: event.range, preset: event.preset));
+  void _onPeriodChanged(
+      AdvancedViewPeriodChanged event, Emitter<AdvancedViewState> emit) {
+    _updateConfig(emit, (s) => s.copyWith(period: event.period));
   }
 
   /// Applies [change] to the last good configuration and refetches.
@@ -157,6 +155,7 @@ class AdvancedViewBloc extends Bloc<AdvancedViewEvent, AdvancedViewState> {
             transactions: transactions, directory: _directory)
         : const <String, String>{};
     final updated = base.copyWith(
+      snapshotPeriod: base.period,
       hierarchicalData:
           _buildHierarchy(transactions, hierarchy, partyNames: partyNames),
       transactions: transactions,

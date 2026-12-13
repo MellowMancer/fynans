@@ -7,6 +7,7 @@ import 'package:fynans/ui/widgets/month_year_wheel_picker.dart';
 import 'package:fynans/use_cases/build_transaction_hierarchy.dart';
 
 import '../support/builders.dart';
+import 'package:fynans/ui/widgets/common/common.dart';
 import 'package:fynans/ui/widgets/transaction_summary.dart';
 
 void main() {
@@ -15,8 +16,10 @@ void main() {
 
     test('days list newest first regardless of amount', () {
       final nodes = build([
-        aTransaction(date: DateTime(2026, 7, 3), amount: 900), // biggest, oldest
-        aTransaction(date: DateTime(2026, 7, 19), amount: 5), // smallest, newest
+        aTransaction(
+            date: DateTime(2026, 7, 3), amount: 900), // biggest, oldest
+        aTransaction(
+            date: DateTime(2026, 7, 19), amount: 5), // smallest, newest
         aTransaction(date: DateTime(2026, 7, 8), amount: 100),
       ], [
         GroupingOption.day
@@ -42,10 +45,10 @@ void main() {
     });
 
     test('non-time groupings still rank by total', () {
-      final big = aTransaction(
-          date: DateTime(2026, 7, 1), amount: 500, group: ['Big']);
-      final small = aTransaction(
-          date: DateTime(2026, 7, 9), amount: 5, group: ['Small']);
+      final big =
+          aTransaction(date: DateTime(2026, 7, 1), amount: 500, group: ['Big']);
+      final small =
+          aTransaction(date: DateTime(2026, 7, 9), amount: 5, group: ['Small']);
       final nodes = build([small, big], [GroupingOption.group]);
 
       // total = income - expenses, so the *smallest* expense ranks highest.
@@ -121,7 +124,7 @@ void main() {
     });
   });
 
-  group('TransactionTotals disclosure', () {
+  group('TransactionTotals', () {
     const summary = MonthlySummary(
       total: -1500,
       totalIncome: 5000,
@@ -137,39 +140,70 @@ void main() {
           ),
         );
 
-    testWidgets('the split is hidden until the net figure is tapped',
+    double splitOpacity(WidgetTester tester) => tester
+        .widget<AnimatedOpacity>(find.ancestor(
+            of: find.text('Net'), matching: find.byType(AnimatedOpacity)))
+        .opacity;
+
+    testWidgets('the money spent leads, with the money in and the net under it',
         (tester) async {
-      await tester.pumpWidget(host(
-        const TransactionTotals(summary: summary),
-      ));
+      await tester.pumpWidget(host(const TransactionTotals(summary: summary)));
 
-      expect(find.text('INCOME'), findsNothing);
-      expect(find.text('SPENT'), findsNothing);
-      expect(find.text('NET FOR THIS PERIOD'), findsOneWidget);
-
-      await tester.tap(find.text('NET FOR THIS PERIOD'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('INCOME'), findsOneWidget);
-      expect(find.text('SPENT'), findsOneWidget);
-      // Expanding must still fit the card.
-      expect(tester.takeException(), isNull);
-
-      await tester.tap(find.text('NET FOR THIS PERIOD'));
-      await tester.pumpAndSettle();
-      expect(find.text('INCOME'), findsNothing);
+      expect(find.text('Spent'), findsOneWidget);
+      expect(find.text('Inflow'), findsOneWidget);
+      expect(find.text('Net'), findsOneWidget);
+      expect(find.text('Per day'), findsNothing, reason: 'no pace given');
+      expect(splitOpacity(tester), 1);
+      expect(tester.takeException(), isNull, reason: 'the lines fit');
     });
 
-    testWidgets('can start expanded', (tester) async {
-      await tester.pumpWidget(
-        host(const TransactionTotals(
-          summary: summary,
-          initiallyExpanded: true,
-        )),
-      );
+    testWidgets(
+        'every started period shows its daily pace; a running one, its days left',
+        (tester) async {
+      await tester.pumpWidget(host(const TransactionTotals(
+          summary: summary, pace: (perDay: 500, daysLeft: 18))));
+      expect(find.text('18 days left'), findsOneWidget);
 
-      expect(find.text('INCOME'), findsOneWidget);
-      expect(find.text('SPENT'), findsOneWidget);
+      await tester.pumpWidget(host(const TransactionTotals(
+          summary: summary, pace: (perDay: 500, daysLeft: null))));
+
+      expect(find.text('Per day'), findsOneWidget);
+      expect(find.textContaining('left'), findsNothing,
+          reason: 'a past period');
+      expect(tester.takeException(), isNull, reason: 'three tiles fit');
+    });
+
+    testWidgets('the net is mango when positive and red when negative',
+        (tester) async {
+      MoneyTone netTone() => tester
+          .widget<MoneyText>(find.descendant(
+              of: find.ancestor(
+                      of: find.text('Net'), matching: find.byType(Column))
+                  .first,
+              matching: find.byType(MoneyText)))
+          .tone;
+
+      await tester.pumpWidget(host(const TransactionTotals(summary: summary)));
+      expect(netTone(), MoneyTone.negative, reason: 'the net is -1,500');
+
+      await tester.pumpWidget(host(const TransactionTotals(
+          summary: MonthlySummary(
+              total: 500,
+              totalIncome: 1000,
+              totalExpenses: 500,
+              topTags: {},
+              topGroups: {}))));
+      expect(netTone(), MoneyTone.accent);
+    });
+
+    testWidgets('while the figures load, the split keeps its place unseen',
+        (tester) async {
+      await tester.pumpWidget(
+          host(const TransactionTotals(summary: summary, ghost: true)));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('ghost-amount')), findsOneWidget);
+      expect(splitOpacity(tester), 0);
     });
   });
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:fynans/ui/utils/action_toast.dart';
 import 'package:fynans/adapters/blocs/people/people_cubit.dart';
 import 'package:fynans/entities/person.dart';
 import 'package:fynans/ports/payee_repository.dart';
@@ -10,6 +11,9 @@ import 'package:fynans/ui/theme/app_typography.dart';
 import 'package:fynans/ui/utils/card_status_text.dart';
 import 'package:fynans/ui/utils/person_icons.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
+
+/// The party sheet's tallest size, so that a long list scrolls inside it.
+const _sheetMaxHeight = 560.0;
 
 /// What a transaction's [party] is: its person's name and transactions,
 /// with a way to open the person, or to say that the party is the same as
@@ -26,7 +30,7 @@ Future<void> showPartySheet(
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    constraints: const BoxConstraints(maxHeight: 560),
+    constraints: const BoxConstraints(maxHeight: _sheetMaxHeight),
     builder: (_) => BlocProvider(
       create: (_) => PeopleCubit(transactions, payees)..load(),
       child: _PartySheet(
@@ -64,6 +68,9 @@ class _PartySheet extends StatefulWidget {
 }
 
 class _PartySheetState extends State<_PartySheet> {
+  /// The height of the sheet while it has no person to show.
+  static const _placeholderHeight = 160.0;
+
   bool _matching = false;
 
   @override
@@ -75,31 +82,31 @@ class _PartySheetState extends State<_PartySheet> {
         .where((x) => x.spellings.contains(widget.party))
         .firstOrNull;
     if (r == null) {
-      return const SizedBox(height: 160, child: AppLoading());
+      // The spinner only while the people load: after that, no person
+      // means there is none, and the sheet says so.
+      return SizedBox(
+        height: _placeholderHeight,
+        child: state.loading
+            ? const AppLoading()
+            : const AppEmptyState(title: 'This party is not a person yet'),
+      );
     }
     final count = transactionCountText(r.count);
-    return SafeArea(
-      child: Column(
+    return AppSheet(
+      title: r.name,
+      header: Padding(
+        padding: const EdgeInsets.fromLTRB(
+            AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.md),
+        child: Text(
+          r.name == widget.party
+              ? count
+              : '$count · here as "${widget.party}"',
+          style: context.type.small,
+        ),
+      ),
+      body: Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(r.name, style: context.type.h2),
-                AppSpacing.gapXs,
-                Text(
-                  r.name == widget.party
-                      ? count
-                      : '$count · here as "${widget.party}"',
-                  style: context.type.small,
-                ),
-              ],
-            ),
-          ),
-          AppSpacing.gapMd,
           if (widget.onOpen case final onOpen?)
             ListTile(
               contentPadding:
@@ -148,8 +155,12 @@ class _SameAsSheetState extends State<_SameAsSheet> {
   }
 
   Future<void> _pick(Person keep, Person current) async {
-    await context.read<PeopleCubit>().merge(keep, [current]);
-    if (mounted) Navigator.pop(context);
+    final cubit = context.read<PeopleCubit>();
+    // The sheet closes first, so that the toast is not under it.
+    final messenger = ScaffoldMessenger.of(context);
+    Navigator.pop(context);
+    await runWithToast(messenger, () => cubit.merge(keep, [current]),
+        done: 'Merged into ${keep.name}', failed: PeopleCubit.mergeFailedMessage);
   }
 
   @override

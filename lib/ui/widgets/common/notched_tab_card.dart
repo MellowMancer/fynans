@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
 
 /// A card with a tab in a notch cut from its bottom-right corner, as on a
-/// transaction card. The tab names what the card is, such as its kind.
+/// transaction card, or from its top-right corner ([notchAtTop]), as on a
+/// payment card. The tab names what the card is, such as its kind.
 class NotchedTabCard extends StatelessWidget {
   const NotchedTabCard({
     super.key,
@@ -13,6 +14,7 @@ class NotchedTabCard extends StatelessWidget {
     this.edge = BorderSide.none,
     this.onTapTab,
     this.open = 0,
+    this.notchAtTop = false,
   });
 
   /// The colour of the card and of its tab.
@@ -31,6 +33,9 @@ class NotchedTabCard extends StatelessWidget {
 
   final VoidCallback? onTapTab;
 
+  /// Whether the notch is at the top-right corner, not the bottom-right.
+  final bool notchAtTop;
+
   /// How far a swipe row is open, from 0 to 1. As it opens, the right-hand
   /// corners straighten and the tab's gap closes, so the card meets the
   /// swipe action in one straight edge.
@@ -45,6 +50,13 @@ class NotchedTabCard extends StatelessWidget {
   static const iconSize = 84.0;
   static const iconBleed = 14.0;
   static const iconTop = 4.0;
+
+  /// The icon on a compact card (a closed transaction, a person row): its
+  /// size, how far it runs past the right edge, and its distance from the top
+  /// edge, which it rises past.
+  static const compactIconSize = 64.0;
+  static const compactIconBleed = AppSpacing.xs;
+  static const compactIconTop = -AppSpacing.md;
 
   /// How far the icon turns counter-clockwise, in turns (1/24 is 15°).
   static const iconTiltTurns = 1 / 24;
@@ -75,24 +87,32 @@ class NotchedTabCard extends StatelessWidget {
       children: [
         Material(
           color: fill,
+          // The slide sets the shape on every frame, so the shape needs no
+          // animation of its own. Material's would lag behind the finger,
+          // and it snaps, because a NotchedCardBorder cannot be blended.
+          animationDuration: Duration.zero,
           shape: NotchedCardBorder(
             notch: Size(tabWidth + gap, AppSize.tab + gap),
             side: edge,
             topRightRadius: edgeRadius.x,
+            atTop: notchAtTop,
           ),
           clipBehavior: Clip.antiAlias,
           child: child,
         ),
         Positioned(
           right: 0,
-          bottom: 0,
+          top: notchAtTop ? 0 : null,
+          bottom: notchAtTop ? null : 0,
           child: Material(
             color: fill,
+            animationDuration: Duration.zero,
+            // The inner corner is rounded; the corner on the card's edge
+            // follows the card.
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.only(
-                topLeft: radius,
-                bottomRight: edgeRadius,
-              ),
+              borderRadius: notchAtTop
+                  ? BorderRadius.only(bottomLeft: radius, topRight: edgeRadius)
+                  : BorderRadius.only(topLeft: radius, bottomRight: edgeRadius),
               side: edge,
             ),
             clipBehavior: Clip.antiAlias,
@@ -120,6 +140,7 @@ class NotchedCardBorder extends ShapeBorder {
     required this.notch,
     this.side = BorderSide.none,
     this.topRightRadius = _radius,
+    this.atTop = false,
   });
 
   /// The notch's width and height, measured from the card's corner.
@@ -129,8 +150,12 @@ class NotchedCardBorder extends ShapeBorder {
   final BorderSide side;
 
   /// The radius of the top-right corner. It shrinks to 0 while the row is
-  /// swiped open.
+  /// swiped open. With [atTop], it is the bottom-right corner.
   final double topRightRadius;
+
+  /// Whether the notch is cut from the top-right corner. The shape is the
+  /// bottom-right one, mirrored top to bottom.
+  final bool atTop;
 
   /// The radius of every corner, outer and inner.
   static const _radius = AppRadius.sm;
@@ -139,6 +164,15 @@ class NotchedCardBorder extends ShapeBorder {
   EdgeInsetsGeometry get dimensions => EdgeInsets.all(side.width);
 
   Path _path(Rect rect) {
+    final path = _bottomNotchPath(rect);
+    if (!atTop) return path;
+    final mirror = Matrix4.identity()
+      ..translate(0.0, rect.top + rect.bottom)
+      ..scale(1.0, -1.0);
+    return path.transform(mirror.storage);
+  }
+
+  Path _bottomNotchPath(Rect rect) {
     const r = Radius.circular(_radius);
     final l = rect.left, t = rect.top, rt = rect.right, b = rect.bottom;
     final nx = rt - notch.width;
@@ -180,5 +214,6 @@ class NotchedCardBorder extends ShapeBorder {
   ShapeBorder scale(double t) => NotchedCardBorder(
       notch: notch * t,
       side: side.scale(t),
-      topRightRadius: topRightRadius * t);
+      topRightRadius: topRightRadius * t,
+      atTop: atTop);
 }

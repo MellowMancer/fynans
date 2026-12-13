@@ -14,8 +14,8 @@ import '../fakes/fake_detected_card_repository.dart';
 import '../fakes/fake_transaction_repository.dart';
 
 void main() {
-  const limitLabel = 'CREDIT LIMIT';
-  const accountLabel = 'BANK ACCOUNT LAST 3-4 DIGITS (OPTIONAL)';
+  const limitLabel = 'Credit limit';
+  const accountLabel = 'Bank account last 3-4 digits (optional)';
 
   testWidgets('the debit type shows the account field instead of the limit',
       (tester) async {

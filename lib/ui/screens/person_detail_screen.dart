@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:fynans/ui/utils/action_toast.dart';
 import 'package:fynans/adapters/blocs/people/people_cubit.dart';
 import 'package:fynans/entities/person.dart';
 import 'package:fynans/entities/transaction.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
-import 'package:fynans/ui/widgets/transaction_list_item.dart';
+import 'package:fynans/ui/widgets/transaction_list_widgets.dart';
+import 'package:fynans/ui/widgets/transaction_swipe_row.dart';
 import 'package:fynans/use_cases/normalise_party.dart';
 import 'package:fynans/use_cases/person_actions.dart';
 import 'package:fynans/ui/widgets/person_card.dart';
@@ -42,16 +45,17 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
       setState(() => _anchor =
           kept.isNotEmpty ? kept.first : normaliseParty(edit.added.first));
     }
-    await cubit.edit(r, edit);
+    if (!mounted) return;
+    await runWithToast(ScaffoldMessenger.of(context), () => cubit.edit(r, edit),
+        failed: 'The changes could not be saved. Try again.');
   }
 
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<PeopleCubit, PeopleState>(
       builder: (context, state) {
-        final r = state.people
-            .where((x) => x.aliases.contains(_anchor))
-            .firstOrNull;
+        final r =
+            state.people.where((x) => x.aliases.contains(_anchor)).firstOrNull;
         if (r == null) {
           // Its spelling was split off into another person.
           return Scaffold(
@@ -71,7 +75,10 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
               IconButton(
                 icon: Icon(r.pinned ? Icons.push_pin : Icons.push_pin_outlined),
                 tooltip: r.pinned ? 'Unpin' : 'Pin',
-                onPressed: () => cubit.setPinned(r, !r.pinned),
+                // The icon shows the result; a toast only if it fails.
+                onPressed: () => runWithToast(ScaffoldMessenger.of(context),
+                    () => cubit.setPinned(r, !r.pinned),
+                    failed: 'The pin could not be changed. Try again.'),
               ),
             ],
           ),
@@ -111,18 +118,29 @@ class _TransactionsState extends State<_Transactions> {
   Widget build(BuildContext context) {
     final all = widget.transactions;
     final hidden = _showAll ? 0 : all.length - _shown;
-    return Column(
+    // Opening one row closes the row that is open.
+    return SlidableAutoCloseBehavior(
+        child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final t in hidden > 0 ? all.take(_shown) : all)
-          // Already on the person's page: no way to open it again.
-          TransactionListItem(transaction: t, canOpenPerson: false),
+        ...withDayHeaders(
+          hidden > 0 ? all.take(_shown).toList() : all,
+          // Slides to Edit, Delete and Cancel. Already on the person's page:
+          // no way to open it again.
+          (t) => TransactionSwipeRow(
+            key: ValueKey(t.id),
+            transaction: t,
+            overhang: 0,
+            canOpenPerson: false,
+            underDayHeader: true,
+          ),
+        ),
         if (hidden > 0)
           TextButton(
             onPressed: () => setState(() => _showAll = true),
             child: Text('Show more ($hidden)'),
           ),
       ],
-    );
+    ));
   }
 }

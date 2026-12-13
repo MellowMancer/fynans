@@ -5,6 +5,7 @@ import 'package:fynans/adapters/blocs/people/person_names_cubit.dart';
 import 'package:fynans/adapters/blocs/developer_mode/developer_mode_cubit.dart';
 import 'package:fynans/entities/transaction.dart';
 import 'package:fynans/ports/payee_repository.dart';
+import 'package:fynans/use_cases/normalise_party.dart';
 import 'package:fynans/ui/theme/app_colors.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
 import 'package:fynans/ui/theme/app_typography.dart';
@@ -16,10 +17,11 @@ import 'package:fynans/ui/widgets/common/common.dart';
 /// The size of the amount on the card.
 const _figureSize = 28.0;
 
-/// The tag icon at the card's right end, shared with the other notched cards.
-const _iconSize = NotchedTabCard.iconSize;
-const _iconBleed = NotchedTabCard.iconBleed;
-const _iconTop = NotchedTabCard.iconTop;
+/// The open card's tag icon, wholly inside the card. Its glyph's top lines up
+/// with the top of the header text, and its gap to the right edge matches the
+/// text's gap to the left edge.
+const _openIconTop = AppSpacing.lg - AppSpacing.xxs;
+const _openIconInset = AppSpacing.md - AppSpacing.xxs;
 
 /// How far the closed card's tag icon turns counter-clockwise.
 const _iconTiltTurns = NotchedTabCard.iconTiltTurns;
@@ -35,12 +37,14 @@ const _tabGap = NotchedTabCard.tabGap;
 /// open extent, so the shape eases closed in step with the row opening.
 const _shapeSettlesAt = 0.5;
 
-/// The extra right padding that keeps the top line clear of the tag icon.
-const _iconSpace = _iconSize - _iconBleed - AppSpacing.lg + AppSpacing.sm;
+/// The extra right padding that keeps the top line clear of the closed
+/// card's tag icon.
+const _iconSpace =
+    _rowIconSize - _rowIconBleed - AppSpacing.lg + AppSpacing.sm;
 
 /// The same, while the card is open and the icon sits wholly inside it.
 const _iconSpaceOpen =
-    AppSpacing.sm + _iconSize - AppSpacing.lg + AppSpacing.sm;
+    _openIconInset + _rowIconSize - AppSpacing.lg + AppSpacing.sm;
 
 /// The width of the outline on a card for money that moved.
 const _outlineWidth = 2.0;
@@ -53,6 +57,12 @@ const _masked = '••';
 
 /// The width of the label column in the details.
 const _labelWidth = 96.0;
+
+/// The tag's icon, the same size closed and open. Closed, it is cut off by the
+/// right edge and rises past the top edge.
+const _rowIconSize = NotchedTabCard.compactIconSize;
+const _rowIconBleed = NotchedTabCard.compactIconBleed;
+const _rowIconTop = NotchedTabCard.compactIconTop;
 
 /// Which way the money went. It decides the card's form, so the direction
 /// shows at a glance in two colours only.
@@ -132,20 +142,27 @@ _Look _moved(AppColors colors, Color ink) => (
 Color transactionCardFill(BuildContext context, TransactionKind kind) =>
     _lookOf(context, _Flow.of(kind)).fill;
 
-/// A single transaction: the party and date, the amount as a large figure,
-/// and the tag's icon cut off by the right edge. The card's form shows the
-/// direction of the money, and a tab in a notch at the bottom-right corner
-/// names the kind. A tap opens the details.
+/// A single transaction, as a card with the kind in a tab in a notch at the
+/// bottom-right corner. Closed, it is compact: the tag's icon, tilted and cut
+/// off by the right edge, the party and the time, and the amount under them.
+/// A tap opens it: the amount as a large figure, the tag's icon, and the
+/// details. Both forms show the direction of the money: mango for
+/// money in, outlined for money out.
 class TransactionListItem extends StatefulWidget {
   const TransactionListItem({
     super.key,
     required this.transaction,
     this.margin,
     this.canOpenPerson = true,
+    this.underDayHeader = false,
   });
 
   final Transaction transaction;
   final EdgeInsetsGeometry? margin;
+
+  /// Whether the row sits under a heading that names its day, so that the
+  /// closed row shows the time alone.
+  final bool underDayHeader;
 
   /// Whether the party's sheet offers to open its person. Off on the
   /// person's own page.
@@ -173,16 +190,32 @@ class _TransactionListItemState extends State<TransactionListItem> {
     return 'Untagged';
   }
 
+  void _toggle() => setState(() => _isExpanded = !_isExpanded);
+
   @override
   Widget build(BuildContext context) {
+    return Padding(
+      padding: widget.margin ?? AppSpacing.rowGapInsets,
+      child: _card(context),
+    );
+  }
+
+  /// The card, closed or open. Each part animates between the two.
+  Widget _card(BuildContext context) {
     final type = context.type;
     final flow = _Flow.of(_txn.kind);
     final look = _lookOf(context, flow);
     final ink = look.ink;
     final tag = _txn.tags.isEmpty ? null : _txn.tags.first;
-    final kindLabel = _txn.kind.name.toUpperCase();
+    final kindLabel = Fmt.capitalize(_txn.kind.name);
     final kindStyle =
         type.label.copyWith(color: ink, fontWeight: FontWeight.w700);
+    final figure = '${flow.sign}'
+        '${Fmt.money(_txn.amount, decimals: _isExpanded ? 2 : 0)}';
+    // Under a day heading, the time alone. The details give the full date.
+    final when = widget.underDayHeader
+        ? Fmt.time(_txn.date)
+        : Fmt.dayMonthTime(_txn.date);
     final tabWidth = NotchedTabCard.tabWidthFor(kindLabel, kindStyle);
     // The width that the notch takes from the card's padded content.
     final notchReach = tabWidth + _tabGap - AppSpacing.lg + AppSpacing.sm;
@@ -197,17 +230,14 @@ class _TransactionListItemState extends State<TransactionListItem> {
           duration: AppDuration.normal,
           curve: Curves.fastOutSlowIn,
           padding: EdgeInsets.only(
-            right: tag == null
-                ? 0
-                : (_isExpanded ? _iconSpaceOpen : _iconSpace),
+            right: _isExpanded ? _iconSpaceOpen : _iconSpace,
           ),
           child: Row(
             children: [
               Flexible(
                 child: Text(
                   _title(context),
-                  style: type.small
-                      .copyWith(color: ink, fontWeight: FontWeight.w700),
+                  style: type.bodyStrong.copyWith(color: ink),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -215,8 +245,9 @@ class _TransactionListItemState extends State<TransactionListItem> {
               // Both texts can shrink, so that a narrow card never overflows.
               Flexible(
                 child: Text(
-                  ' - ${Fmt.dayMonthTime(_txn.date)}',
-                  style: type.small.copyWith(color: ink),
+                  ' - $when',
+                  // A value, so mono, like the amount under it.
+                  style: type.monoSmall.copyWith(color: look.muted),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -231,15 +262,18 @@ class _TransactionListItemState extends State<TransactionListItem> {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: Text(
-                  '${flow.sign}${Fmt.money(_txn.amount)}',
+                // Closed: the list size, in whole rupees. Open: the large
+                // figure, with the paise.
+                child: AnimatedDefaultTextStyle(
+                  duration: AppDuration.normal,
+                  curve: Curves.fastOutSlowIn,
                   style: type.amount.copyWith(
                     color: ink,
-                    fontSize: _figureSize,
+                    fontSize: _isExpanded ? _figureSize : null,
                     fontWeight: FontWeight.w700,
                     height: 1.2,
                   ),
-                  maxLines: 1,
+                  child: Text(figure, maxLines: 1),
                 ),
               ),
             ),
@@ -249,30 +283,36 @@ class _TransactionListItemState extends State<TransactionListItem> {
       ],
     );
 
-    void toggle() => setState(() => _isExpanded = !_isExpanded);
-
     final cardContent = InkWell(
-          onTap: toggle,
+          onTap: _toggle,
           child: Stack(
             children: [
-              if (tag != null)
-                // Closed: tilted and cut off by the right edge. Open: upright
-                // and wholly inside the top-right corner.
-                AnimatedPositioned(
+              // Closed: tilted, and cut off by the top and right edges. Open:
+              // upright, and wholly inside the top-right corner.
+              AnimatedPositioned(
+                duration: AppDuration.normal,
+                curve: Curves.fastOutSlowIn,
+                top: _isExpanded ? _openIconTop : _rowIconTop,
+                right: _isExpanded ? _openIconInset : -_rowIconBleed,
+                child: AnimatedRotation(
                   duration: AppDuration.normal,
                   curve: Curves.fastOutSlowIn,
-                  top: _iconTop,
-                  right: _isExpanded ? AppSpacing.sm : -_iconBleed,
-                  child: AnimatedRotation(
-                    duration: AppDuration.normal,
-                    curve: Curves.fastOutSlowIn,
-                    turns: _isExpanded ? 0 : -_iconTiltTurns,
-                    child: Icon(TagHelper.getIconForTag(tag),
-                        size: _iconSize, color: look.icon),
-                  ),
+                  turns: _isExpanded ? 0 : -_iconTiltTurns,
+                  child: Icon(
+                      tag == null
+                          ? Icons.sell_outlined
+                          : TagHelper.getIconForTag(tag),
+                      size: _rowIconSize,
+                      color: look.icon),
                 ),
-              Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
+              ),
+              AnimatedPadding(
+                duration: AppDuration.normal,
+                curve: Curves.fastOutSlowIn,
+                padding: _isExpanded
+                    ? const EdgeInsets.all(AppSpacing.lg)
+                    : const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.lg, vertical: AppSpacing.md),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
@@ -309,7 +349,7 @@ class _TransactionListItemState extends State<TransactionListItem> {
           edge: look.edge,
           label: kindLabel,
           labelStyle: kindStyle,
-          onTapTab: toggle,
+          onTapTab: _toggle,
           open: open,
           child: cardContent,
         );
@@ -317,17 +357,14 @@ class _TransactionListItemState extends State<TransactionListItem> {
     // Outside a swipe row (for example on the card detail screen) there is
     // no slide to follow.
     final slide = Slidable.of(context)?.animation;
-    return Padding(
-      padding: widget.margin ?? AppSpacing.rowGapInsets,
-      child: slide == null
-          ? shell(open: 0)
-          : AnimatedBuilder(
-              animation: slide,
-              builder: (context, _) => shell(
-                open: (slide.value / _shapeSettlesAt).clamp(0.0, 1.0),
-              ),
+    return slide == null
+        ? shell(open: 0)
+        : AnimatedBuilder(
+            animation: slide,
+            builder: (context, _) => shell(
+              open: (slide.value / _shapeSettlesAt).clamp(0.0, 1.0),
             ),
-    );
+          );
   }
 }
 
@@ -353,9 +390,10 @@ class _Details extends StatelessWidget {
     final sms = t.smsBody?.trim() ?? '';
     final showSms = context.watch<DeveloperModeCubit>().state;
     final partyLabel = Fmt.partyLabel(isInflow: t.isInflow);
-    // Only where the people can be read: the app, not every test.
-    final canMatch =
-        party.isNotEmpty && context.read<PayeeRepository?>() != null;
+    // Only where the people can be read: the app, not every test. A party
+    // of symbols only, such as "-", is never a person, so it has no link.
+    final canMatch = normaliseParty(party).isNotEmpty &&
+        context.read<PayeeRepository?>() != null;
     final rows = <(String, String)>[
       ('Date', Fmt.fullDateTime(t.date)),
       if (party.isNotEmpty) (partyLabel, party),
@@ -389,7 +427,7 @@ class _Details extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('DETAILS', style: label),
+          Text('Details', style: label),
           hairline,
           for (final (name, value) in rows) ...[
             Row(
@@ -426,7 +464,7 @@ class _Details extends StatelessWidget {
           // and only developer mode shows it.
           if (showSms && t.isAutoImported && sms.isNotEmpty) ...[
             AppSpacing.gapSm,
-            Text('ORIGINAL SMS', style: label),
+            Text('Original SMS', style: label),
             AppSpacing.gapXs,
             Text(sms, style: type.small.copyWith(color: look.ink)),
           ],

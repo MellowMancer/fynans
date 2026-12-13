@@ -26,14 +26,11 @@ class PersonTile extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onLongPress;
 
-  /// The icon is a transaction card's tag icon: the right edge cuts it off,
-  /// and the tab overlaps it.
-  static const _iconSize = NotchedTabCard.iconSize;
-  static const _iconBleed = NotchedTabCard.iconBleed;
-
-  /// The icon rises past the top edge too: the row is shorter than a
-  /// transaction card, and this keeps the icon's body clear of the tab.
-  static const _iconTop = -(AppSpacing.lg + AppSpacing.xxs);
+  /// The icon is a closed transaction card's tag icon: the right and top
+  /// edges cut it off, and the tab overlaps it.
+  static const _iconSize = NotchedTabCard.compactIconSize;
+  static const _iconBleed = NotchedTabCard.compactIconBleed;
+  static const _iconTop = NotchedTabCard.compactIconTop;
 
   /// The opacity of the transaction count, a step below the name.
   static const _mutedAlpha = 0.8;
@@ -53,7 +50,7 @@ class PersonTile extends StatelessWidget {
       child: NotchedTabCard(
         fill: fill,
         edge: selected ? BorderSide.none : BorderSide(color: colors.highlight),
-        label: r.type.name.toUpperCase(),
+        label: personTypeLabel(r.type),
         labelStyle:
             type.label.copyWith(color: ink, fontWeight: FontWeight.w700),
         onTapTab: onTap,
@@ -82,9 +79,9 @@ class PersonTile extends StatelessWidget {
                 // Clear of the icon on the right.
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.lg,
-                  AppSpacing.lg,
+                  AppSpacing.md,
                   _iconSize - _iconBleed + AppSpacing.sm,
-                  AppSpacing.lg,
+                  AppSpacing.md,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -97,8 +94,7 @@ class PersonTile extends StatelessWidget {
                             r.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: type.h3.copyWith(
-                                color: ink, fontWeight: FontWeight.w700),
+                            style: type.bodyStrong.copyWith(color: ink),
                           ),
                         ),
                         if (r.pinned) ...[

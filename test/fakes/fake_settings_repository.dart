@@ -1,3 +1,4 @@
+import 'package:fynans/entities/accent_preference.dart';
 import 'package:fynans/entities/font_preference.dart';
 import 'package:fynans/entities/theme_preference.dart';
 import 'package:fynans/ports/settings_repository.dart';
@@ -8,6 +9,8 @@ class FakeSettingsRepository implements SettingsRepository {
   int writes = 0;
   bool developerMode = false;
   FontPreference font = FontPreference.mixed;
+  AccentPreference accent = AccentPreference.mango;
+  double accentHue = defaultCustomHue;
 
   @override
   Future<ThemePreference> readThemePreference() async => stored;
@@ -31,4 +34,17 @@ class FakeSettingsRepository implements SettingsRepository {
   @override
   Future<void> writeFontPreference(FontPreference preference) async =>
       font = preference;
+
+  @override
+  Future<AccentPreference> readAccentPreference() async => accent;
+
+  @override
+  Future<void> writeAccentPreference(AccentPreference preference) async =>
+      accent = preference;
+
+  @override
+  Future<double> readAccentHue() async => accentHue;
+
+  @override
+  Future<void> writeAccentHue(double hue) async => accentHue = hue;
 }

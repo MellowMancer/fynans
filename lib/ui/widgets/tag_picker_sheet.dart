@@ -26,20 +26,15 @@ class _TagPickerSheetState extends State<TagPickerSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Padding(
+    return AppSheet(
+      title: 'Select tags',
+      body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
-          AppSpacing.xl,
-          0,
-          AppSpacing.xl,
-          AppSpacing.xl,
-        ),
+            AppSpacing.xl, AppSpacing.md, AppSpacing.xl, AppSpacing.lg),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Select tags', style: context.type.h2),
-            AppSpacing.gapXs,
             Text(
               'Tap to toggle. Tags drive your analytics breakdown.',
               style: context.type.small,
@@ -55,7 +50,7 @@ class _TagPickerSheetState extends State<TagPickerSheet> {
                     icon: TagHelper.getIconForTag(tag),
                     color:
                         _selected.contains(tag) ? context.tagColor(tag) : null,
-                    tone: AppPillTone.outline,
+                    tone: AppPillTone.muted,
                     onTap: () => setState(
                       () => _selected.contains(tag)
                           ? _selected.remove(tag)
@@ -64,15 +59,14 @@ class _TagPickerSheetState extends State<TagPickerSheet> {
                   ),
               ],
             ),
-            AppSpacing.gapXl,
-            AppButton(
-              label: 'Done',
-              variant: AppButtonVariant.dark,
-              expand: true,
-              onPressed: () => Navigator.pop(context, _selected),
-            ),
           ],
         ),
+      ),
+      actions: AppSheetActions(
+        secondaryLabel: 'Cancel',
+        onSecondary: () => Navigator.pop(context),
+        primaryLabel: 'Done',
+        onPrimary: () => Navigator.pop(context, _selected),
       ),
     );
   }

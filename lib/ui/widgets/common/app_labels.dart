@@ -50,8 +50,7 @@ class MonoText extends StatelessWidget {
   }
 }
 
-/// Mono uppercase eyebrow label — the recurring motif of this theme Text is
-/// upper-cased for you, so callers pass natural casing.
+/// A small eyebrow label over a section, in sentence case.
 class AppSectionLabel extends StatelessWidget {
   const AppSectionLabel(
     this.text, {
@@ -83,7 +82,7 @@ class AppSectionLabel extends StatelessWidget {
         ],
         Flexible(
           child: Text(
-            text.toUpperCase(),
+            text,
             style: style,
             overflow: TextOverflow.ellipsis,
           ),
@@ -93,65 +92,5 @@ class AppSectionLabel extends StatelessWidget {
     );
 
     return row;
-  }
-}
-
-/// Flat page header — mono eyebrow over a title, an optional trailing action,
-/// optional body, closed by a rule.
-class AppScreenHeader extends StatelessWidget {
-  const AppScreenHeader({
-    super.key,
-    required this.label,
-    required this.title,
-    this.trailing,
-    this.child,
-    this.showDivider = true,
-  });
-
-  final String label;
-  final String title;
-
-  /// Action pinned to the right of the title row.
-  final Widget? trailing;
-
-  /// Body rendered under the title row.
-  final Widget? child;
-
-  final bool showDivider;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AppSectionLabel(label),
-                  AppSpacing.gapXxs,
-                  Text(title, style: context.type.h2),
-                ],
-              ),
-            ),
-            if (trailing != null) ...[AppSpacing.hGapSm, trailing!],
-          ],
-        ),
-        // Rule under the title row, separating it from the body.
-        if (child != null) ...[
-          AppSpacing.gapMd,
-          const Divider(),
-          AppSpacing.gapMd,
-          // Flexible so a body containing its own Flexible still lays out when
-          // the header sits in a fixed-height pager.
-          Flexible(child: child!),
-        ],
-        if (showDivider) ...[AppSpacing.gapMd, const Divider()],
-      ],
-    );
   }
 }

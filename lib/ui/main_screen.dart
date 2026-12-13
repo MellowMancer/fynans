@@ -41,19 +41,19 @@ class _MainScreenState extends State<MainScreen> {
       title: 'Expenses',
       icon: Icons.receipt_long_outlined,
       activeIcon: Icons.receipt_long,
-      label: 'EXPENSES',
+      label: 'Expenses',
     ),
     _Destination(
       title: 'Cards',
       icon: Icons.credit_card_outlined,
       activeIcon: Icons.credit_card,
-      label: 'CARDS',
+      label: 'Cards',
     ),
     _Destination(
       title: 'People',
       icon: Icons.people_outline,
       activeIcon: Icons.people,
-      label: 'PEOPLE',
+      label: 'People',
     ),
   ];
 

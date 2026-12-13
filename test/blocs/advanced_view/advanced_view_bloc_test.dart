@@ -7,7 +7,7 @@ import 'package:fynans/entities/grouping_option.dart';
 import 'package:fynans/entities/payee.dart';
 import 'package:fynans/entities/transaction.dart';
 import 'package:fynans/entities/transaction_filter.dart';
-import 'package:fynans/use_cases/date_range_presets.dart';
+import 'package:fynans/entities/period.dart';
 import 'package:mocktail/mocktail.dart';
 import '../../fakes/fake_payee_repository.dart';
 import '../../fakes/fake_transaction_repository.dart';
@@ -29,7 +29,7 @@ void main() {
       final state = bloc.state as AdvancedViewLoadSuccess;
       final now = DateTime.now();
 
-      expect(state.preset, DateRangePreset.thisMonth);
+      expect(state.period, isA<CalendarPeriod>());
       expect(state.range.start, DateTime(now.year, now.month, 1));
       expect(state.range.contains(now), isTrue);
       expect(state.range.isSingleDay, isFalse,
@@ -56,7 +56,7 @@ void main() {
 
       final bloc = AdvancedViewBloc(
         repo,
-        initialRange: DateRange.month(DateTime(2026, 7)),
+        initialPeriod: CalendarPeriod(PeriodUnit.month, DateTime(2026, 7)),
       );
       addTearDown(bloc.close);
 
@@ -67,10 +67,8 @@ void main() {
       expect(bloc.state, isA<AdvancedViewFailure>());
 
       // From the failure state the user changes the range; this must recover.
-      bloc.add(AdvancedViewRangeChanged(
-        DateRange.month(DateTime(2026, 6)),
-        DateRangePreset.thisMonth,
-      ));
+      bloc.add(AdvancedViewPeriodChanged(
+          CalendarPeriod(PeriodUnit.month, DateTime(2026, 6))));
       await Future<void>.delayed(Duration.zero);
       controllers.last.add([aTransaction(amount: 10, date: DateTime(2026, 6, 2))]);
       await Future<void>.delayed(Duration.zero);
@@ -96,7 +94,7 @@ void main() {
 
       final bloc = AdvancedViewBloc(
         repo,
-        initialRange: DateRange.month(DateTime(2026, 7)),
+        initialPeriod: CalendarPeriod(PeriodUnit.month, DateTime(2026, 7)),
       );
       addTearDown(bloc.close);
 
@@ -106,10 +104,8 @@ void main() {
       await Future<void>.delayed(Duration.zero);
 
       // Queue the range change, then let the OLD subscription deliver.
-      bloc.add(AdvancedViewRangeChanged(
-        DateRange.month(DateTime(2026, 6)),
-        DateRangePreset.thisMonth,
-      ));
+      bloc.add(AdvancedViewPeriodChanged(
+          CalendarPeriod(PeriodUnit.month, DateTime(2026, 6))));
       controllers[0].add([aTransaction(amount: 99, date: DateTime(2026, 7, 2))]);
       await Future<void>.delayed(const Duration(milliseconds: 10));
 
@@ -118,6 +114,44 @@ void main() {
         expect(state.range.start, DateTime(2026, 6, 1),
             reason: 'a stale snapshot must not restore the previous range');
       }
+    });
+
+    test('the snapshot period lags a period change until its figures arrive',
+        () async {
+      final controllers = <StreamController<List<Transaction>>>[];
+      final repo = MockTransactionRepository();
+      when(() => repo.listenToTransactionsInRange(
+            range: any(named: 'range'),
+            filter: any(named: 'filter'),
+          )).thenAnswer((_) {
+        final controller = StreamController<List<Transaction>>();
+        controllers.add(controller);
+        addTearDown(controller.close);
+        return controller.stream;
+      });
+      final july = CalendarPeriod(PeriodUnit.month, DateTime(2026, 7));
+      final june = july.shift(-1);
+      final bloc = AdvancedViewBloc(repo, initialPeriod: july);
+      addTearDown(bloc.close);
+      final successes = <AdvancedViewLoadSuccess>[];
+      bloc.stream
+          .listen((s) => s is AdvancedViewLoadSuccess ? successes.add(s) : null);
+
+      bloc.add(AdvancedViewDataFetched());
+      await Future<void>.delayed(Duration.zero);
+      controllers.last.add([aTransaction(date: DateTime(2026, 7, 1))]);
+      await Future<void>.delayed(Duration.zero);
+      expect(successes.last.snapshotPeriod, july);
+
+      bloc.add(AdvancedViewPeriodChanged(june));
+      await Future<void>.delayed(Duration.zero);
+      expect(successes.last.period, june);
+      expect(successes.last.snapshotPeriod, july,
+          reason: "the figures are still July's");
+
+      controllers.last.add([aTransaction(date: DateTime(2026, 6, 1))]);
+      await Future<void>.delayed(Duration.zero);
+      expect(successes.last.snapshotPeriod, june);
     });
   });
 
@@ -135,7 +169,7 @@ void main() {
           )).thenAnswer((_) => controller.stream);
 
       final bloc = AdvancedViewBloc(repo,
-          initialRange: DateRange.month(DateTime(2026, 7)));
+          initialPeriod: CalendarPeriod(PeriodUnit.month, DateTime(2026, 7)));
       addTearDown(bloc.close);
 
       final expectation = expectLater(
@@ -173,7 +207,7 @@ void main() {
           )).thenAnswer((_) => controller.stream);
 
       final bloc = AdvancedViewBloc(repo,
-          initialRange: DateRange.month(DateTime(2026, 7)));
+          initialPeriod: CalendarPeriod(PeriodUnit.month, DateTime(2026, 7)));
       addTearDown(bloc.close);
 
       final expectation = expectLater(
@@ -205,18 +239,16 @@ void main() {
       });
 
       final bloc = AdvancedViewBloc(repo,
-          initialRange: DateRange.month(DateTime(2026, 7)));
+          initialPeriod: CalendarPeriod(PeriodUnit.month, DateTime(2026, 7)));
       addTearDown(bloc.close);
 
       bloc.add(AdvancedViewDataFetched());
       await Future<void>.delayed(Duration.zero);
-      // Reach a success state so AdvancedViewRangeChanged is not gated out.
+      // Reach a success state so AdvancedViewPeriodChanged is not gated out.
       controllers[0].add([aTransaction(amount: 10, date: DateTime(2026, 7, 1))]);
       await Future<void>.delayed(Duration.zero);
-      bloc.add(AdvancedViewRangeChanged(
-        DateRange.month(DateTime(2026, 8)),
-        DateRangePreset.thisMonth,
-      ));
+      bloc.add(AdvancedViewPeriodChanged(
+          CalendarPeriod(PeriodUnit.month, DateTime(2026, 8))));
       await Future<void>.delayed(Duration.zero);
 
       expect(controllers, hasLength(2));
@@ -226,8 +258,7 @@ void main() {
     });
   });
 
-  test('the party level regroups under a person name after a merge',
-      () async {
+  test('the party level regroups under a person name after a merge', () async {
     final july = DateTime(2026, 7, 5);
     final transactions = FakeTransactionRepository()
       ..seed([
@@ -236,7 +267,7 @@ void main() {
       ]);
     final payees = FakePayeeRepository();
     final bloc = AdvancedViewBloc(transactions,
-        payees: payees, initialRange: DateRange.month(july));
+        payees: payees, initialPeriod: CalendarPeriod(PeriodUnit.month, july));
     addTearDown(bloc.close);
 
     List<String> names() => (bloc.state as AdvancedViewLoadSuccess)

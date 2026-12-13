@@ -4,9 +4,72 @@ import 'package:fynans/entities/hierarchy_node.dart';
 import 'package:fynans/entities/transaction.dart';
 import 'package:fynans/ui/theme/app_colors.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
+import 'package:fynans/ui/utils/formatters.dart';
 import 'package:fynans/ui/theme/app_typography.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
 import 'package:fynans/ui/widgets/transaction_swipe_row.dart';
+
+/// How many rows start later than the one above them. Rows below this one
+/// come in with it, so a long list does not keep the user waiting.
+const _kStaggeredRows = 8;
+
+/// How much later each staggered row starts, as a share of the arrival.
+const _kStaggerStep = 0.06;
+
+/// How long one row takes to come in, as a share of the arrival.
+const _kRowShare = 0.5;
+
+/// How far a row rises as it comes in.
+const _kRowRise = AppSpacing.lg;
+
+/// How the rows of a list come and go. [arrival] runs from 0 to 1 to bring
+/// them in, one after another. [exit] runs from 1 to 0 to take them out, all
+/// together. Each one starts from what the other left on screen.
+typedef RowMotion = ({Animation<double> arrival, Animation<double> exit});
+
+/// Moves [child] with [motion]: it fades in and rises into place, a little
+/// after the row before it, so the rows of a list arrive top to bottom. On
+/// the exit, it fades and sinks.
+class StaggeredEntrance extends StatelessWidget {
+  const StaggeredEntrance({
+    super.key,
+    required this.motion,
+    required this.index,
+    required this.child,
+  });
+
+  final RowMotion motion;
+  final int index;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final start = index.clamp(0, _kStaggeredRows) * _kStaggerStep;
+    final arrival =
+        Interval(start, start + _kRowShare, curve: Curves.easeOutCubic);
+    return AnimatedBuilder(
+      animation: Listenable.merge([motion.arrival, motion.exit]),
+      child: child,
+      builder: (context, child) {
+        // The exit is linear here, so that it can follow a finger.
+        final shown =
+            arrival.transform(motion.arrival.value) * motion.exit.value;
+        return Opacity(
+          opacity: shown,
+          child: Transform.translate(
+            offset: Offset(0, (1 - shown) * _kRowRise),
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// [child] through [StaggeredEntrance], or as it is without [motion].
+Widget _enter(RowMotion? motion, int index, Widget child) => motion == null
+    ? child
+    : StaggeredEntrance(motion: motion, index: index, child: child);
 
 /// Flat, date-ordered list, for the view with no grouping.
 class FlatTransactionList extends StatelessWidget {
@@ -14,12 +77,16 @@ class FlatTransactionList extends StatelessWidget {
     super.key,
     required this.transactions,
     this.header,
+    this.motion,
   });
 
   final List<Transaction> transactions;
 
   /// Scrolls away with the content rather than staying pinned.
   final Widget? header;
+
+  /// Brings the rows in and takes them out. The header does not move.
+  final RowMotion? motion;
 
   // Opening one row closes the row that is open.
   @override
@@ -48,9 +115,62 @@ class FlatTransactionList extends StatelessWidget {
             child: header,
           ));
         }
-        if (transactions.isEmpty) return _inGutter(_noTransactions);
-        return TransactionSwipeRow(transaction: transactions[index - leading]);
+        final row = index - leading;
+        if (transactions.isEmpty) {
+          return _enter(motion, row, _inGutter(_noTransactions));
+        }
+        final swipeRow = TransactionSwipeRow(
+            transaction: transactions[row], underDayHeader: true);
+        return _enter(
+          motion,
+          row,
+          startsDay(transactions, row)
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _inGutter(DayHeader(transactions[row].date)),
+                    swipeRow,
+                  ],
+                )
+              : swipeRow,
+        );
       },
+    );
+  }
+}
+
+/// Whether [transactions] (newest first) starts a new day at [index].
+bool startsDay(List<Transaction> transactions, int index) {
+  if (index == 0) return true;
+  final a = transactions[index].date;
+  final b = transactions[index - 1].date;
+  return a.year != b.year || a.month != b.month || a.day != b.day;
+}
+
+/// [transactions] built by [row], with a [DayHeader] before each new day.
+List<Widget> withDayHeaders(
+  List<Transaction> transactions,
+  Widget Function(Transaction transaction) row,
+) =>
+    [
+      for (var i = 0; i < transactions.length; i++) ...[
+        if (startsDay(transactions, i)) DayHeader(transactions[i].date),
+        row(transactions[i]),
+      ],
+    ];
+
+/// The heading over one day's transactions: Today, Yesterday, or the date.
+class DayHeader extends StatelessWidget {
+  const DayHeader(this.date, {super.key});
+
+  final DateTime date;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.sm),
+      child: Text(Fmt.dayHeading(date, DateTime.now()),
+          style: context.type.bodyStrong),
     );
   }
 }
@@ -71,12 +191,16 @@ class HierarchicalTransactionList extends StatelessWidget {
     super.key,
     required this.nodes,
     this.header,
+    this.motion,
   });
 
   final List<HierarchyNode> nodes;
 
   /// Scrolls away with the content rather than staying pinned.
   final Widget? header;
+
+  /// Brings the groups in and takes them out. The header does not move.
+  final RowMotion? motion;
 
   // Opening one row closes the row that is open.
   @override
@@ -89,6 +213,13 @@ class HierarchicalTransactionList extends StatelessWidget {
     return ListView.builder(
       padding: AppSpacing.pageInsets,
       itemCount: leading + (nodes.isEmpty ? 1 : nodes.length),
+      // A group keeps its open or closed state when it moves to another
+      // place, for example in the next month, where the totals differ.
+      findChildIndexCallback: (key) {
+        if (key is! ValueKey<String>) return null;
+        final i = nodes.indexWhere((n) => n.name == key.value);
+        return i < 0 ? null : leading + i;
+      },
       itemBuilder: (context, index) {
         if (header != null && index == 0) {
           return Padding(
@@ -96,8 +227,13 @@ class HierarchicalTransactionList extends StatelessWidget {
             child: header,
           );
         }
-        if (nodes.isEmpty) return _noTransactions;
-        return HierarchyNodeTile(node: nodes[index - leading]);
+        final row = index - leading;
+        if (nodes.isEmpty) return _enter(motion, row, _noTransactions);
+        final node = nodes[row];
+        return KeyedSubtree(
+          key: ValueKey(node.name),
+          child: _enter(motion, row, HierarchyNodeTile(node: node)),
+        );
       },
     );
   }
@@ -105,6 +241,9 @@ class HierarchicalTransactionList extends StatelessWidget {
 
 /// The size of a group's name in the advanced view.
 const _groupTitleSize = 13.0;
+
+/// The width of the guide line down the left of an open group.
+const _guideWidth = 2.0;
 
 /// One node of the grouping tree; recurses for its children.
 class HierarchyNodeTile extends StatefulWidget {
@@ -157,7 +296,7 @@ class _HierarchyNodeTileState extends State<HierarchyNodeTile> {
                 children: [
                   Flexible(
                     child: Text(
-                      node.name.toUpperCase(),
+                      Fmt.capitalize(node.name),
                       style: context.type.label.copyWith(
                         color: colors.ink,
                         fontWeight: FontWeight.w700,
@@ -167,8 +306,7 @@ class _HierarchyNodeTileState extends State<HierarchyNodeTile> {
                     ),
                   ),
                   AppSpacing.hGapSm,
-                  Text('${node.transactionCount}',
-                      style: context.type.label),
+                  Text('${node.transactionCount}', style: context.type.label),
                 ],
               ),
             ),
@@ -187,7 +325,7 @@ class _HierarchyNodeTileState extends State<HierarchyNodeTile> {
             decoration: BoxDecoration(
               border: Border(
                 // Ink, like the cards' text, so the line reads as structure.
-                left: BorderSide(color: colors.ink, width: 2),
+                left: BorderSide(color: colors.ink, width: _guideWidth),
               ),
             ),
             child: Padding(
@@ -207,7 +345,8 @@ class _HierarchyNodeTileState extends State<HierarchyNodeTile> {
                       ]
                     : [
                         for (final child in node.children)
-                          HierarchyNodeTile(node: child),
+                          HierarchyNodeTile(
+                              key: ValueKey(child.name), node: child),
                       ],
               ),
             ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fynans/ui/theme/app_accent.dart';
 import 'package:fynans/ui/theme/app_colors.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
 import 'package:fynans/ui/theme/app_typography.dart';
@@ -6,13 +7,19 @@ import 'package:fynans/ui/theme/app_typography.dart';
 /// Builds the app's [ThemeData] so stock Material widgets pick up the palette
 /// and the app's type scale without per-widget overrides.
 abstract final class AppTheme {
-  /// The light theme, with [fonts] for the type roles.
-  static ThemeData light([AppFonts fonts = AppFonts.standard]) =>
-      _build(AppColors.light, Brightness.light, fonts);
+  /// The light theme, with [fonts] for the type roles and [accent] as the
+  /// accent colour.
+  static ThemeData light(
+          [AppFonts fonts = AppFonts.standard,
+          AppAccent accent = AppAccent.mango]) =>
+      _build(AppColors.lightFor(accent), Brightness.light, fonts);
 
-  /// The dark theme, with [fonts] for the type roles.
-  static ThemeData dark([AppFonts fonts = AppFonts.standard]) =>
-      _build(AppColors.dark, Brightness.dark, fonts);
+  /// The dark theme, with [fonts] for the type roles and [accent] as the
+  /// accent colour.
+  static ThemeData dark(
+          [AppFonts fonts = AppFonts.standard,
+          AppAccent accent = AppAccent.mango]) =>
+      _build(AppColors.darkFor(accent), Brightness.dark, fonts);
 
   static ThemeData _build(
       AppColors colors, Brightness brightness, AppFonts fonts) {
@@ -106,7 +113,7 @@ abstract final class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: colors.surface,
+        fillColor: colors.controlFill,
         hintStyle: styles.body.copyWith(color: colors.inkFaint),
         labelStyle: styles.small,
         floatingLabelStyle: styles.small.copyWith(color: colors.accent),
@@ -114,13 +121,14 @@ abstract final class AppTheme {
           horizontal: AppSpacing.md,
           vertical: AppSpacing.md,
         ),
-        border: OutlineInputBorder(
+        // The fill shows the field; only focus and an error add an edge.
+        border: const OutlineInputBorder(
           borderRadius: AppRadius.mdAll,
-          borderSide: BorderSide(color: colors.border),
+          borderSide: BorderSide.none,
         ),
-        enabledBorder: OutlineInputBorder(
+        enabledBorder: const OutlineInputBorder(
           borderRadius: AppRadius.mdAll,
-          borderSide: BorderSide(color: colors.border),
+          borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: AppRadius.mdAll,
@@ -185,6 +193,11 @@ abstract final class AppTheme {
         contentTextStyle: styles.body.copyWith(color: colors.canvas),
         behavior: SnackBarBehavior.floating,
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
+        // Mango on the dark toast of the light theme, near-black on the light
+        // toast of the dark theme.
+        actionTextColor: colors.onAccent,
+        // A sideways swipe closes a toast early; down would meet the nav bar.
+        dismissDirection: DismissDirection.horizontal,
       ),
       drawerTheme: DrawerThemeData(
         backgroundColor: colors.surface,

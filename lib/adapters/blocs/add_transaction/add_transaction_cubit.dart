@@ -1,4 +1,4 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:bloc/bloc.dart';
 import 'package:fynans/entities/payment_card.dart';
 import 'package:fynans/entities/transaction.dart';
 import 'package:fynans/ports/payee_repository.dart';
@@ -51,6 +51,8 @@ class AddTransactionCubit extends Cubit<AddTransactionState> {
     PaymentCard? card,
     TransactionKind? kind,
   }) async {
+    // A second tap while the first save runs would save the row twice.
+    if (state.status == SaveStatus.inProgress) return;
     emit(state.copyWith(status: SaveStatus.inProgress));
     try {
       final result = await _saveTransaction(

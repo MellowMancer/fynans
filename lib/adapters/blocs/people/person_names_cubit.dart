@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:bloc/bloc.dart';
 import 'package:fynans/entities/payee.dart';
 import 'package:fynans/ports/payee_repository.dart';
 import 'package:fynans/use_cases/build_people.dart';

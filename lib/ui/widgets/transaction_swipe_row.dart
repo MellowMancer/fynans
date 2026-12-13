@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:fynans/entities/transaction.dart';
@@ -26,6 +27,8 @@ class TransactionSwipeRow extends StatefulWidget {
     required this.transaction,
     this.overhang = AppSpacing.gutter,
     this.margin = AppSpacing.rowGapInsets,
+    this.canOpenPerson = true,
+    this.underDayHeader = false,
   });
 
   final Transaction transaction;
@@ -39,9 +42,21 @@ class TransactionSwipeRow extends StatefulWidget {
   /// buttons are as tall as the card.
   final EdgeInsets margin;
 
+  /// See [TransactionListItem.canOpenPerson].
+  final bool canOpenPerson;
+
+  /// See [TransactionListItem.underDayHeader].
+  final bool underDayHeader;
+
   /// Shown if the repository cannot delete the row.
   static const deleteFailedMessage =
       'The transaction could not be deleted. Try again.';
+
+  /// The toast after a delete; its Undo action saves the row again.
+  static const deletedMessage = 'Transaction deleted';
+
+  /// Shown if Undo cannot save the row again.
+  static const restoreFailedMessage = 'The transaction could not be restored.';
 
   @override
   State<TransactionSwipeRow> createState() => _TransactionSwipeRowState();
@@ -49,6 +64,10 @@ class TransactionSwipeRow extends StatefulWidget {
 
 class _TransactionSwipeRowState extends State<TransactionSwipeRow>
     with SingleTickerProviderStateMixin {
+  /// The row's actions for a screen reader, the same as its buttons.
+  static const _editAction = CustomSemanticsAction(label: 'Edit');
+  static const _deleteAction = CustomSemanticsAction(label: 'Delete');
+
   /// The part of the slide area that the buttons cover when the row is open.
   static const _openExtent = 0.5;
 
@@ -77,49 +96,56 @@ class _TransactionSwipeRowState extends State<TransactionSwipeRow>
     final editIcon = yellowEdit ? colors.onFill : colors.highlight;
     return Padding(
       padding: widget.margin,
-      child: Slidable(
-            key: ValueKey(_transaction.id),
-            controller: _controller,
-            groupTag: transactionSwipeGroup,
-            endActionPane: ActionPane(
-              motion: const BehindMotion(),
-              extentRatio: _openExtent,
-              children: [
-                SlidableAction(
-                  onPressed: (_) => _edit(context),
-                  icon: Icons.edit_outlined,
-                  // label: 'Edit',
-                  backgroundColor: editFill,
-                  foregroundColor: editIcon,
-                ),
-                SlidableAction(
-                  onPressed: (_) => _confirmAndDelete(context),
-                  icon: Icons.delete_outline_rounded,
-                  // label: 'Delete',
-                  // Red stays reserved for danger, and deleting is one.
-                  backgroundColor: colors.danger,
-                  foregroundColor: colors.canvas,
-                ),
-                SlidableAction(
-                  // The action closes the row after any tap, so Cancel needs no
-                  // work of its own.
-                  onPressed: (_) {},
-                  icon: Icons.close_rounded,
-                  // label: 'Cancel',
-                  // The quiet grey of a "money moved" card.
-                  backgroundColor: colors.quietFill,
-                  foregroundColor: colors.inkSecondary,
-                ),
-              ],
-            ),
-            child: Padding(
-              padding: EdgeInsets.only(left: widget.overhang),
-              child: TransactionListItem(
-                transaction: _transaction,
-                margin: EdgeInsets.zero,
+      // A screen reader cannot swipe, and the slide package adds no
+      // semantics, so the row offers the same actions in TalkBack's menu.
+      child: Semantics(
+        customSemanticsActions: {
+          _editAction: () => _edit(context),
+          _deleteAction: () => _confirmAndDelete(context),
+        },
+        child: Slidable(
+          key: ValueKey(_transaction.id),
+          controller: _controller,
+          groupTag: transactionSwipeGroup,
+          endActionPane: ActionPane(
+            motion: const BehindMotion(),
+            extentRatio: _openExtent,
+            children: [
+              SlidableAction(
+                onPressed: (_) => _edit(context),
+                icon: Icons.edit_outlined,
+                backgroundColor: editFill,
+                foregroundColor: editIcon,
               ),
+              SlidableAction(
+                onPressed: (_) => _confirmAndDelete(context),
+                icon: Icons.delete_outline_rounded,
+                // Red stays reserved for danger, and deleting is one.
+                backgroundColor: colors.danger,
+                foregroundColor: colors.canvas,
+              ),
+              SlidableAction(
+                // The action closes the row after any tap, so Cancel needs no
+                // work of its own.
+                onPressed: (_) {},
+                icon: Icons.close_rounded,
+                // The quiet grey of a "money moved" card.
+                backgroundColor: colors.quietFill,
+                foregroundColor: colors.inkSecondary,
+              ),
+            ],
+          ),
+          child: Padding(
+            padding: EdgeInsets.only(left: widget.overhang),
+            child: TransactionListItem(
+              transaction: _transaction,
+              margin: EdgeInsets.zero,
+              canOpenPerson: widget.canOpenPerson,
+              underDayHeader: widget.underDayHeader,
             ),
           ),
+        ),
+      ),
     );
   }
 
@@ -138,13 +164,42 @@ class _TransactionSwipeRowState extends State<TransactionSwipeRow>
       builder: (_) => _ConfirmDeleteDialog(transaction: _transaction),
     );
     if (confirmed != true) return;
+    // The row leaves the list, so the toast keeps its own copy.
+    final deleted = _transaction;
     try {
       // The live list re-emits on the delete, so no refetch is needed.
-      await repository.deleteTransaction(_transaction);
+      await repository.deleteTransaction(deleted);
     } catch (_) {
       // Keep the message plain: the error text can contain SQL and the row.
       messenger.showSnackBar(
         const SnackBar(content: Text(TransactionSwipeRow.deleteFailedMessage)),
+      );
+      return;
+    }
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: const Text(TransactionSwipeRow.deletedMessage),
+        // With an action, a toast stays until closed unless told otherwise.
+        persist: false,
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () => _restore(repository, messenger, deleted),
+        ),
+      ));
+  }
+
+  /// Saves [deleted] again. It gets a new id; nothing refers to the old one.
+  static Future<void> _restore(
+    TransactionRepository repository,
+    ScaffoldMessengerState messenger,
+    Transaction deleted,
+  ) async {
+    try {
+      await repository.saveTransaction(deleted);
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text(TransactionSwipeRow.restoreFailedMessage)),
       );
     }
   }
@@ -172,10 +227,10 @@ class _ConfirmDeleteDialog extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // The same tone and sign as the row: green in, red out.
+                // Green in, plain ink out, with the row's sign.
                 MoneyText(
                   t.isInflow ? t.amount : -t.amount,
-                  tone: t.isInflow ? MoneyTone.positive : MoneyTone.negative,
+                  tone: t.isInflow ? MoneyTone.positive : MoneyTone.neutral,
                   signed: t.isInflow,
                 ),
                 AppSpacing.gapMd,

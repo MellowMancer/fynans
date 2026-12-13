@@ -15,6 +15,9 @@ import 'package:fynans/ui/theme/app_typography.dart';
 import 'package:fynans/ui/utils/formatters.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
 
+/// The width of the SMS scan's progress bar.
+const _progressWidth = 220.0;
+
 /// Provides the [AddCardCubit] and renders the add-card form: card type,
 /// issuer, last 2-4 digits, then a required credit limit for a credit card or
 /// an optional bank account for a debit card, and an optional nickname. No
@@ -121,7 +124,7 @@ class _AddCardFormState extends State<_AddCardForm> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        toolbarHeight: 68,
+        toolbarHeight: AppSize.formBar,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -307,7 +310,7 @@ class _SweepingSmsView extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
-                color: colors.accent.withValues(alpha: 0.08),
+                color: colors.accentSoft,
                 shape: BoxShape.circle,
               ),
               child: Icon(Icons.sms_outlined, size: AppIconSize.lg, color: colors.accent),
@@ -326,7 +329,7 @@ class _SweepingSmsView extends StatelessWidget {
             ),
             AppSpacing.gapXl,
             SizedBox(
-              width: 220,
+              width: _progressWidth,
               child: AppProgressBar(value: progress),
             ),
             AppSpacing.gapSm,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fynans/ui/utils/person_icons.dart';
 import 'package:fynans/entities/payee.dart';
 import 'package:fynans/entities/person.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
@@ -54,10 +55,13 @@ class _PersonEditSheetState extends State<PersonEditSheet> {
     return (name.isNotEmpty && name != widget.person.name) ||
         _type != widget.person.type ||
         _added.isNotEmpty ||
-        _removed.isNotEmpty;
+        _removed.isNotEmpty ||
+        _spelling.text.trim().isNotEmpty;
   }
 
   void _save() {
+    // A spelling typed but not yet added with + counts too.
+    _add();
     final r = widget.person;
     Navigator.pop(
       context,
@@ -99,10 +103,9 @@ class _PersonEditSheetState extends State<PersonEditSheet> {
               AppSegmented<PersonType>(
                 value: _type,
                 onChanged: (t) => setState(() => _type = t),
-                segments: const [
-                  AppSegment(value: PersonType.person, label: 'Person'),
-                  AppSegment(value: PersonType.merchant, label: 'Merchant'),
-                  AppSegment(value: PersonType.unsorted, label: 'Unsorted'),
+                segments: [
+                  for (final type in PersonType.values)
+                    AppSegment(value: type, label: personTypeLabel(type)),
                 ],
               ),
               AppSpacing.gapMd,
@@ -124,6 +127,8 @@ class _PersonEditSheetState extends State<PersonEditSheet> {
                     onPressed: _add,
                   ),
                 ),
+                // Save turns on as soon as a spelling is typed.
+                onChanged: (_) => setState(() {}),
                 onSubmitted: (_) => _add(),
               ),
             ],

@@ -5,12 +5,15 @@ import 'package:fynans/adapters/blocs/people/person_names_cubit.dart';
 import 'package:fynans/entities/payee.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fynans/entities/date_range.dart';
-import 'package:fynans/ui/widgets/date_range_selector.dart';
-import 'package:fynans/use_cases/date_range_presets.dart';
+import 'package:fynans/entities/period.dart';
+import 'package:fynans/ui/widgets/period_bar.dart';
+import 'package:fynans/ui/widgets/period_sheet.dart';
 import 'package:fynans/entities/transaction.dart';
 import 'package:fynans/ui/theme/app_theme.dart';
+import 'package:fynans/ui/theme/app_typography.dart';
 import 'package:fynans/ui/utils/formatters.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
+import 'package:fynans/ui/widgets/payment_due_banner.dart';
 import 'package:fynans/ui/widgets/transaction_list_item.dart';
 
 import '../fakes/fake_payee_repository.dart';
@@ -31,7 +34,7 @@ Widget _host(Widget child, {double? height, bool developerMode = false}) {
 }
 
 void main() {
-  _dateRangeSelectorTests();
+  _periodTests();
 
   group('Fmt', () {
     test('capitalize is empty-safe', () {
@@ -158,8 +161,8 @@ void main() {
         height: 400,
       ));
 
-      // Section labels are set in capitals.
-      expect(find.text('CUSTOM RANGE'), findsOneWidget);
+      // Section labels keep the casing they are given.
+      expect(find.text('Custom range'), findsOneWidget);
       expect(find.text('Pick a date'), findsOneWidget);
       expect(find.text('Body'), findsOneWidget);
       expect(find.text('Apply'), findsOneWidget);
@@ -205,7 +208,7 @@ void main() {
       await tester.tap(find.text('Corner Cafe').first);
       await tester.pumpAndSettle();
 
-      expect(find.text('ORIGINAL SMS'), findsOneWidget);
+      expect(find.text('Original SMS'), findsOneWidget);
       expect(find.text(body), findsOneWidget);
       expect(find.text('From SMS'), findsOneWidget);
     });
@@ -286,7 +289,7 @@ void main() {
       await tester.tap(find.text('Corner Cafe').first);
       await tester.pumpAndSettle();
 
-      expect(find.text('ORIGINAL SMS'), findsNothing);
+      expect(find.text('Original SMS'), findsNothing);
       expect(find.text(body), findsNothing);
       expect(find.text('From SMS'), findsOneWidget);
     });
@@ -298,18 +301,45 @@ void main() {
       await tester.tap(find.text('Corner Cafe').first);
       await tester.pumpAndSettle();
 
-      expect(find.text('ORIGINAL SMS'), findsNothing);
+      expect(find.text('Original SMS'), findsNothing);
       expect(find.text('Added manually'), findsOneWidget);
       // An outflow's counterparty is the person.
       expect(find.text('Recipient'), findsOneWidget);
       expect(find.text('Sender'), findsNothing);
     });
 
-    testWidgets('the card names its kind in the chip', (tester) async {
+    testWidgets('the card names its kind in the notch, closed and open',
+        (tester) async {
       await tester.pumpWidget(_host(TransactionListItem(
-          transaction: aTransaction(kind: TransactionKind.debt))));
+          transaction:
+              aTransaction(party: 'Corner Cafe', kind: TransactionKind.debt))));
+      expect(find.text('Debt'), findsOneWidget);
 
-      expect(find.text('DEBT'), findsOneWidget);
+      await tester.tap(find.text('Corner Cafe'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Debt'), findsOneWidget);
+    });
+
+    testWidgets('the closed card sets its time in mono, the party in sans',
+        (tester) async {
+      final t = aTransaction(
+          party: 'Corner Cafe', date: DateTime(2026, 7, 12, 14));
+      await tester.pumpWidget(
+          _host(TransactionListItem(transaction: t, underDayHeader: true)));
+
+      final time = tester.widget<Text>(find.text(' - ${Fmt.time(t.date)}'));
+      final party = tester.widget<Text>(find.text('Corner Cafe'));
+      expect(time.style?.fontFamily, AppTypography.iosevka);
+      expect(party.style?.fontFamily, AppTypography.sunflower);
+    });
+
+    testWidgets('the closed row shows whole rupees', (tester) async {
+      await tester.pumpWidget(_host(TransactionListItem(
+          transaction: aTransaction(
+              amount: 1234.5, isInflow: true, kind: TransactionKind.income))));
+
+      expect(find.text('+${Fmt.money(1234.5, decimals: 0)}'), findsOneWidget);
     });
 
     testWidgets('inflow labels the counterparty as sender', (tester) async {
@@ -333,74 +363,89 @@ void main() {
       await tester.tap(find.text('Corner Cafe').first);
       await tester.pumpAndSettle();
 
-      expect(find.text('ORIGINAL SMS'), findsNothing);
+      expect(find.text('Original SMS'), findsNothing);
       expect(find.text('From SMS'), findsOneWidget);
     });
   });
 }
 
-void _dateRangeSelectorTests() {
-  group('DateRangeSelector', () {
-    final now = DateTime(2026, 7, 15); // a Wednesday
+void _periodTests() {
+  final now = DateTime(2026, 7, 15); // a Wednesday
 
-    testWidgets('renders every preset chip', (tester) async {
-      await tester.pumpWidget(
-        _host(
-          DateRangeSelector(
-            selected: DateRangePreset.thisMonth,
-            onChanged: (_, __) {},
-            now: now,
-          ),
+  testWidgets('the period sheet offers the units and picks one around today',
+      (tester) async {
+    Period? got;
+    await tester.pumpWidget(_host(Builder(
+      builder: (context) => TextButton(
+        onPressed: () async => got = await showPeriodSheet(
+          context: context,
+          current: CalendarPeriod(PeriodUnit.month, now),
+          now: now,
         ),
-      );
+        child: const Text('open'),
+      ),
+    )));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
 
-      for (final preset in DateRangePreset.values) {
-        expect(find.text(preset.label), findsOneWidget,
-            reason: '${preset.label} chip should be present');
-      }
-    });
+    for (final unit in PeriodUnit.values) {
+      expect(find.text(unit.label), findsOneWidget);
+    }
+    expect(find.text('Pick dates…'), findsOneWidget);
 
-    testWidgets('tapping a preset reports its resolved span', (tester) async {
-      DateRange? got;
-      DateRangePreset? gotPreset;
+    await tester.tap(find.text('FY'));
+    await tester.pumpAndSettle();
+    expect(got!.range.start, DateTime(2026, 4, 1));
+  });
 
-      await tester.pumpWidget(
-        _host(
-          DateRangeSelector(
-            selected: DateRangePreset.thisMonth,
-            now: now,
-            onChanged: (range, preset) {
-              got = range;
-              gotPreset = preset;
-            },
-          ),
-        ),
-      );
+  testWidgets('the period bar swipes back, but not past today', (tester) async {
+    Period? got;
+    final period = CalendarPeriod(PeriodUnit.month, now);
+    await tester.pumpWidget(_host(PeriodBar(
+      period: period,
+      now: now,
+      onChanged: (p) => got = p,
+      child: const Text('net'),
+    )));
+    expect(find.text('This month'), findsOneWidget);
 
-      await tester.tap(find.text('Current FY'));
-      await tester.pump();
+    await tester.fling(find.text('net'), const Offset(-300, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(got, isNull, reason: 'the next month has not started');
 
-      expect(gotPreset, DateRangePreset.currentFy);
-      expect(got!.start, DateTime(2026, 4, 1));
-      expect(got!.contains(DateTime(2027, 3, 31)), isTrue);
-    });
+    await tester.fling(find.text('net'), const Offset(300, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(got, period.shift(-1));
+  });
 
-    testWidgets('Today resolves to a single day', (tester) async {
-      DateRange? got;
-      await tester.pumpWidget(
-        _host(
-          DateRangeSelector(
-            selected: DateRangePreset.thisMonth,
-            now: now,
-            onChanged: (range, _) => got = range,
-          ),
-        ),
-      );
+  test('periodLabel names past and repeating periods', () {
+    expect(
+        periodLabel(CalendarPeriod(PeriodUnit.month, DateTime(2026, 3)), now),
+        'Mar 2026');
+    expect(periodLabel(CalendarPeriod(PeriodUnit.fy, DateTime(2025, 5)), now),
+        'FY 2025–26');
+    expect(
+        periodLabel(
+            MonthlyWindow(fromDay: 1, toDay: 14, month: DateTime(2026, 3)),
+            now),
+        '1 – 14 Mar 2026 · monthly');
+  });
 
-      await tester.tap(find.text('Today'));
-      await tester.pump();
+  group('money tiles', () {
+    testWidgets('a tile shows whole rupees; a bill due keeps its paise',
+        (tester) async {
+      await tester.pumpWidget(_host(Column(children: [
+        const AppMetricTile(label: 'Spent', amount: 1234.56),
+        PaymentDueBanner(
+            statement: aStatement(totalDue: 4321.5, minimumDue: 216.07)),
+      ])));
 
-      expect(got!.isSingleDay, isTrue);
+      expect(find.textContaining(Fmt.money(1234.56, decimals: 0),
+          findRichText: true), findsOneWidget);
+      expect(find.textContaining(Fmt.money(4321.5), findRichText: true),
+          findsOneWidget);
+      expect(find.textContaining(Fmt.money(216.07), findRichText: true),
+          findsOneWidget);
     });
   });
 

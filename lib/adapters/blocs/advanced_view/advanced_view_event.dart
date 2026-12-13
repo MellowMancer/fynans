@@ -7,12 +7,11 @@ sealed class AdvancedViewEvent {}
 /// filters.
 final class AdvancedViewDataFetched extends AdvancedViewEvent {}
 
-/// Event to change the span the advanced view reports on.
-final class AdvancedViewRangeChanged extends AdvancedViewEvent {
-  final DateRange range;
-  final DateRangePreset preset;
+/// Event to change the period the advanced view reports on.
+final class AdvancedViewPeriodChanged extends AdvancedViewEvent {
+  final Period period;
 
-  AdvancedViewRangeChanged(this.range, this.preset);
+  AdvancedViewPeriodChanged(this.period);
 }
 
 /// Event to update the multi-level grouping hierarchy.
