@@ -24,6 +24,7 @@ import 'package:fynans/ui/widgets/transaction_list_widgets.dart';
 import 'package:fynans/ui/widgets/transaction_swipe_row.dart';
 import 'package:fynans/use_cases/payment_due_status.dart';
 import 'package:fynans/use_cases/remove_card.dart';
+import 'package:fynans/use_cases/spending_pace.dart';
 import 'package:fynans/use_cases/summarise_transactions.dart';
 import 'package:fynans/ui/widgets/transaction_summary.dart';
 
@@ -255,6 +256,7 @@ class _CardDetailBody extends StatelessWidget {
     // The period's spending only — never available/utilization, which stay
     // all-time on the CardTile above.
     final summary = summariseTransactions(periodTransactions);
+    final isDebit = entry.summary.card.type == CardType.debit;
 
     // Opening one row closes the row that is open.
     return SlidableAutoCloseBehavior(
@@ -295,9 +297,18 @@ class _CardDetailBody extends StatelessWidget {
         PeriodBar(
           period: period,
           onChanged: onPeriodChanged,
-          ghost: const TransactionTotals(
-              summary: MonthlySummary.empty, ghost: true, showStats: false),
-          child: TransactionTotals(summary: summary, showStats: false),
+          ghost: TransactionTotals(
+              summary: MonthlySummary.empty, ghost: true, showStats: isDebit),
+          child: TransactionTotals(
+            summary: summary,
+            pace: isDebit
+                ? spendingPace(
+                    period.range, summary.totalExpenses, DateTime.now())
+                : null,
+            // A credit card shows the money spent alone: what came in and
+            // the net mean little on a card that is paid off as a whole.
+            showStats: isDebit,
+          ),
         ),
         AppSpacing.gapMd,
         const Divider(),

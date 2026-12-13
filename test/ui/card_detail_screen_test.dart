@@ -172,6 +172,20 @@ void main() {
     expect(find.text('No transactions in this period'), findsNothing);
   });
 
+  testWidgets(
+      'a debit card shows Inflow, Net and Per day under the period; a credit '
+      'card shows the money spent alone', (tester) async {
+    await pumpScreen(tester);
+    expect(find.text('Inflow'), findsNothing);
+
+    card = aCard(id: 2, type: CardType.debit);
+    cardRepository.seed([card]);
+    await pumpScreen(tester);
+    expect(find.text('Inflow'), findsOneWidget);
+    expect(find.text('Net'), findsOneWidget);
+    expect(find.text('Per day'), findsOneWidget);
+  });
+
   testWidgets('a swipe to the right shows the previous month',
       (tester) async {
     final now = DateTime.now();

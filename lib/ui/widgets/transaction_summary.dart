@@ -48,8 +48,8 @@ class TransactionTotals extends StatelessWidget {
   /// for a period whose figures have not loaded.
   final bool ghost;
 
-  /// Whether Inflow, Net and Per day show under the amount. Off on a card's
-  /// page, which shows the money spent alone.
+  /// Whether Inflow, Net and Per day show under the amount. Off on a credit
+  /// card's page, which shows the money spent alone.
   final bool showStats;
 
   @override
