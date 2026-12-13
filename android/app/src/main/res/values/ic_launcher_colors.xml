@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The placeholder icon's colours: AppPalette.neutral900 and mango. -->
+    <color name="ic_launcher_background">#FF1B1C1B</color>
+    <color name="ic_launcher_mango">#FFF4B23E</color>
+</resources>

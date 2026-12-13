@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The placeholder logo: a mango disc in the middle of the black background.
+     The canvas is 108 dp; a launcher shows the middle 72 dp, so the disc
+     (40 dp) stays inside the 66 dp safe zone. Also the monochrome layer,
+     which the launcher tints from the wallpaper (themed icons). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="@color/ic_launcher_mango"
+        android:pathData="M54,34a20,20 0,1 1,0 40a20,20 0,1 1,0 -40z" />
+</vector>
