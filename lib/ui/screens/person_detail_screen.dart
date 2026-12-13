@@ -7,6 +7,7 @@ import 'package:fynans/entities/person.dart';
 import 'package:fynans/entities/transaction.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
+import 'package:fynans/ui/widgets/transaction_list_widgets.dart';
 import 'package:fynans/ui/widgets/transaction_swipe_row.dart';
 import 'package:fynans/use_cases/normalise_party.dart';
 import 'package:fynans/use_cases/person_actions.dart';
@@ -53,9 +54,8 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
   Widget build(BuildContext context) {
     return BlocBuilder<PeopleCubit, PeopleState>(
       builder: (context, state) {
-        final r = state.people
-            .where((x) => x.aliases.contains(_anchor))
-            .firstOrNull;
+        final r =
+            state.people.where((x) => x.aliases.contains(_anchor)).firstOrNull;
         if (r == null) {
           // Its spelling was split off into another person.
           return Scaffold(
@@ -123,15 +123,18 @@ class _TransactionsState extends State<_Transactions> {
         child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final t in hidden > 0 ? all.take(_shown) : all)
+        ...withDayHeaders(
+          hidden > 0 ? all.take(_shown).toList() : all,
           // Slides to Edit, Delete and Cancel. Already on the person's page:
           // no way to open it again.
-          TransactionSwipeRow(
+          (t) => TransactionSwipeRow(
             key: ValueKey(t.id),
             transaction: t,
             overhang: 0,
             canOpenPerson: false,
+            underDayHeader: true,
           ),
+        ),
         if (hidden > 0)
           TextButton(
             onPressed: () => setState(() => _showAll = true),

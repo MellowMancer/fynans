@@ -51,6 +51,9 @@ abstract final class Fmt {
   static final DateFormat _fullDate = DateFormat('d MMM yyyy');
   static final DateFormat _dayMonthTime = DateFormat('d MMM, h:mm a');
   static final DateFormat _fullDateTime = DateFormat('d MMM yyyy, h:mm a');
+  static final DateFormat _time = DateFormat('h:mm a');
+  static final DateFormat _weekdayDayMonth = DateFormat('EEE, d MMM');
+  static final DateFormat _weekdayDayMonthYear = DateFormat('EEE, d MMM yyyy');
 
   static String monthYear(DateTime date) => _monthYear.format(date);
 
@@ -84,4 +87,20 @@ abstract final class Fmt {
 
   /// `12 Jul 2026, 2:32 pm` — full stamp for detail views.
   static String fullDateTime(DateTime date) => _fullDateTime.format(date);
+
+  /// `2:32 pm` — the time alone, for a row under a day heading.
+  static String time(DateTime date) => _time.format(date);
+
+  /// The heading over one day's rows: `Today`, `Yesterday`, `Fri, 11 Dec`,
+  /// or `Fri, 11 Dec 2025` in another year than [today]'s.
+  static String dayHeading(DateTime date, DateTime today) {
+    // UTC days, so that a daylight-saving change cannot shift the count.
+    final day = DateTime.utc(date.year, date.month, date.day);
+    final daysAgo =
+        DateTime.utc(today.year, today.month, today.day).difference(day).inDays;
+    if (daysAgo == 0) return 'Today';
+    if (daysAgo == 1) return 'Yesterday';
+    return (date.year == today.year ? _weekdayDayMonth : _weekdayDayMonthYear)
+        .format(date);
+  }
 }

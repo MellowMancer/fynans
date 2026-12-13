@@ -116,14 +116,61 @@ class FlatTransactionList extends StatelessWidget {
           ));
         }
         final row = index - leading;
+        if (transactions.isEmpty) {
+          return _enter(motion, row, _inGutter(_noTransactions));
+        }
+        final swipeRow = TransactionSwipeRow(
+            transaction: transactions[row], underDayHeader: true);
         return _enter(
           motion,
           row,
-          transactions.isEmpty
-              ? _inGutter(_noTransactions)
-              : TransactionSwipeRow(transaction: transactions[row]),
+          startsDay(transactions, row)
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _inGutter(DayHeader(transactions[row].date)),
+                    swipeRow,
+                  ],
+                )
+              : swipeRow,
         );
       },
+    );
+  }
+}
+
+/// Whether [transactions] (newest first) starts a new day at [index].
+bool startsDay(List<Transaction> transactions, int index) {
+  if (index == 0) return true;
+  final a = transactions[index].date;
+  final b = transactions[index - 1].date;
+  return a.year != b.year || a.month != b.month || a.day != b.day;
+}
+
+/// [transactions] built by [row], with a [DayHeader] before each new day.
+List<Widget> withDayHeaders(
+  List<Transaction> transactions,
+  Widget Function(Transaction transaction) row,
+) =>
+    [
+      for (var i = 0; i < transactions.length; i++) ...[
+        if (startsDay(transactions, i)) DayHeader(transactions[i].date),
+        row(transactions[i]),
+      ],
+    ];
+
+/// The heading over one day's transactions: Today, Yesterday, or the date.
+class DayHeader extends StatelessWidget {
+  const DayHeader(this.date, {super.key});
+
+  final DateTime date;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.sm),
+      child: Text(Fmt.dayHeading(date, DateTime.now()),
+          style: context.type.bodyStrong),
     );
   }
 }
@@ -259,8 +306,7 @@ class _HierarchyNodeTileState extends State<HierarchyNodeTile> {
                     ),
                   ),
                   AppSpacing.hGapSm,
-                  Text('${node.transactionCount}',
-                      style: context.type.label),
+                  Text('${node.transactionCount}', style: context.type.label),
                 ],
               ),
             ),

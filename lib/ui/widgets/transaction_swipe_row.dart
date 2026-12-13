@@ -28,6 +28,7 @@ class TransactionSwipeRow extends StatefulWidget {
     this.overhang = AppSpacing.gutter,
     this.margin = AppSpacing.rowGapInsets,
     this.canOpenPerson = true,
+    this.underDayHeader = false,
   });
 
   final Transaction transaction;
@@ -43,6 +44,9 @@ class TransactionSwipeRow extends StatefulWidget {
 
   /// See [TransactionListItem.canOpenPerson].
   final bool canOpenPerson;
+
+  /// See [TransactionListItem.underDayHeader].
+  final bool underDayHeader;
 
   /// Shown if the repository cannot delete the row.
   static const deleteFailedMessage =
@@ -137,6 +141,7 @@ class _TransactionSwipeRowState extends State<TransactionSwipeRow>
               transaction: _transaction,
               margin: EdgeInsets.zero,
               canOpenPerson: widget.canOpenPerson,
+              underDayHeader: widget.underDayHeader,
             ),
           ),
         ),

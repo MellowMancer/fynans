@@ -51,6 +51,13 @@ class NotchedTabCard extends StatelessWidget {
 
   /// The width of the tab for [label] in [style]: the text and its padding.
   static double tabWidthFor(String label, TextStyle style) {
+  /// The icon on a compact card (a closed transaction, a person row): its
+  /// size, how far it runs past the right edge, and its distance from the top
+  /// edge, which it rises past.
+  static const compactIconSize = 64.0;
+  static const compactIconBleed = AppSpacing.xs;
+  static const compactIconTop = -AppSpacing.md;
+
     final painter = TextPainter(
       text: TextSpan(text: label, style: style),
       maxLines: 1,

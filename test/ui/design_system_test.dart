@@ -10,8 +10,10 @@ import 'package:fynans/ui/widgets/period_bar.dart';
 import 'package:fynans/ui/widgets/period_sheet.dart';
 import 'package:fynans/entities/transaction.dart';
 import 'package:fynans/ui/theme/app_theme.dart';
+import 'package:fynans/ui/theme/app_typography.dart';
 import 'package:fynans/ui/utils/formatters.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
+import 'package:fynans/ui/widgets/payment_due_banner.dart';
 import 'package:fynans/ui/widgets/transaction_list_item.dart';
 
 import '../fakes/fake_payee_repository.dart';
@@ -159,8 +161,8 @@ void main() {
         height: 400,
       ));
 
-      // Section labels are set in capitals.
-      expect(find.text('CUSTOM RANGE'), findsOneWidget);
+      // Section labels keep the casing they are given.
+      expect(find.text('Custom range'), findsOneWidget);
       expect(find.text('Pick a date'), findsOneWidget);
       expect(find.text('Body'), findsOneWidget);
       expect(find.text('Apply'), findsOneWidget);
@@ -206,7 +208,7 @@ void main() {
       await tester.tap(find.text('Corner Cafe').first);
       await tester.pumpAndSettle();
 
-      expect(find.text('ORIGINAL SMS'), findsOneWidget);
+      expect(find.text('Original SMS'), findsOneWidget);
       expect(find.text(body), findsOneWidget);
       expect(find.text('From SMS'), findsOneWidget);
     });
@@ -287,7 +289,7 @@ void main() {
       await tester.tap(find.text('Corner Cafe').first);
       await tester.pumpAndSettle();
 
-      expect(find.text('ORIGINAL SMS'), findsNothing);
+      expect(find.text('Original SMS'), findsNothing);
       expect(find.text(body), findsNothing);
       expect(find.text('From SMS'), findsOneWidget);
     });
@@ -299,18 +301,45 @@ void main() {
       await tester.tap(find.text('Corner Cafe').first);
       await tester.pumpAndSettle();
 
-      expect(find.text('ORIGINAL SMS'), findsNothing);
+      expect(find.text('Original SMS'), findsNothing);
       expect(find.text('Added manually'), findsOneWidget);
       // An outflow's counterparty is the person.
       expect(find.text('Recipient'), findsOneWidget);
       expect(find.text('Sender'), findsNothing);
     });
 
-    testWidgets('the card names its kind in the chip', (tester) async {
+    testWidgets('the card names its kind in the notch, closed and open',
+        (tester) async {
       await tester.pumpWidget(_host(TransactionListItem(
-          transaction: aTransaction(kind: TransactionKind.debt))));
+          transaction:
+              aTransaction(party: 'Corner Cafe', kind: TransactionKind.debt))));
+      expect(find.text('Debt'), findsOneWidget);
 
-      expect(find.text('DEBT'), findsOneWidget);
+      await tester.tap(find.text('Corner Cafe'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Debt'), findsOneWidget);
+    });
+
+    testWidgets('the closed card sets its time in mono, the party in sans',
+        (tester) async {
+      final t = aTransaction(
+          party: 'Corner Cafe', date: DateTime(2026, 7, 12, 14));
+      await tester.pumpWidget(
+          _host(TransactionListItem(transaction: t, underDayHeader: true)));
+
+      final time = tester.widget<Text>(find.text(' - ${Fmt.time(t.date)}'));
+      final party = tester.widget<Text>(find.text('Corner Cafe'));
+      expect(time.style?.fontFamily, AppTypography.iosevka);
+      expect(party.style?.fontFamily, AppTypography.sunflower);
+    });
+
+    testWidgets('the closed row shows whole rupees', (tester) async {
+      await tester.pumpWidget(_host(TransactionListItem(
+          transaction: aTransaction(
+              amount: 1234.5, isInflow: true, kind: TransactionKind.income))));
+
+      expect(find.text('+${Fmt.money(1234.5, decimals: 0)}'), findsOneWidget);
     });
 
     testWidgets('inflow labels the counterparty as sender', (tester) async {
@@ -334,7 +363,7 @@ void main() {
       await tester.tap(find.text('Corner Cafe').first);
       await tester.pumpAndSettle();
 
-      expect(find.text('ORIGINAL SMS'), findsNothing);
+      expect(find.text('Original SMS'), findsNothing);
       expect(find.text('From SMS'), findsOneWidget);
     });
   });
@@ -400,6 +429,24 @@ void _periodTests() {
             MonthlyWindow(fromDay: 1, toDay: 14, month: DateTime(2026, 3)),
             now),
         '1 – 14 Mar 2026 · monthly');
+  });
+
+  group('money tiles', () {
+    testWidgets('a tile shows whole rupees; a bill due keeps its paise',
+        (tester) async {
+      await tester.pumpWidget(_host(Column(children: [
+        const AppMetricTile(label: 'Spent', amount: 1234.56),
+        PaymentDueBanner(
+            statement: aStatement(totalDue: 4321.5, minimumDue: 216.07)),
+      ])));
+
+      expect(find.textContaining(Fmt.money(1234.56, decimals: 0),
+          findRichText: true), findsOneWidget);
+      expect(find.textContaining(Fmt.money(4321.5), findRichText: true),
+          findsOneWidget);
+      expect(find.textContaining(Fmt.money(216.07), findRichText: true),
+          findsOneWidget);
+    });
   });
 
   group('Fmt.range', () {
