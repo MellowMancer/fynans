@@ -92,15 +92,16 @@ abstract final class AppTypography {
     letterSpacing: 0,
   );
 
-  // --- Mono ---
-  /// Uppercase eyebrow label — the signature of this theme.
+  /// A small eyebrow label over a section, in sentence case.
   static const TextStyle label = TextStyle(
     fontFamilyFallback: fallback,
     fontSize: 11,
     fontWeight: FontWeight.w500,
     height: 1.3,
-    letterSpacing: 1.1,
+    letterSpacing: 0.2,
   );
+
+  // --- Mono ---
 
   /// Metadata / code-ish values.
   static const TextStyle monoBody = TextStyle(
@@ -173,10 +174,10 @@ class AppFonts extends ThemeExtension<AppFonts> {
   static const standard =
       AppFonts(sans: AppTypography.sunflower, mono: AppTypography.iosevka);
 
-  /// Titles, names, body text and buttons.
+  /// Titles, labels, names, body text and buttons.
   final String sans;
 
-  /// Amounts, dates and labels.
+  /// Amounts and values, such as dates and card numbers.
   final String mono;
 
   @override
@@ -222,7 +223,7 @@ class AppTextStyles {
   /// Left uncoloured: buttons set their own foreground per variant.
   TextStyle get button => _sans(AppTypography.button, null);
 
-  TextStyle get label => _mono(AppTypography.label, _colors.inkMuted);
+  TextStyle get label => _sans(AppTypography.label, _colors.inkMuted);
   TextStyle get monoBody => _mono(AppTypography.monoBody, _colors.ink);
   TextStyle get monoSmall => _mono(AppTypography.monoSmall, _colors.inkMuted);
   TextStyle get amount => _mono(AppTypography.amount, _colors.ink);

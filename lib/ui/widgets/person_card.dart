@@ -136,7 +136,7 @@ class PersonCard extends StatelessWidget {
                       Icon(Icons.edit_outlined,
                           size: AppIconSize.sm, color: colors.onFill),
                       AppSpacing.hGapXs,
-                      Text('EDIT',
+                      Text('Edit',
                           style: type.label.copyWith(
                               color: colors.onFill,
                               fontWeight: FontWeight.w700)),

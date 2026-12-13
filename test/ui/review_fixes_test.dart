@@ -142,17 +142,17 @@ void main() {
 
     double splitOpacity(WidgetTester tester) => tester
         .widget<AnimatedOpacity>(find.ancestor(
-            of: find.text('NET'), matching: find.byType(AnimatedOpacity)))
+            of: find.text('Net'), matching: find.byType(AnimatedOpacity)))
         .opacity;
 
     testWidgets('the money spent leads, with the money in and the net under it',
         (tester) async {
       await tester.pumpWidget(host(const TransactionTotals(summary: summary)));
 
-      expect(find.text('SPENT'), findsOneWidget);
-      expect(find.text('INFLOW'), findsOneWidget);
-      expect(find.text('NET'), findsOneWidget);
-      expect(find.text('PER DAY'), findsNothing, reason: 'no pace given');
+      expect(find.text('Spent'), findsOneWidget);
+      expect(find.text('Inflow'), findsOneWidget);
+      expect(find.text('Net'), findsOneWidget);
+      expect(find.text('Per day'), findsNothing, reason: 'no pace given');
       expect(splitOpacity(tester), 1);
       expect(tester.takeException(), isNull, reason: 'the lines fit');
     });
@@ -167,7 +167,7 @@ void main() {
       await tester.pumpWidget(host(const TransactionTotals(
           summary: summary, pace: (perDay: 500, daysLeft: null))));
 
-      expect(find.text('PER DAY'), findsOneWidget);
+      expect(find.text('Per day'), findsOneWidget);
       expect(find.textContaining('left'), findsNothing,
           reason: 'a past period');
       expect(tester.takeException(), isNull, reason: 'three tiles fit');
@@ -178,7 +178,7 @@ void main() {
       MoneyTone netTone() => tester
           .widget<MoneyText>(find.descendant(
               of: find.ancestor(
-                      of: find.text('NET'), matching: find.byType(Column))
+                      of: find.text('Net'), matching: find.byType(Column))
                   .first,
               matching: find.byType(MoneyText)))
           .tone;

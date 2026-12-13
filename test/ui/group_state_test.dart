@@ -25,7 +25,7 @@ void main() {
         );
 
     await show([_group('Food'), _group('Travel')]);
-    await tester.tap(find.text('TRAVEL'));
+    await tester.tap(find.text('Travel'));
     await tester.pumpAndSettle();
     expect(find.text('Travel 1'), findsOneWidget);
 

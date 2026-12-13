@@ -68,7 +68,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(HierarchicalTransactionList), findsOneWidget);
-    expect(find.text('FOOD'), findsOneWidget);
+    expect(find.text('Food'), findsOneWidget);
 
     // The switch at the end of the grouping row shows the range as charts.
     await tester.tap(find.byTooltip('Charts'));

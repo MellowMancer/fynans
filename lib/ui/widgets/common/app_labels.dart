@@ -50,8 +50,7 @@ class MonoText extends StatelessWidget {
   }
 }
 
-/// Mono uppercase eyebrow label — the recurring motif of this theme Text is
-/// upper-cased for you, so callers pass natural casing.
+/// A small eyebrow label over a section, in sentence case.
 class AppSectionLabel extends StatelessWidget {
   const AppSectionLabel(
     this.text, {
@@ -83,7 +82,7 @@ class AppSectionLabel extends StatelessWidget {
         ],
         Flexible(
           child: Text(
-            text.toUpperCase(),
+            text,
             style: style,
             overflow: TextOverflow.ellipsis,
           ),

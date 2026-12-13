@@ -4,6 +4,7 @@ import 'package:fynans/entities/hierarchy_node.dart';
 import 'package:fynans/entities/transaction.dart';
 import 'package:fynans/ui/theme/app_colors.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
+import 'package:fynans/ui/utils/formatters.dart';
 import 'package:fynans/ui/theme/app_typography.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
 import 'package:fynans/ui/widgets/transaction_swipe_row.dart';
@@ -248,7 +249,7 @@ class _HierarchyNodeTileState extends State<HierarchyNodeTile> {
                 children: [
                   Flexible(
                     child: Text(
-                      node.name.toUpperCase(),
+                      Fmt.capitalize(node.name),
                       style: context.type.label.copyWith(
                         color: colors.ink,
                         fontWeight: FontWeight.w700,

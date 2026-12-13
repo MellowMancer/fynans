@@ -128,7 +128,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Ravi Kumar'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('EDIT'));
+      await tester.tap(find.text('Edit'));
       await tester.pumpAndSettle();
     }
 
@@ -271,7 +271,8 @@ void main() {
     expect(find.byIcon(Icons.person), findsOneWidget);
     expect(find.byIcon(Icons.storefront), findsOneWidget);
 
-    await tester.tap(find.text('Person'));
+    // The tab bar is above the rows, whose tabs also say Person.
+    await tester.tap(find.text('Person').first);
     await tester.pumpAndSettle();
     expect(find.text('Corner Cafe'), findsNothing);
 

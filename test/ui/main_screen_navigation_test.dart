@@ -50,8 +50,12 @@ void main() {
 
   testWidgets('the bottom bar has the four sections', (tester) async {
     await pumpMain(tester);
-    for (final label in ['EXPENSES', 'CARDS', 'PEOPLE']) {
-      expect(find.text(label), findsOneWidget);
+    for (final label in ['Expenses', 'Cards', 'People']) {
+      // In the bar only: the app bar also names the open tab.
+      expect(
+          find.descendant(
+              of: find.byType(BottomNavigationBar), matching: find.text(label)),
+          findsOneWidget);
     }
   });
 
@@ -61,14 +65,14 @@ void main() {
     expect(find.byType(CardsScreen, skipOffstage: false), findsNothing);
     expect(find.byType(PeopleScreen, skipOffstage: false), findsNothing);
 
-    await tester.tap(find.text('PEOPLE'));
+    await tester.tap(find.text('People'));
     await tester.pumpAndSettle();
     expect(find.byType(PeopleScreen), findsOneWidget);
     // A tab swaps the content; the bar stays.
     expect(find.byType(BottomNavigationBar), findsOneWidget);
     expect(find.byType(BackButton), findsNothing);
 
-    await tester.tap(find.text('CARDS'));
+    await tester.tap(find.text('Cards'));
     await tester.pumpAndSettle();
     expect(find.byType(CardsScreen), findsOneWidget);
   });

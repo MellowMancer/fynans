@@ -235,7 +235,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tap(tester, find.text('FOOD'));
+    await tap(tester, find.text('Food'));
 
     await slideOpen(tester);
 
