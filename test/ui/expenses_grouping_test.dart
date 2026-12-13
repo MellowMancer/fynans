@@ -55,7 +55,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(FlatTransactionList), findsOneWidget);
-    expect(find.text('None'), findsOneWidget);
+    expect(find.text('Group'), findsOneWidget);
     expect(find.text('Corner Cafe'), findsOneWidget);
 
     tester
@@ -70,8 +70,8 @@ void main() {
     expect(find.byType(HierarchicalTransactionList), findsOneWidget);
     expect(find.text('FOOD'), findsOneWidget);
 
-    // The switch under the grouping row shows the same range as charts.
-    await tester.tap(find.text('Charts'));
+    // The switch at the end of the grouping row shows the range as charts.
+    await tester.tap(find.byTooltip('Charts'));
     await tester.pumpAndSettle();
     expect(find.byType(SpendingCharts), findsOneWidget);
     expect(find.text('Spending over time'), findsOneWidget);
@@ -79,14 +79,14 @@ void main() {
     expect(find.text('Spending by tag'), findsOneWidget);
     expect(find.text('Food'), findsOneWidget, reason: 'the tag slice');
     // The grouping drives the charts, so it stays, and so does the filter.
-    expect(find.text('GROUPED BY'), findsOneWidget);
+    expect(find.text('Tag'), findsOneWidget, reason: 'the grouping button');
     expect(find.text('Filter'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.text('List'));
+    await tester.tap(find.byTooltip('List'));
     await tester.pumpAndSettle();
     expect(find.byType(HierarchicalTransactionList), findsOneWidget);
-    expect(find.text('GROUPED BY'), findsOneWidget);
+    expect(find.text('Tag'), findsOneWidget);
   });
 
   testWidgets('the net slides with a swipe and changes period past the edge',

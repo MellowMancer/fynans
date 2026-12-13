@@ -165,6 +165,13 @@ class HierarchicalTransactionList extends StatelessWidget {
     return ListView.builder(
       padding: AppSpacing.pageInsets,
       itemCount: leading + (nodes.isEmpty ? 1 : nodes.length),
+      // A group keeps its open or closed state when it moves to another
+      // place, for example in the next month, where the totals differ.
+      findChildIndexCallback: (key) {
+        if (key is! ValueKey<String>) return null;
+        final i = nodes.indexWhere((n) => n.name == key.value);
+        return i < 0 ? null : leading + i;
+      },
       itemBuilder: (context, index) {
         if (header != null && index == 0) {
           return Padding(
@@ -173,10 +180,11 @@ class HierarchicalTransactionList extends StatelessWidget {
           );
         }
         final row = index - leading;
-        return _enter(
-          motion,
-          row,
-          nodes.isEmpty ? _noTransactions : HierarchyNodeTile(node: nodes[row]),
+        if (nodes.isEmpty) return _enter(motion, row, _noTransactions);
+        final node = nodes[row];
+        return KeyedSubtree(
+          key: ValueKey(node.name),
+          child: _enter(motion, row, HierarchyNodeTile(node: node)),
         );
       },
     );
@@ -185,6 +193,9 @@ class HierarchicalTransactionList extends StatelessWidget {
 
 /// The size of a group's name in the advanced view.
 const _groupTitleSize = 13.0;
+
+/// The width of the guide line down the left of an open group.
+const _guideWidth = 2.0;
 
 /// One node of the grouping tree; recurses for its children.
 class HierarchyNodeTile extends StatefulWidget {
@@ -267,7 +278,7 @@ class _HierarchyNodeTileState extends State<HierarchyNodeTile> {
             decoration: BoxDecoration(
               border: Border(
                 // Ink, like the cards' text, so the line reads as structure.
-                left: BorderSide(color: colors.ink, width: 2),
+                left: BorderSide(color: colors.ink, width: _guideWidth),
               ),
             ),
             child: Padding(
@@ -287,7 +298,8 @@ class _HierarchyNodeTileState extends State<HierarchyNodeTile> {
                       ]
                     : [
                         for (final child in node.children)
-                          HierarchyNodeTile(node: child),
+                          HierarchyNodeTile(
+                              key: ValueKey(child.name), node: child),
                       ],
               ),
             ),

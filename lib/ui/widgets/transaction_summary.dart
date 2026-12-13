@@ -13,151 +13,203 @@ import 'package:fynans/entities/transaction_filter.dart';
 import 'package:fynans/ui/widgets/period_bar.dart';
 import 'package:fynans/ui/widgets/transaction_filter_sheet.dart';
 import 'package:fynans/ui/theme/app_colors.dart';
+import 'package:fynans/use_cases/spending_pace.dart';
 
-/// The size of the net figure, the page's main number.
-const _heroSize = 50.0;
+/// The size of the spent figure, the page's main number: about 1.4 times a
+/// transaction card's amount, so that it leads without crowding the list.
+const _heroSize = 40.0;
 
-/// The net figure's line height, as a multiple of its size.
+/// The spent figure's line height, as a multiple of its size.
 const _heroLineHeight = 1.1;
+
+/// The figures under the spent amount show whole rupees, so that all of
+/// them fit at one size; the spent amount keeps the paise.
+const _tileDecimals = 0;
 
 /// How much of the row the ghost amount fills.
 const _ghostWidthFactor = 0.6;
 
-/// Net position, with the inflow/outflow split revealed on tap.
-class TransactionTotals extends StatefulWidget {
+/// The money spent in the period, large, then a segmented rule with the
+/// money in, the net and the daily pace.
+class TransactionTotals extends StatelessWidget {
   const TransactionTotals({
     super.key,
     required this.summary,
-    this.initiallyExpanded = false,
+    this.pace,
     this.ghost = false,
   });
 
   final MonthlySummary summary;
 
-  /// Shows a placeholder bar in place of the amount, and does not expand:
+  /// The daily pace; null for a period that has not started.
+  final SpendingPace? pace;
+
+  /// Shows a placeholder bar in place of the amount, and hides the rest:
   /// for a period whose figures have not loaded.
   final bool ghost;
 
-  /// Start with the split already showing.
-  final bool initiallyExpanded;
-
-  @override
-  State<TransactionTotals> createState() => _TransactionTotalsState();
-}
-
-class _TransactionTotalsState extends State<TransactionTotals> {
-  late bool _expanded = widget.initiallyExpanded;
-
   @override
   Widget build(BuildContext context) {
-    final net = widget.summary.total;
-
+    final pace = this.pace;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        InkWell(
-          onTap: widget.ghost
-              ? null
-              : () => setState(() => _expanded = !_expanded),
-          borderRadius: AppRadius.smAll,
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const AppSectionLabel('Net for this period'),
-                    AppSpacing.gapXs,
-                    AnimatedSwitcher(
-                      duration: AppDuration.fast,
-                      // The ghost and the amount both start at the left.
-                      layoutBuilder: (current, previous) => Stack(
-                        alignment: Alignment.centerLeft,
-                        children: [...previous, if (current != null) current],
-                      ),
-                      child: widget.ghost
-                          ? FractionallySizedBox(
-                              widthFactor: _ghostWidthFactor,
-                              alignment: Alignment.centerLeft,
-                              child: Container(
-                                key: const ValueKey('ghost-amount'),
-                                height: _heroSize * _heroLineHeight,
-                                decoration: BoxDecoration(
-                                  color: context.colors.surfaceMuted,
-                                  borderRadius: AppRadius.smAll,
-                                ),
-                              ),
-                            )
-                          : MoneyText(
-                              net,
-                              signed: true,
-                              fit: true,
-                              style: context.type.amount.copyWith(
-                                fontSize: _heroSize,
-                                fontWeight: FontWeight.w700,
-                                height: _heroLineHeight,
-                              ),
-                            ),
-                    ),
-                  ],
-                ),
-              ),
-              AppSpacing.hGapSm,
-              AnimatedRotation(
-                turns: _expanded ? 0.5 : 0,
-                duration: AppDuration.fast,
-                child: Icon(
-                  Icons.keyboard_arrow_down_rounded,
-                  size: AppIconSize.lg,
-                  color: context.colors.inkFaint,
-                ),
-              ),
-            ],
+        const AppSectionLabel('Spent'),
+        AppSpacing.gapXs,
+        AnimatedSwitcher(
+          duration: AppDuration.fast,
+          // The ghost and the amount both start at the left.
+          layoutBuilder: (current, previous) => Stack(
+            alignment: Alignment.centerLeft,
+            children: [...previous, if (current != null) current],
           ),
-        ),
-        AnimatedSize(
-          duration: AppDuration.normal,
-          curve: Curves.fastOutSlowIn,
-          alignment: Alignment.topCenter,
-          child: _expanded && !widget.ghost
-              ? Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.md),
-                  child: Column(
-                    children: [
-                      const AppHairline(),
-                      _figureRow(context, 'Income', widget.summary.totalIncome,
-                          MoneyTone.positive),
-                      const AppHairline(),
-                      _figureRow(context, 'Spent', widget.summary.totalExpenses,
-                          MoneyTone.neutral),
-                      const AppHairline(),
-                    ],
+          child: ghost
+              ? FractionallySizedBox(
+                  widthFactor: _ghostWidthFactor,
+                  alignment: Alignment.centerLeft,
+                  child: Container(
+                    key: const ValueKey('ghost-amount'),
+                    height: _heroSize * _heroLineHeight,
+                    decoration: BoxDecoration(
+                      color: context.colors.surfaceMuted,
+                      borderRadius: AppRadius.smAll,
+                    ),
                   ),
                 )
-              : const SizedBox(width: double.infinity),
+              : MoneyText(
+                  summary.totalExpenses,
+                  fit: true,
+                  style: context.type.amount.copyWith(
+                    fontSize: _heroSize,
+                    fontWeight: FontWeight.w700,
+                    height: _heroLineHeight,
+                  ),
+                ),
+        ),
+        AppSpacing.gapMd,
+        // Invisible, not removed, while the figures load: the header keeps
+        // its height, so nothing under it moves when they arrive.
+        AnimatedOpacity(
+          opacity: ghost ? 0 : 1,
+          duration: AppDuration.fast,
+          // One rule broken into a segment per figure: the place, the icon
+          // and the segment's colour say what a figure is before its label.
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _Stat(
+                  label: 'Inflow',
+                  icon: Icons.south_west_rounded,
+                  amount: summary.totalIncome,
+                  tone: MoneyTone.positive,
+                ),
+              ),
+              AppSpacing.hGapMd,
+              Expanded(
+                child: _Stat(
+                  label: 'Net',
+                  icon: Icons.balance_rounded,
+                  amount: summary.total,
+                  signed: true,
+                  // Mango when more came in than went out, red when less.
+                  tone: switch (summary.total) {
+                    > 0 => MoneyTone.accent,
+                    < 0 => MoneyTone.negative,
+                    _ => MoneyTone.neutral,
+                  },
+                ),
+              ),
+              if (pace != null) ...[
+                AppSpacing.hGapMd,
+                Expanded(
+                  child: _Stat(
+                    label: 'Per day',
+                    icon: Icons.speed_rounded,
+                    amount: pace.perDay,
+                    caption: switch (pace.daysLeft) {
+                      final days? => _daysLeftText(days),
+                      null => null,
+                    },
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
       ],
     );
   }
 
-  /// A label at the left and its amount at the right.
-  Widget _figureRow(
-          BuildContext context, String label, double amount, MoneyTone tone) =>
-      Row(
-        children: [
-          Expanded(child: AppSectionLabel(label)),
-          MoneyText(amount, tone: tone, style: context.type.amountSmall),
-        ],
-      );
+  static String _daysLeftText(int days) => switch (days) {
+        0 => 'last day',
+        1 => '1 day left',
+        _ => '$days days left',
+      };
+}
+
+/// One figure under the spent amount: its segment of the rule, its label,
+/// the figure in whole rupees and an optional caption.
+class _Stat extends StatelessWidget {
+  const _Stat({
+    required this.label,
+    required this.icon,
+    required this.amount,
+    this.tone = MoneyTone.neutral,
+    this.signed = false,
+    this.caption,
+  });
+
+  final String label;
+  final IconData icon;
+  final double amount;
+  final MoneyTone tone;
+  final bool signed;
+  final String? caption;
+
+  /// The thickness of the rule's segment.
+  static const _segment = 2.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final caption = this.caption;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          height: _segment,
+          decoration: BoxDecoration(
+            // A toned figure gives its segment its colour; the rest are plain.
+            color: tone == MoneyTone.neutral
+                ? colors.borderStrong
+                : tone.colorIn(colors),
+            borderRadius: AppRadius.pillAll,
+          ),
+        ),
+        AppSpacing.gapSm,
+        AppSectionLabel(label, icon: icon),
+        AppSpacing.gapXxs,
+        MoneyText(
+          amount,
+          tone: tone,
+          signed: signed,
+          decimals: _tileDecimals,
+          fit: true,
+        ),
+        if (caption != null) Text(caption, style: context.type.label),
+      ],
+    );
+  }
 }
 
 /// What the Expenses tab shows under its range card.
 enum ExpensesView { list, charts }
 
-/// The Expenses header: the period and its net (they swipe together), then
-/// the grouping and the filter, then the list or the charts.
+/// The Expenses header: the period and its figures (they swipe together),
+/// then one row with the grouping, the filter and the List / Charts switch.
 class AdvancedSummaryCard extends StatelessWidget {
   const AdvancedSummaryCard({
     super.key,
@@ -193,6 +245,11 @@ class AdvancedSummaryCard extends StatelessWidget {
           // period's, so the amount shows as a ghost.
           child: TransactionTotals(
             summary: state.summary,
+            pace: switch (state.snapshotPeriod) {
+              final shown? => spendingPace(
+                  shown.range, state.summary.totalExpenses, DateTime.now()),
+              null => null,
+            },
             ghost: state.snapshotPeriod != state.period,
           ),
         ),
@@ -202,23 +259,23 @@ class AdvancedSummaryCard extends StatelessWidget {
         AdvancedFilterControls(
           state: state,
           onEditHierarchy: onEditHierarchy,
-        ),
-        AppSpacing.gapMd,
-        AppSegmented<ExpensesView>(
-          value: view,
-          onChanged: onViewChanged,
-          segments: const [
-            AppSegment(
-              value: ExpensesView.list,
-              label: 'List',
-              icon: Icons.view_agenda_outlined,
-            ),
-            AppSegment(
-              value: ExpensesView.charts,
-              label: 'Charts',
-              icon: Icons.donut_small_outlined,
-            ),
-          ],
+          trailing: AppSegmented<ExpensesView>(
+            value: view,
+            onChanged: onViewChanged,
+            iconsOnly: true,
+            segments: const [
+              AppSegment(
+                value: ExpensesView.list,
+                label: 'List',
+                icon: Icons.view_agenda_outlined,
+              ),
+              AppSegment(
+                value: ExpensesView.charts,
+                label: 'Charts',
+                icon: Icons.donut_small_outlined,
+              ),
+            ],
+          ),
         ),
         // The rule that closes the header.
         AppSpacing.gapMd,
@@ -265,17 +322,21 @@ class StatementPeriodRow extends StatelessWidget {
   }
 }
 
-/// Grouping control plus a single filter entry point, with whatever is
-/// currently applied shown as removable chips.
+/// Grouping control plus a single filter entry point on one row, with
+/// [trailing] at its end, and whatever is applied shown as removable chips.
 class AdvancedFilterControls extends StatelessWidget {
   const AdvancedFilterControls({
     super.key,
     required this.state,
     required this.onEditHierarchy,
+    this.trailing,
   });
 
   final AdvancedViewLoadSuccess state;
   final void Function(BuildContext, AdvancedViewLoadSuccess) onEditHierarchy;
+
+  /// A control at the row's end, after the filter.
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -285,9 +346,6 @@ class AdvancedFilterControls extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        const AppSectionLabel('Grouped by'),
-        AppSpacing.gapSm,
-        // The filter button sits on the grouping row, at the right.
         Row(
           children: [
             Expanded(
@@ -295,7 +353,7 @@ class AdvancedFilterControls extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: AppButton(
                   label: state.groupingHierarchy.isEmpty
-                      ? 'None'
+                      ? 'Group'
                       : state.groupingHierarchy
                           .map((e) => e.displayName)
                           .join('  ›  '),
@@ -316,6 +374,7 @@ class AdvancedFilterControls extends StatelessWidget {
               size: AppButtonSize.sm,
               onPressed: () => _openFilterSheet(context),
             ),
+            if (trailing != null) ...[AppSpacing.hGapSm, trailing!],
           ],
         ),
         // The applied filters, as removable chips. Nothing when there are
