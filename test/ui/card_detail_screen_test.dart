@@ -10,6 +10,7 @@ import 'package:fynans/ports/card_statement_repository.dart';
 import 'package:fynans/ports/transaction_repository.dart';
 import 'package:fynans/ui/screens/card_detail_screen.dart';
 import 'package:fynans/ui/theme/app_theme.dart';
+import 'package:fynans/ui/widgets/period_bar.dart';
 import 'package:fynans/ui/widgets/transaction_swipe_row.dart';
 import 'package:fynans/ui/utils/formatters.dart';
 
@@ -94,14 +95,14 @@ void main() {
 
     // All-time available = 50000 - (1000 + 4000) = 45000 — the CardTile
     // summary counts both, even though only one is in the visible month.
-    expect(find.textContaining('45,000.00', findRichText: true), findsWidgets);
+    expect(find.textContaining('45,000', findRichText: true), findsWidgets);
 
     // Only the current-month transaction's row renders in the list.
     Finder inRow(String text) => find.descendant(
         of: find.byType(TransactionListItem), matching: find.text(text));
     // A card spend is money out, so the card shows a minus sign.
-    expect(inRow('−${Fmt.money(1000)}'), findsOneWidget);
-    expect(inRow('−${Fmt.money(4000)}'), findsNothing);
+    expect(inRow('−${Fmt.money(1000, decimals: 0)}'), findsOneWidget);
+    expect(inRow('−${Fmt.money(4000, decimals: 0)}'), findsNothing);
   });
 
   testWidgets('a row slides to Edit, Delete and Cancel', (tester) async {
@@ -131,10 +132,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Could not load the card'), findsNothing);
-    expect(find.text('SPENT THIS MONTH'), findsOneWidget);
+    expect(find.byType(PeriodBar), findsOneWidget);
   });
 
-  testWidgets('"Spent this month" reflects only the selected month',
+  testWidgets("the period's figures count only the period",
       (tester) async {
     final now = DateTime.now();
     transactionRepository.seed([
@@ -145,14 +146,13 @@ void main() {
 
     await pumpScreen(tester);
 
-    expect(find.text('SPENT THIS MONTH'), findsOneWidget);
     // 300 + 700 = 1000 this month; the 9999 from last year is excluded.
-    expect(find.textContaining('1,000.00', findRichText: true), findsWidgets);
-    expect(find.textContaining('9,999.00', findRichText: true), findsNothing);
+    expect(find.textContaining('1,000', findRichText: true), findsWidgets);
+    expect(find.textContaining('9,999', findRichText: true), findsNothing);
   });
 
   testWidgets(
-      'empty state distinguishes "no transactions this month" from '
+      'empty state distinguishes "no transactions in this period" from '
       '"no transactions yet"', (tester) async {
     final now = DateTime.now();
     transactionRepository.seed([
@@ -161,7 +161,7 @@ void main() {
 
     await pumpScreen(tester);
 
-    expect(find.text('No transactions this month'), findsOneWidget);
+    expect(find.text('No transactions in this period'), findsOneWidget);
     expect(find.text('No transactions yet'), findsNothing);
   });
 
@@ -169,21 +169,24 @@ void main() {
     await pumpScreen(tester);
 
     expect(find.text('No transactions yet'), findsOneWidget);
-    expect(find.text('No transactions this month'), findsNothing);
+    expect(find.text('No transactions in this period'), findsNothing);
   });
 
-  testWidgets('tapping the month icon opens the month picker', (tester) async {
-    // The wheel picker's sheet needs more height than the test default.
-    tester.view.physicalSize = const Size(1080, 2400);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
-
+  testWidgets('a swipe to the right shows the previous month',
+      (tester) async {
+    final now = DateTime.now();
+    transactionRepository.seed([
+      spend(4321, DateTime(now.year, now.month - 1, 5), card.id!),
+    ]);
     await pumpScreen(tester);
+    expect(find.byType(TransactionSwipeRow), findsNothing);
 
-    await tester.tap(find.byTooltip('Change month'));
+    await tester.fling(find.byType(PeriodBar), const Offset(300, 0), 1000);
     await tester.pumpAndSettle();
 
-    expect(find.text('Done'), findsOneWidget);
+    expect(find.text(Fmt.monthYear(DateTime(now.year, now.month - 1))),
+        findsOneWidget);
+    expect(find.byType(TransactionSwipeRow), findsOneWidget);
   });
 
   testWidgets(

@@ -131,7 +131,8 @@ class CardTile extends StatelessWidget {
             AppSpacing.hGapSm,
             Expanded(
               child: AppMetricTile(
-                label: 'Spent',
+                // What is owed now, whatever the period.
+                label: 'Owed',
                 amount: summary.spent,
                 tone: MoneyTone.neutral,
               ),

@@ -7,7 +7,6 @@ import 'package:fynans/ports/transaction_repository.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
 import 'package:fynans/ui/theme/app_typography.dart';
 import 'package:fynans/ui/utils/filter_chips.dart';
-import 'package:fynans/ui/utils/formatters.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
 import 'package:fynans/entities/transaction_filter.dart';
 import 'package:fynans/ui/widgets/period_bar.dart';
@@ -37,6 +36,7 @@ class TransactionTotals extends StatelessWidget {
     required this.summary,
     this.pace,
     this.ghost = false,
+    this.showStats = true,
   });
 
   final MonthlySummary summary;
@@ -47,6 +47,10 @@ class TransactionTotals extends StatelessWidget {
   /// Shows a placeholder bar in place of the amount, and hides the rest:
   /// for a period whose figures have not loaded.
   final bool ghost;
+
+  /// Whether Inflow, Net and Per day show under the amount. Off on a card's
+  /// page, which shows the money spent alone.
+  final bool showStats;
 
   @override
   Widget build(BuildContext context) {
@@ -87,10 +91,10 @@ class TransactionTotals extends StatelessWidget {
                   ),
                 ),
         ),
-        AppSpacing.gapMd,
+        if (showStats) AppSpacing.gapMd,
         // Invisible, not removed, while the figures load: the header keeps
         // its height, so nothing under it moves when they arrive.
-        AnimatedOpacity(
+        if (showStats) AnimatedOpacity(
           opacity: ghost ? 0 : 1,
           duration: AppDuration.fast,
           // One rule broken into a segment per figure: the place, the icon
@@ -280,43 +284,6 @@ class AdvancedSummaryCard extends StatelessWidget {
         // The rule that closes the header.
         AppSpacing.gapMd,
         const Divider(),
-      ],
-    );
-  }
-}
-
-/// The statement-period row: the month and its picker.
-class StatementPeriodRow extends StatelessWidget {
-  const StatementPeriodRow({
-    super.key,
-    required this.month,
-    required this.onSelectMonth,
-  });
-
-  final DateTime month;
-  final VoidCallback onSelectMonth;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const AppSectionLabel('Statement period'),
-              AppSpacing.gapXxs,
-              Text(Fmt.monthYear(month), style: context.type.h2),
-            ],
-          ),
-        ),
-        AppSpacing.hGapSm,
-        AppIconButton(
-          icon: Icons.calendar_today_outlined,
-          tooltip: 'Change month',
-          onPressed: onSelectMonth,
-        ),
       ],
     );
   }
