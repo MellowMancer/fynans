@@ -6,6 +6,7 @@ import 'package:fynans/ports/payee_repository.dart';
 import 'package:fynans/ports/transaction_repository.dart';
 import 'package:fynans/ui/screens/person_detail_screen.dart';
 import 'package:fynans/ui/theme/app_theme.dart';
+import 'package:fynans/ui/widgets/transaction_swipe_row.dart';
 import 'package:fynans/ui/widgets/transaction_list_item.dart';
 
 import '../fakes/fake_payee_repository.dart';
@@ -46,6 +47,32 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('a party of symbols only has no link, so no endless sheet',
+      (tester) async {
+    final row = aTransaction(party: '***', date: DateTime(2026, 6));
+    await tester.pumpWidget(MultiRepositoryProvider(
+      providers: [
+        RepositoryProvider<TransactionRepository>.value(
+            value: FakeTransactionRepository()..seed([row])),
+        RepositoryProvider<PayeeRepository>.value(
+            value: FakePayeeRepository()),
+      ],
+      child: BlocProvider(
+        create: (_) => DeveloperModeCubit(FakeSettingsRepository()),
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: Scaffold(body: TransactionListItem(transaction: row)),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('***').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('***').last);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(BottomSheet), findsNothing, reason: 'no link');
+  });
+
   testWidgets('"Same as another…" merges the party into the picked person',
       (tester) async {
     await openPartySheet(tester);
@@ -54,6 +81,7 @@ void main() {
     await tester.tap(find.text('John Bloke'));
     await tester.pumpAndSettle();
 
+    expect(find.text('Merged into John Bloke'), findsOneWidget);
     final directory = payees.directory;
     expect(directory.payees.single.name, 'John Bloke');
     expect(directory.aliases.map((a) => a.alias),
@@ -67,6 +95,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(PersonDetailScreen), findsOneWidget);
+    // The person's rows slide to Edit, Delete and Cancel too.
+    expect(find.byType(TransactionSwipeRow), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 

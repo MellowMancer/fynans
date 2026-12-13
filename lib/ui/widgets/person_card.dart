@@ -4,15 +4,16 @@ import 'package:fynans/ui/theme/app_colors.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
 import 'package:fynans/ui/theme/app_typography.dart';
 import 'package:fynans/ui/utils/card_status_text.dart';
-import 'package:fynans/ui/utils/formatters.dart';
 import 'package:fynans/ui/utils/person_icons.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
 import 'package:fynans/ui/widgets/spellings_table.dart';
 
 /// The person at a glance, in the form and colours of an outgoing
 /// transaction card. The type, in block letters, and its icon sit on one
-/// row over the card's top edge. The name and totals are on the left, the spellings on
-/// the right, and an Edit tab hangs off the bottom edge.
+/// row over the card's top edge. Under the name and the number of
+/// transactions, the money received and spent sit in two tiles, as on a
+/// debit card, and the spellings follow at full width. An Edit tab hangs off
+/// the bottom edge.
 class PersonCard extends StatelessWidget {
   const PersonCard({
     super.key,
@@ -58,43 +59,43 @@ class PersonCard extends StatelessWidget {
               AppSpacing.lg + _tabHeight / 2,
             ),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // The name has the whole first line, and is the page's
                 // headline: the type label above it is texture.
                 Text(r.name, style: type.display.copyWith(color: ink)),
-                AppSpacing.gapSm,
+                AppSpacing.gapXxs,
+                Text(transactionCountText(r.count), style: muted),
+                AppSpacing.gapLg,
+                // The same two tiles as a debit card on the Cards page.
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(transactionCountText(r.count), style: muted),
-                          Text('Spent ${Fmt.money(r.spent)}', style: muted),
-                          Text('Received ${Fmt.money(r.received)}',
-                              style: muted),
-                        ],
+                      child: AppMetricTile(
+                        label: 'Received',
+                        amount: r.received,
+                        tone: MoneyTone.positive,
                       ),
                     ),
-                    AppSpacing.hGapLg,
+                    AppSpacing.hGapSm,
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          AppSectionLabel('Spellings', color: muted.color),
-                          AppSpacing.gapSm,
-                          SpellingsTable(
-                            spellings: r.aliases.toList(),
-                            ink: ink,
-                            background: fill,
-                            singleLine: true,
-                          ),
-                        ],
+                      child: AppMetricTile(
+                        label: 'Spent',
+                        amount: r.spent,
+                        tone: MoneyTone.neutral,
                       ),
                     ),
                   ],
+                ),
+                AppSpacing.gapLg,
+                // One column, so no block waits beside a taller one.
+                AppSectionLabel('Spellings', color: muted.color),
+                AppSpacing.gapSm,
+                SpellingsTable(
+                  spellings: r.aliases.toList(),
+                  ink: ink,
+                  background: fill,
+                  singleLine: true,
                 ),
               ],
             ),
@@ -111,7 +112,7 @@ class PersonCard extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: _tabHeight / 2),
           // The type and its icon over the card's top edge.
           child: HeroLabel(
-            label: r.type.name,
+            label: personTypeLabel(r.type),
             icon: personTypeIcon(r.type),
             cardColor: fill,
             child: card,

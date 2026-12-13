@@ -53,7 +53,7 @@ class PersonTile extends StatelessWidget {
       child: NotchedTabCard(
         fill: fill,
         edge: selected ? BorderSide.none : BorderSide(color: colors.highlight),
-        label: r.type.name.toUpperCase(),
+        label: personTypeLabel(r.type).toUpperCase(),
         labelStyle:
             type.label.copyWith(color: ink, fontWeight: FontWeight.w700),
         onTapTab: onTap,

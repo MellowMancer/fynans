@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:fynans/ui/utils/action_toast.dart';
+import 'package:fynans/ui/utils/person_icons.dart';
 import 'package:fynans/adapters/blocs/people/people_cubit.dart';
 import 'package:fynans/entities/payee.dart';
 import 'package:fynans/entities/person.dart';
@@ -102,9 +104,14 @@ class _PeopleViewState extends State<_PeopleView> {
         ],
       ),
     );
-    if (keep == null) return;
-    await cubit.merge(keep, chosen.where((r) => r != keep).toList());
-    setState(_selected.clear);
+    if (keep == null || !context.mounted) return;
+    final merged = await runWithToast(
+      ScaffoldMessenger.of(context),
+      () => cubit.merge(keep, chosen.where((r) => r != keep).toList()),
+      done: 'Merged into ${keep.name}',
+      failed: PeopleCubit.mergeFailedMessage,
+    );
+    if (merged && mounted) setState(_selected.clear);
   }
 
   /// The sort and filter menus, as pills that show what is chosen.
@@ -171,7 +178,13 @@ class _PeopleViewState extends State<_PeopleView> {
                   onClear: () => setState(_selected.clear),
                 ),
               Expanded(
-                child: state.loading
+                child: state.failed
+                    ? AppErrorView(
+                        title: 'Could not load people',
+                        message: PeopleCubit.loadFailedMessage,
+                        onRetry: context.read<PeopleCubit>().load,
+                      )
+                    : state.loading
                     ? const AppLoading()
                     : ListView(
                         padding: AppSpacing.pageInsets,
@@ -182,14 +195,11 @@ class _PeopleViewState extends State<_PeopleView> {
                             child: AppSegmented<PersonType?>(
                               value: _type,
                               onChanged: (t) => setState(() => _type = t),
-                              segments: const [
-                                AppSegment(value: null, label: 'All'),
-                                AppSegment(
-                                    value: PersonType.person, label: 'Individuals'),
-                                AppSegment(
-                                    value: PersonType.merchant, label: 'Merchants'),
-                                AppSegment(
-                                    value: PersonType.unsorted, label: 'Unsorted'),
+                              segments: [
+                                const AppSegment(value: null, label: 'All'),
+                                for (final type in PersonType.values)
+                                  AppSegment(
+                                      value: type, label: personTypeLabel(type)),
                               ],
                             ),
                           ),
@@ -208,7 +218,10 @@ class _PeopleViewState extends State<_PeopleView> {
                                   : _toggle(r),
                               onLongPress: () => _toggle(r),
                             ),
-                          if (frequent.isEmpty) const MonoText.small('Nothing here'),
+                          // Only when both parts are empty: people seen once
+                          // still show under their own heading.
+                          if (frequent.isEmpty && seenOnce.isEmpty)
+                            const MonoText.small('Nothing here'),
                           if (seenOnce.isNotEmpty)
                             ExpansionTile(
                               tilePadding: EdgeInsets.zero,
@@ -325,6 +338,7 @@ class _SuggestionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = suggestion;
     final cubit = context.read<PeopleCubit>();
+    final messenger = ScaffoldMessenger.of(context);
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.md),
       child: AppPromptCard(
@@ -332,9 +346,11 @@ class _SuggestionTile extends StatelessWidget {
         question: 'Are "${s.a.name}" and "${s.b.name}" the same?',
         detail: s.reason,
         noLabel: 'Not the same',
-        onNo: () => cubit.dismissSuggestion(s),
+        onNo: () => runWithToast(messenger, () => cubit.dismissSuggestion(s),
+            failed: 'The match could not be dismissed. Try again.'),
         yesLabel: 'Same',
-        onYes: () => cubit.merge(s.a, [s.b]),
+        onYes: () => runWithToast(messenger, () => cubit.merge(s.a, [s.b]),
+            done: 'Merged into ${s.a.name}', failed: PeopleCubit.mergeFailedMessage),
       ),
     );
   }

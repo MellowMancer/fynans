@@ -5,6 +5,7 @@ import 'package:fynans/adapters/blocs/people/person_names_cubit.dart';
 import 'package:fynans/adapters/blocs/developer_mode/developer_mode_cubit.dart';
 import 'package:fynans/entities/transaction.dart';
 import 'package:fynans/ports/payee_repository.dart';
+import 'package:fynans/use_cases/normalise_party.dart';
 import 'package:fynans/ui/theme/app_colors.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
 import 'package:fynans/ui/theme/app_typography.dart';
@@ -353,9 +354,10 @@ class _Details extends StatelessWidget {
     final sms = t.smsBody?.trim() ?? '';
     final showSms = context.watch<DeveloperModeCubit>().state;
     final partyLabel = Fmt.partyLabel(isInflow: t.isInflow);
-    // Only where the people can be read: the app, not every test.
-    final canMatch =
-        party.isNotEmpty && context.read<PayeeRepository?>() != null;
+    // Only where the people can be read: the app, not every test. A party
+    // of symbols only, such as "-", is never a person, so it has no link.
+    final canMatch = normaliseParty(party).isNotEmpty &&
+        context.read<PayeeRepository?>() != null;
     final rows = <(String, String)>[
       ('Date', Fmt.fullDateTime(t.date)),
       if (party.isNotEmpty) (partyLabel, party),
