@@ -185,6 +185,11 @@ abstract final class AppTheme {
         contentTextStyle: styles.body.copyWith(color: colors.canvas),
         behavior: SnackBarBehavior.floating,
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
+        // Mango on the dark toast of the light theme, near-black on the light
+        // toast of the dark theme.
+        actionTextColor: colors.onAccent,
+        // A sideways swipe closes a toast early; down would meet the nav bar.
+        dismissDirection: DismissDirection.horizontal,
       ),
       drawerTheme: DrawerThemeData(
         backgroundColor: colors.surface,

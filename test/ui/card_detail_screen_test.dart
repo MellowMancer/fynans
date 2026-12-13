@@ -10,12 +10,25 @@ import 'package:fynans/ports/card_statement_repository.dart';
 import 'package:fynans/ports/transaction_repository.dart';
 import 'package:fynans/ui/screens/card_detail_screen.dart';
 import 'package:fynans/ui/theme/app_theme.dart';
+import 'package:fynans/ui/widgets/transaction_swipe_row.dart';
 import 'package:fynans/ui/utils/formatters.dart';
 
 import '../fakes/fake_card_repository.dart';
 import '../fakes/fake_card_statement_repository.dart';
 import '../fakes/fake_transaction_repository.dart';
 import '../support/builders.dart';
+
+/// Fails the first watch, like a database that is not ready yet.
+class _FailsOnce extends FakeCardRepository {
+  bool _failed = false;
+
+  @override
+  Stream<List<PaymentCard>> watchCards() {
+    if (_failed) return super.watchCards();
+    _failed = true;
+    return Stream.error(StateError('SQL error'));
+  }
+}
 
 Transaction spend(double amount, DateTime date, int cardId) =>
     aTransaction(amount: amount, date: date, cardId: cardId);
@@ -89,6 +102,36 @@ void main() {
     // A card spend is money out, so the card shows a minus sign.
     expect(inRow('−${Fmt.money(1000)}'), findsOneWidget);
     expect(inRow('−${Fmt.money(4000)}'), findsNothing);
+  });
+
+  testWidgets('a row slides to Edit, Delete and Cancel', (tester) async {
+    await transactionRepository
+        .saveTransaction(spend(250, DateTime.now(), card.id!));
+    await pumpScreen(tester);
+
+    await tester.drag(find.byType(TransactionSwipeRow), const Offset(-500, 0));
+    await tester.pumpAndSettle();
+
+    // Inside the row: the app bar has an edit button of its own.
+    Finder inRow(IconData icon) => find.descendant(
+        of: find.byType(TransactionSwipeRow), matching: find.byIcon(icon));
+    expect(inRow(Icons.edit_outlined), findsOneWidget);
+    expect(inRow(Icons.delete_outline_rounded), findsOneWidget);
+    expect(inRow(Icons.close_rounded), findsOneWidget);
+  });
+
+  testWidgets('a failed load shows an error, and Retry shows the card',
+      (tester) async {
+    cardRepository = _FailsOnce()..seed([card]);
+    await pumpScreen(tester);
+    expect(find.text('Could not load the card'), findsOneWidget);
+
+    await tester.tap(find.text('Retry'));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not load the card'), findsNothing);
+    expect(find.text('SPENT THIS MONTH'), findsOneWidget);
   });
 
   testWidgets('"Spent this month" reflects only the selected month',

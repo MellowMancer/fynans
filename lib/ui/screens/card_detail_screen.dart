@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fynans/adapters/blocs/cards/cards_cubit.dart';
 import 'package:fynans/adapters/blocs/cards/cards_state.dart';
@@ -19,7 +20,7 @@ import 'package:fynans/ui/widgets/month_year_wheel_picker.dart';
 import 'package:fynans/ui/widgets/payment_due_banner.dart';
 import 'package:fynans/ui/widgets/remove_card_dialog.dart';
 import 'package:fynans/ui/widgets/retired_card_banner.dart';
-import 'package:fynans/ui/widgets/transaction_list_item.dart';
+import 'package:fynans/ui/widgets/transaction_swipe_row.dart';
 import 'package:fynans/use_cases/payment_due_status.dart';
 import 'package:fynans/use_cases/remove_card.dart';
 import 'package:fynans/use_cases/summarise_transactions.dart';
@@ -219,17 +220,24 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
                     tooltip: 'Add transaction',
                     child: const Icon(Icons.add_rounded),
                   ),
-            body: entry == null
-                ? const AppLoading()
-                : _CardDetailBody(
-                    entry: entry,
-                    selectedMonth: _selectedMonth,
-                    monthTransactions: _transactionsForSelectedMonth(
-                      entry.transactions,
-                    ),
-                    onSelectMonth: _selectMonth,
-                    onRestore: () => _restoreCard(context, entry.summary.card),
-                  ),
+            body: state is CardsLoadFailure
+                ? AppErrorView(
+                    title: 'Could not load the card',
+                    message: state.error,
+                    onRetry: context.read<CardsCubit>().loadCards,
+                  )
+                : entry == null
+                    ? const AppLoading()
+                    : _CardDetailBody(
+                        entry: entry,
+                        selectedMonth: _selectedMonth,
+                        monthTransactions: _transactionsForSelectedMonth(
+                          entry.transactions,
+                        ),
+                        onSelectMonth: _selectMonth,
+                        onRestore: () =>
+                            _restoreCard(context, entry.summary.card),
+                      ),
           );
         },
       ),
@@ -260,7 +268,9 @@ class _CardDetailBody extends StatelessWidget {
     // all-time on the CardTile above.
     final monthSpent = summariseTransactions(monthTransactions).totalExpenses;
 
-    return ListView(
+    // Opening one row closes the row that is open.
+    return SlidableAutoCloseBehavior(
+        child: ListView(
       padding: AppSpacing.pageInsets,
       children: [
         // A retired card shows what it hides instead of its figures.
@@ -299,7 +309,7 @@ class _CardDetailBody extends StatelessWidget {
         AppMetricTile(
           label: 'Spent this month',
           amount: monthSpent,
-          tone: MoneyTone.negative,
+          tone: MoneyTone.neutral,
         ),
         AppSpacing.gapMd,
         const Divider(),
@@ -317,11 +327,10 @@ class _CardDetailBody extends StatelessWidget {
           )
         else
           for (final t in monthTransactions)
-            TransactionListItem(
-              transaction: t,
-              margin: AppSpacing.rowGapInsets,
-            ),
+            // Slides to Edit, Delete and Cancel; cut off at the page gutter.
+            TransactionSwipeRow(
+                key: ValueKey(t.id), transaction: t, overhang: 0),
       ],
-    );
+    ));
   }
 }
