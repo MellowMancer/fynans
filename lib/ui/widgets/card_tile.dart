@@ -3,6 +3,7 @@ import 'package:fynans/entities/card_summary.dart';
 import 'package:fynans/entities/payment_card.dart';
 import 'package:fynans/ui/theme/app_colors.dart';
 import 'package:fynans/ui/theme/app_spacing.dart';
+import 'package:fynans/ui/theme/app_typography.dart';
 import 'package:fynans/ui/utils/formatters.dart';
 import 'package:fynans/ui/widgets/common/common.dart';
 
@@ -24,8 +25,8 @@ class CardTile extends StatelessWidget {
   /// Extra space above the content, for a [HeroLabel] over the top edge.
   final double topInset;
 
-  /// Whether the Credit or Debit pill shows. Off when a [HeroLabel] already
-  /// names the type.
+  /// Whether the Credit or Debit tab shows, in a notch at the top-right
+  /// corner. Off when a [HeroLabel] already names the type.
   final bool showType;
 
   /// The share of the limit in use from which the bar turns to danger.
@@ -40,26 +41,40 @@ class CardTile extends StatelessWidget {
     final card = summary.card;
     final isCredit = card.type == CardType.credit;
 
-    return AppCard(
+    final typeLabel = isCredit ? 'Credit' : 'Debit';
+    final typeStyle = context.type.label
+        .copyWith(color: context.colors.ink, fontWeight: FontWeight.w700);
+    final tile = AppCard(
       onTap: onTap,
+      // With the tab, the notched card around this one draws the fill and
+      // the edge.
+      background: showType ? Colors.transparent : null,
       padding: AppSpacing.cardInsets
           .copyWith(top: AppSpacing.cardInsets.top + topInset),
       label: card.issuer,
       title: card.nickname == null
           ? '•••• ${card.last4}'
           : '${card.nickname} · •••• ${card.last4}',
+      // Keeps the title clear of the tab.
       trailing: showType
-          ? AppPill(
-              isCredit ? 'Credit' : 'Debit',
-              tone: AppPillTone.muted,
-              dense: true,
-            )
+          ? SizedBox(
+              width: NotchedTabCard.tabWidthFor(typeLabel, typeStyle))
           : null,
       // A Builder, so that the figures take the card's colours.
       child: Builder(
         builder: (context) =>
             isCredit ? _creditFigures(context) : _debitFigures(card),
       ),
+    );
+    if (!showType) return tile;
+    return NotchedTabCard(
+      fill: AppCard.inkFillOf(context),
+      edge: BorderSide(color: context.colors.highlight),
+      label: typeLabel,
+      labelStyle: typeStyle,
+      notchAtTop: true,
+      onTapTab: onTap,
+      child: tile,
     );
   }
 
