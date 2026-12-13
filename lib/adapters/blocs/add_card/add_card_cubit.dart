@@ -1,4 +1,4 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:bloc/bloc.dart';
 import 'package:fynans/entities/payment_card.dart';
 import 'package:fynans/entities/detected_card.dart';
 import 'package:fynans/ports/card_repository.dart';

@@ -1,4 +1,4 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:bloc/bloc.dart';
 import 'package:fynans/ports/settings_repository.dart';
 
 /// Holds whether developer mode is on, and writes it through on every change.
