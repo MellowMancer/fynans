@@ -4,7 +4,9 @@ import 'package:fynans/ui/theme/app_spacing.dart';
 import 'package:fynans/ui/theme/app_typography.dart';
 
 /// Semantic tones for [AppPill].
-enum AppPillTone { neutral, muted, accent, success, danger, outline }
+/// A pill's colours. [ink] is a solid ink pill: a chosen option whose meaning
+/// is plain, such as money out.
+enum AppPillTone { neutral, muted, accent, success, danger, outline, ink }
 
 /// A compact rounded tag.
 class AppPill extends StatelessWidget {
@@ -52,6 +54,7 @@ class AppPill extends StatelessWidget {
           _PillStyle(c.dangerSoft, c.danger, c.dangerBorder),
         AppPillTone.outline =>
           _PillStyle(c.surface, c.inkSecondary, c.borderStrong),
+        AppPillTone.ink => _PillStyle(c.ink, c.canvas, c.ink),
       };
 
   @override

@@ -33,12 +33,20 @@ void main() {
               greaterThanOrEqualTo(_kAaText));
           expect(contrast(colors.inkMuted, bg), greaterThanOrEqualTo(_kAaText));
           expect(contrast(colors.accent, bg), greaterThanOrEqualTo(_kAaText));
+          expect(
+              contrast(colors.accentText, bg), greaterThanOrEqualTo(_kAaText));
           expect(contrast(colors.success, bg), greaterThanOrEqualTo(_kAaText));
           expect(contrast(colors.danger, bg), greaterThanOrEqualTo(_kAaText));
           expect(contrast(colors.primary, bg), greaterThanOrEqualTo(_kAaText));
           // Placeholder text is exempt from AA, but must stay visible.
           expect(contrast(colors.inkFaint, bg), greaterThanOrEqualTo(_kAaLarge));
         });
+      });
+
+      test('a toast action reads on the toast', () {
+        // The toast is ink; its action text is onAccent (see AppTheme).
+        expect(contrast(colors.onAccent, colors.ink),
+            greaterThanOrEqualTo(_kAaText));
       });
 
       test('soft fills stay legible under their own semantic ink', () {

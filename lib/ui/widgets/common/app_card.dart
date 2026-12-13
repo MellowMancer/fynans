@@ -89,12 +89,9 @@ class AppCard extends StatelessWidget {
     return theme.copyWith(
       extensions: [
         fonts,
+        // Money in keeps the theme's green. Red stays for warnings, and
+        // money out is plain ink.
         c.copyWith(
-          // Mango is too light for text on a light card, so there money in
-          // is black text on a pale mango tile.
-          success: dark ? c.highlight : c.onFill,
-          successSoft: dark ? c.surfaceMuted : c.surfaceAccent,
-          successBorder: c.border,
           danger: c.ink,
           dangerSoft: c.surfaceMuted,
           dangerBorder: c.border,

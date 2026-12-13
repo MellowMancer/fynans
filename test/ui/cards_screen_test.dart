@@ -11,6 +11,7 @@ import 'package:fynans/ui/screens/card_detail_screen.dart';
 import 'package:fynans/ui/screens/cards_screen.dart';
 import 'package:fynans/ui/theme/app_theme.dart';
 import 'package:fynans/ui/utils/formatters.dart';
+import 'package:fynans/ui/widgets/common/common.dart';
 
 import '../fakes/fake_card_repository.dart';
 import '../fakes/fake_card_statement_repository.dart';
@@ -186,6 +187,23 @@ void main() {
     expect(find.text('FROM A/C •••• 4321'), findsOneWidget);
     expect(find.text('AVAILABLE'), findsNothing);
     expect(find.textContaining('% USED'), findsNothing);
+  });
+
+  testWidgets('a debit card shows money in green, a credit card in mango',
+      (tester) async {
+    cardRepository.seed([
+      aCard(id: 1, type: CardType.debit, accountLast4: '4321'),
+      aCard(id: 2, last4: '9876', creditLimit: 100000),
+    ]);
+    await pumpScreen(tester);
+
+    MoneyTone toneOf(String label) => tester
+        .widget<AppMetricTile>(find.widgetWithText(AppMetricTile, label))
+        .tone;
+    expect(toneOf('INCOME THIS MONTH'), MoneyTone.positive);
+    expect(toneOf('AVAILABLE'), MoneyTone.accent);
+    expect(toneOf('SPENT THIS MONTH'), MoneyTone.neutral);
+    expect(toneOf('SPENT'), MoneyTone.neutral);
   });
 
   testWidgets("a debit card shows this month's income next to its spending",

@@ -47,6 +47,10 @@ abstract final class AppPalette {
   /// Dark mango: a soft fill behind mango text on the dark theme.
   static const Color mangoTintDark = Color(0xFF3A3020);
 
+  /// Deep mango: mango for text on the light theme, where [mango] is too
+  /// pale to read (5.3:1 on the muted paper grey).
+  static const Color mangoDeep = Color(0xFF8A5A00);
+
   /// A step darker than [pageGrey]: the fill of a quiet card on that page.
   static const Color pageGreyDeep = Color(0xFFE8E6E1);
 

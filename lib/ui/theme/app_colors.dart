@@ -27,6 +27,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.accent,
     required this.accentStrong,
     required this.accentSoft,
+    required this.accentText,
     required this.primary,
     required this.primarySoft,
     required this.success,
@@ -99,6 +100,10 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color accentStrong;
   final Color accentSoft;
 
+  /// Mango that reads as text on a plain surface: deep mango on light,
+  /// mango on dark.
+  final Color accentText;
+
   final Color primary;
   final Color primarySoft;
 
@@ -142,6 +147,7 @@ class AppColors extends ThemeExtension<AppColors> {
     accent: AppPalette.neutral900,
     accentStrong: AppPalette.neutral900,
     accentSoft: AppPalette.mangoTintLight,
+    accentText: AppPalette.mangoDeep,
     primary: AppPalette.neutral900,
     primarySoft: AppPalette.mangoTintLight,
     success: AppPalette.positiveDeep,
@@ -188,6 +194,7 @@ class AppColors extends ThemeExtension<AppColors> {
     accent: AppPalette.mango,
     accentStrong: AppPalette.mango,
     accentSoft: AppPalette.mangoTintDark,
+    accentText: AppPalette.mango,
     primary: AppPalette.mango,
     primarySoft: AppPalette.mangoTintDark,
     success: AppPalette.positive,
@@ -246,6 +253,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? accent,
     Color? accentStrong,
     Color? accentSoft,
+    Color? accentText,
     Color? primary,
     Color? primarySoft,
     Color? success,
@@ -279,6 +287,7 @@ class AppColors extends ThemeExtension<AppColors> {
       accent: accent ?? this.accent,
       accentStrong: accentStrong ?? this.accentStrong,
       accentSoft: accentSoft ?? this.accentSoft,
+      accentText: accentText ?? this.accentText,
       primary: primary ?? this.primary,
       primarySoft: primarySoft ?? this.primarySoft,
       success: success ?? this.success,
@@ -318,6 +327,7 @@ class AppColors extends ThemeExtension<AppColors> {
       accent: mix(accent, other.accent),
       accentStrong: mix(accentStrong, other.accentStrong),
       accentSoft: mix(accentSoft, other.accentSoft),
+      accentText: mix(accentText, other.accentText),
       primary: mix(primary, other.primary),
       primarySoft: mix(primarySoft, other.primarySoft),
       success: mix(success, other.success),

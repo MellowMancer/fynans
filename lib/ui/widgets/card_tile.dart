@@ -28,14 +28,12 @@ class CardTile extends StatelessWidget {
   /// names the type.
   final bool showType;
 
-  /// success → accent → danger as utilization climbs. No `warning`/amber
-  /// token exists in [AppColors], so this three-tone ramp is the palette.
-  Color _utilizationColor(AppColors c) {
-    final u = summary.utilization;
-    if (u < 0.5) return c.success;
-    if (u < 0.8) return c.accent;
-    return c.danger;
-  }
+  /// The share of the limit in use from which the bar turns to danger.
+  static const _highUtilization = 0.8;
+
+  /// The credit card's mango accent, then danger from 80% use.
+  Color _utilizationColor(AppColors c) =>
+      summary.utilization < _highUtilization ? c.accent : c.danger;
 
   @override
   Widget build(BuildContext context) {
@@ -84,7 +82,7 @@ class CardTile extends StatelessWidget {
               child: AppMetricTile(
                 label: 'Spent this month',
                 amount: summary.spent,
-                tone: MoneyTone.negative,
+                tone: MoneyTone.neutral,
               ),
             ),
           ],
@@ -111,7 +109,8 @@ class CardTile extends StatelessWidget {
               child: AppMetricTile(
                 label: 'Available',
                 amount: summary.available,
-                tone: MoneyTone.positive,
+                // A credit card keeps mango; green is a debit card's money in.
+                tone: MoneyTone.accent,
               ),
             ),
             AppSpacing.hGapSm,
@@ -119,7 +118,7 @@ class CardTile extends StatelessWidget {
               child: AppMetricTile(
                 label: 'Spent',
                 amount: summary.spent,
-                tone: MoneyTone.negative,
+                tone: MoneyTone.neutral,
               ),
             ),
           ],
