@@ -3319,8 +3319,10 @@ class $$CardsTableTableManager extends RootTableManager<
             closedOn: closedOn,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) =>
-                  (e.readTable(table), $$CardsTableReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<$CardsTable, CardRow>(table),
+                    $$CardsTableReferences(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: (
               {transactionsRefs = false, cardStatementsRefs = false}) {
@@ -3334,30 +3336,28 @@ class $$CardsTableTableManager extends RootTableManager<
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (transactionsRefs)
-                    await $_getPrefetchedData<CardRow, $CardsTable,
-                            TransactionRow>(
+                    await $_getPrefetchedDataByColumns<CardRow, $CardsTable,
+                            TransactionRow, $TransactionsTable>(
                         currentTable: table,
                         referencedTable:
                             $$CardsTableReferences._transactionsRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $$CardsTableReferences(db, table, p0)
                                 .transactionsRefs,
-                        referencedItemsForCurrentItem: (item,
-                                referencedItems) =>
-                            referencedItems.where((e) => e.cardId == item.id),
+                        currentColumn: 'id',
+                        referencedColumn: 'card_id',
                         typedResults: items),
                   if (cardStatementsRefs)
-                    await $_getPrefetchedData<CardRow, $CardsTable,
-                            CardStatementRow>(
+                    await $_getPrefetchedDataByColumns<CardRow, $CardsTable,
+                            CardStatementRow, $CardStatementsTable>(
                         currentTable: table,
                         referencedTable:
                             $$CardsTableReferences._cardStatementsRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $$CardsTableReferences(db, table, p0)
                                 .cardStatementsRefs,
-                        referencedItemsForCurrentItem: (item,
-                                referencedItems) =>
-                            referencedItems.where((e) => e.cardId == item.id),
+                        currentColumn: 'id',
+                        referencedColumn: 'card_id',
                         typedResults: items)
                 ];
               },
@@ -3797,7 +3797,7 @@ class $$TransactionsTableTableManager extends RootTableManager<
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (
-                    e.readTable(table),
+                    e.readTable<$TransactionsTable, TransactionRow>(table),
                     $$TransactionsTableReferences(db, table, e)
                   ))
               .toList(),
@@ -4076,7 +4076,11 @@ class $$DetectedCardsTableTableManager extends RootTableManager<
             dismissed: dismissed,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<$DetectedCardsTable, DetectedCardRow>(table),
+                    BaseReferences<_$AppDatabase, $DetectedCardsTable,
+                        DetectedCardRow>(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: null,
         ));
@@ -4359,7 +4363,7 @@ class $$CardStatementsTableTableManager extends RootTableManager<
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (
-                    e.readTable(table),
+                    e.readTable<$CardStatementsTable, CardStatementRow>(table),
                     $$CardStatementsTableReferences(db, table, e)
                   ))
               .toList(),
@@ -4464,8 +4468,8 @@ class $$PayeesTableFilterComposer
   ColumnFilters<String> get name => $composableBuilder(
       column: $table.name, builder: (column) => ColumnFilters(column));
 
-  ColumnWithTypeConverterFilters<PersonType?, PersonType, String>
-      get type => $composableBuilder(
+  ColumnWithTypeConverterFilters<PersonType?, PersonType, String> get type =>
+      $composableBuilder(
           column: $table.type,
           builder: (column) => ColumnWithTypeConverterFilters(column));
 
@@ -4623,8 +4627,10 @@ class $$PayeesTableTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) =>
-                  (e.readTable(table), $$PayeesTableReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<$PayeesTable, PayeeRow>(table),
+                    $$PayeesTableReferences(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: ({payeeAliasesRefs = false}) {
             return PrefetchHooks(
@@ -4634,17 +4640,16 @@ class $$PayeesTableTableManager extends RootTableManager<
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (payeeAliasesRefs)
-                    await $_getPrefetchedData<PayeeRow, $PayeesTable,
-                            PayeeAliasRow>(
+                    await $_getPrefetchedDataByColumns<PayeeRow, $PayeesTable,
+                            PayeeAliasRow, $PayeeAliasesTable>(
                         currentTable: table,
                         referencedTable:
                             $$PayeesTableReferences._payeeAliasesRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $$PayeesTableReferences(db, table, p0)
                                 .payeeAliasesRefs,
-                        referencedItemsForCurrentItem: (item,
-                                referencedItems) =>
-                            referencedItems.where((e) => e.payeeId == item.id),
+                        currentColumn: 'id',
+                        referencedColumn: 'payee_id',
                         typedResults: items)
                 ];
               },
@@ -4840,7 +4845,7 @@ class $$PayeeAliasesTableTableManager extends RootTableManager<
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (
-                    e.readTable(table),
+                    e.readTable<$PayeeAliasesTable, PayeeAliasRow>(table),
                     $$PayeeAliasesTableReferences(db, table, e)
                   ))
               .toList(),
@@ -4987,7 +4992,12 @@ class $$MergeDismissalsTableTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<$MergeDismissalsTable, MergeDismissalRow>(
+                        table),
+                    BaseReferences<_$AppDatabase, $MergeDismissalsTable,
+                        MergeDismissalRow>(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: null,
         ));
